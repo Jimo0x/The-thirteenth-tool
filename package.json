@@ -1,0 +1,27 @@
+{
+  "name": "umbral-hollow",
+  "version": "0.1.0",
+  "description": "Umbral Hollow — a 2D action-platformer (metroidvania) with nervous combat, built on a dependency-free HTML5 Canvas engine.",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "node tools/serve.mjs",
+    "test": "node --test test/",
+    "check": "node tools/check.mjs",
+    "dist": "electron-builder"
+  },
+  "keywords": ["game", "metroidvania", "platformer", "canvas", "electron"],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "dev.umbralhollow.app",
+    "productName": "Umbral Hollow",
+    "files": ["index.html", "src/**/*", "electron/**/*"],
+    "linux": { "target": ["AppImage", "tar.gz"], "category": "Game" },
+    "win": { "target": ["nsis", "portable"] }
+  }
+}
