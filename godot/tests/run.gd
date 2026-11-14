@@ -16,8 +16,8 @@ func _initialize() -> void:
 func _run_all() -> void:
 	for file in _test_files():
 		var script: GDScript = load("res://tests/" + file)
-		if script == null:
-			_fail_file(file, "failed to load")
+		if script == null or not script.can_instantiate():
+			_fail_file(file, "failed to load (parse error?)")
 			continue
 		var suite = script.new()
 		if suite == null:
@@ -34,6 +34,12 @@ func _run_all() -> void:
 				_report(false, "no assertions - test errored or asserts nothing")
 	print("%d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)
+
+
+## Awaitable: lets the physics server step `count` times (test nodes must be under `root`).
+func physics_frames(count: int) -> void:
+	for i in count:
+		await physics_frame
 
 
 func _test_files() -> Array[String]:
