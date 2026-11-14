@@ -5,3 +5,7 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+tools/godot/
+godot/.godot/
+tools/art/.venv/
+.superpowers/

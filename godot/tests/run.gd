@@ -1,0 +1,58 @@
+extends SceneTree
+# Headless test runner: godot --headless --path godot -s res://tests/run.gd
+# Each tests/test_*.gd extends RefCounted, receives the assertion helper in `t`,
+# and its test_*() methods may be coroutines (they are awaited).
+
+var failures := 0
+var passes := 0
+var current := ""
+
+
+func _initialize() -> void:
+	_run_all()
+
+
+func _run_all() -> void:
+	for file in _test_files():
+		var script: GDScript = load("res://tests/" + file)
+		if script == null:
+			_report(false, "%s failed to load" % file)
+			continue
+		var suite = script.new()
+		suite.t = self
+		for method in suite.get_method_list():
+			if not method.name.begins_with("test_"):
+				continue
+			current = "%s::%s" % [file, method.name]
+			await suite.call(method.name)
+	print("%d passed, %d failed" % [passes, failures])
+	quit(1 if failures > 0 else 0)
+
+
+func _test_files() -> Array[String]:
+	var files: Array[String] = []
+	for file in DirAccess.get_files_at("res://tests"):
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			files.append(file)
+	files.sort()
+	return files
+
+
+func _report(passed: bool, message: String) -> void:
+	if passed:
+		passes += 1
+	else:
+		failures += 1
+	print("%s %s %s" % ["PASS" if passed else "FAIL", current, message])
+
+
+func ok(condition: bool, message: String = "") -> void:
+	_report(condition, message)
+
+
+func eq(actual, expected, message: String = "") -> void:
+	_report(actual == expected, "%s (got %s, expected %s)" % [message, actual, expected])
+
+
+func near(actual: float, expected: float, epsilon: float, message: String = "") -> void:
+	_report(absf(actual - expected) <= epsilon, "%s (got %s, expected %s ± %s)" % [message, actual, expected, epsilon])
