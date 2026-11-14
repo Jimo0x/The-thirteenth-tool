@@ -1,0 +1,78 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/lantern_bearer.tscn" id="bearer"]
+[ext_resource type="Script" path="res://scripts/light/shadow_world.gd" id="shadow_world"]
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 32)
+
+[node name="sandbox_05" type="Node2D"]
+script = ExtResource("room")
+layout = "##################################################
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+#...............................##########.......#
+..................................................
+............#########..........#...........#......
+##################################################
+##################################################"
+room_id = &"sandbox_05"
+editor_description = "Teaches stealing: a lone lantern bearer on the dais, beaten in three swings, sheds a shadow to steal. The tunnel is too low to jump the two bearers that patrol it; their flash-stolen stun lets you walk through them."
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(40, 248)
+
+[node name="from_sandbox_04" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(48, 248)
+
+[node name="from_sandbox_01" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(760, 248)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(8, 240)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_04.tscn"
+target_spawn = &"from_sandbox_05"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(792, 240)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_01.tscn"
+target_spawn = &"from_sandbox_05"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")
+
+[node name="Bearer" parent="." instance=ExtResource("bearer")]
+position = Vector2(264, 232)
+
+[node name="TunnelBearer1" parent="." instance=ExtResource("bearer")]
+position = Vector2(560, 248)
+
+[node name="TunnelBearer2" parent="." instance=ExtResource("bearer")]
+position = Vector2(624, 248)
+
+[node name="ShadowWorld" type="Node2D" parent="."]
+script = ExtResource("shadow_world")

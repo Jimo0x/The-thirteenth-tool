@@ -1,0 +1,89 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+[ext_resource type="PackedScene" path="res://scenes/props/rail_lamp.tscn" id="rail_lamp"]
+[ext_resource type="Script" path="res://scripts/light/shadow_caster.gd" id="caster"]
+[ext_resource type="PackedScene" path="res://scenes/props/lever.tscn" id="lever"]
+[ext_resource type="Script" path="res://scripts/light/shadow_world.gd" id="shadow_world"]
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 32)
+
+[node name="sandbox_02" type="Node2D"]
+script = ExtResource("room")
+layout = "########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#.......................................
+#.......................................
+#........................###############
+#........................###############
+#........................###############
+#........................###############
+#........................###############
+.................#####...###############
+.................#####...###############
+########################################
+########################################"
+room_id = &"sandbox_02"
+editor_description = "Teaches depth: the lever moves a footlight along its depth rail. The first pull backs it away (the pillar's shadow shrinks), the second brings it close until the shadow is four times the pillar: a step between the low platform and the high ledge, each 40 px apart (a jump is 50 px)."
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(40, 248)
+
+[node name="from_sandbox_01" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(48, 248)
+
+[node name="from_sandbox_03" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(600, 136)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(8, 240)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_01.tscn"
+target_spawn = &"from_sandbox_02"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(632, 128)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_03.tscn"
+target_spawn = &"from_sandbox_02"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")
+
+[node name="DepthLamp" parent="." instance=ExtResource("rail_lamp")]
+position = Vector2(376, 240)
+z = 2.0
+radius = 48
+depth_rail = true
+z_min = 1.2
+z_max = 3.0
+
+[node name="Pillar" type="Node2D" parent="."]
+position = Vector2(376, 241)
+script = ExtResource("caster")
+polygon = PackedVector2Array(-4, -15, 4, -15, 4, 15, -4, 15)
+z = 1
+
+[node name="Lever" parent="." instance=ExtResource("lever")]
+position = Vector2(328, 214)
+target = NodePath("../DepthLamp")
+
+[node name="ShadowWorld" type="Node2D" parent="."]
+script = ExtResource("shadow_world")

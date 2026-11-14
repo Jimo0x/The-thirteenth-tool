@@ -1,0 +1,92 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+[ext_resource type="Script" path="res://scripts/light/light_source.gd" id="light"]
+[ext_resource type="PackedScene" path="res://scenes/props/portable_lantern.tscn" id="lantern"]
+[ext_resource type="Script" path="res://scripts/light/shadow_caster.gd" id="caster"]
+[ext_resource type="Script" path="res://scripts/light/shadow_world.gd" id="shadow_world"]
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 32)
+
+[node name="sandbox_03" type="Node2D"]
+script = ExtResource("room")
+layout = "########################################################################
+########################################################################
+########################################################################
+########################################################################
+#......................................................................#
+#......................................................................#
+#......................................................................#
+#......................................................................#
+#......................................................................#
+#......................................................................#
+........................................................................
+........................................................................
+#######################################################............#####
+#######################################################............#####
+#######################################################............#####
+#######################################################............#####
+#######################################################^^^^^^^^^^^^#####
+########################################################################"
+room_id = &"sandbox_03"
+editor_description = "Teaches light and dark: two pools of lamplight burn (about one hit point each), the dark between them is a place to rest and heal. The lantern in the second pool, set down a few cells before the bar at the pit's lip, throws the bar's shadow over the pit as a bridge; set down too far and nothing happens, so you pick it up again and move closer. Carried, it burns you too."
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(40, 184)
+
+[node name="from_sandbox_02" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(48, 184)
+
+[node name="from_sandbox_04" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(1112, 184)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(8, 176)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_02.tscn"
+target_spawn = &"from_sandbox_03"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(1144, 176)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_04.tscn"
+target_spawn = &"from_sandbox_03"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")
+
+[node name="PoolLamp1" type="Node2D" parent="."]
+position = Vector2(304, 112)
+script = ExtResource("light")
+z = 2
+radius = 150
+
+[node name="PoolLamp2" type="Node2D" parent="."]
+position = Vector2(656, 112)
+script = ExtResource("light")
+z = 2
+radius = 150
+
+[node name="Lantern" parent="." instance=ExtResource("lantern")]
+position = Vector2(680, 184)
+
+[node name="Bar" type="Node2D" parent="."]
+position = Vector2(862, 181)
+script = ExtResource("caster")
+polygon = PackedVector2Array(-46, -1, 46, -1, 46, 1, -46, 1)
+z = 1
+
+[node name="ShadowWorld" type="Node2D" parent="."]
+script = ExtResource("shadow_world")

@@ -1,0 +1,101 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+[ext_resource type="Script" path="res://scripts/light/light_source.gd" id="light"]
+[ext_resource type="Script" path="res://scripts/light/shadow_caster.gd" id="caster"]
+[ext_resource type="PackedScene" path="res://scenes/props/shutter.tscn" id="shutter"]
+[ext_resource type="PackedScene" path="res://scenes/props/mirror.tscn" id="mirror"]
+[ext_resource type="Script" path="res://scripts/light/shadow_world.gd" id="shadow_world"]
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 32)
+
+[node name="sandbox_04" type="Node2D"]
+script = ExtResource("room")
+layout = "##################################################
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#.................................................
+#.................................................
+#........................................#########
+#........................................#########
+#........................................#########
+#........................................#########
+#........................................#########
+#........................................#########
+.........................................#########
+.........................................#########
+##################################################
+##################################################"
+room_id = &"sandbox_04"
+editor_description = "Teaches shutters and mirrors: the floodlight burns the hall and throws the bars' shadow across it as a wall. Close the near shutter to walk through, then open the far one: the light comes back, the mirror catches it and relays it onto the stepped cage, whose shadow is the stair to the exit ledge."
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(40, 248)
+
+[node name="from_sandbox_03" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(48, 248)
+
+[node name="from_sandbox_05" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(760, 120)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(8, 240)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_03.tscn"
+target_spawn = &"from_sandbox_04"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(792, 112)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/sandbox_05.tscn"
+target_spawn = &"from_sandbox_04"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")
+
+[node name="Floodlight" type="Node2D" parent="."]
+position = Vector2(300, 120)
+script = ExtResource("light")
+z = 2
+radius = 220
+
+[node name="Bars" type="Node2D" parent="."]
+position = Vector2(330, 172)
+script = ExtResource("caster")
+polygon = PackedVector2Array(-4, -24, 4, -24, 4, 24, -4, 24)
+z = 1
+
+[node name="ShutterNear" parent="." instance=ExtResource("shutter")]
+position = Vector2(96, 246)
+target = NodePath("../Floodlight")
+
+[node name="ShutterFar" parent="." instance=ExtResource("shutter")]
+position = Vector2(400, 246)
+target = NodePath("../Floodlight")
+
+[node name="Mirror" parent="." instance=ExtResource("mirror")]
+position = Vector2(500, 180)
+
+[node name="Cage" type="Node2D" parent="."]
+position = Vector2(554, 194)
+script = ExtResource("caster")
+polygon = PackedVector2Array(-24, 24, -24, 8, -8, 8, -8, -8, 8, -8, 8, -24, 24, -24, 24, 24)
+z = 1
+
+[node name="ShadowWorld" type="Node2D" parent="."]
+script = ExtResource("shadow_world")
