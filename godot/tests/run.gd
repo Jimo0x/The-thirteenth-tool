@@ -6,6 +6,7 @@ extends SceneTree
 var failures := 0
 var passes := 0
 var current := ""
+var assertions := 0
 
 
 func _initialize() -> void:
@@ -16,15 +17,21 @@ func _run_all() -> void:
 	for file in _test_files():
 		var script: GDScript = load("res://tests/" + file)
 		if script == null:
-			_report(false, "%s failed to load" % file)
+			_fail_file(file, "failed to load")
 			continue
 		var suite = script.new()
+		if suite == null:
+			_fail_file(file, "could not be instantiated")
+			continue
 		suite.t = self
 		for method in suite.get_method_list():
 			if not method.name.begins_with("test_"):
 				continue
 			current = "%s::%s" % [file, method.name]
+			assertions = 0
 			await suite.call(method.name)
+			if assertions == 0:
+				_report(false, "no assertions - test errored or asserts nothing")
 	print("%d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -38,12 +45,18 @@ func _test_files() -> Array[String]:
 	return files
 
 
+func _fail_file(file: String, message: String) -> void:
+	current = file
+	_report(false, message)
+
+
 func _report(passed: bool, message: String) -> void:
+	assertions += 1
 	if passed:
 		passes += 1
 	else:
 		failures += 1
-	print("%s %s %s" % ["PASS" if passed else "FAIL", current, message])
+	print(("%s %s %s" % ["PASS" if passed else "FAIL", current, message]).strip_edges())
 
 
 func ok(condition: bool, message: String = "") -> void:
@@ -51,8 +64,8 @@ func ok(condition: bool, message: String = "") -> void:
 
 
 func eq(actual, expected, message: String = "") -> void:
-	_report(actual == expected, "%s (got %s, expected %s)" % [message, actual, expected])
+	_report(actual == expected, ("%s (got %s, expected %s)" % [message, actual, expected]).strip_edges())
 
 
 func near(actual: float, expected: float, epsilon: float, message: String = "") -> void:
-	_report(absf(actual - expected) <= epsilon, "%s (got %s, expected %s ± %s)" % [message, actual, expected, epsilon])
+	_report(absf(actual - expected) <= epsilon, ("%s (got %s, expected %s ± %s)" % [message, actual, expected, epsilon]).strip_edges())
