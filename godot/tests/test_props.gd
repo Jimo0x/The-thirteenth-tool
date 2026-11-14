@@ -223,3 +223,89 @@ func test_lantern_put_down_returns_to_room() -> void:
 	t.near(lantern.global_position.y, player.global_position.y + Player.BODY_SIZE.y / 2.0, 0.01, "at the player's feet")
 	t.ok(shadow_world.lights().has(lantern.get_node("Light")), "still tracked by the room")
 	room.queue_free()
+
+
+func test_lantern_light_sits_one_above_the_player_plane() -> void:
+	var room := _room()
+	var lantern: PortableLantern = _prop(room, "res://scenes/props/portable_lantern.tscn", Vector2(100, 150))
+	t.eq(lantern.get_node("Light").z, ShadowProjection.PLAYER_Z + 1.0, "z set from PLAYER_Z")
+	room.queue_free()
+
+
+func test_mirrors_do_not_light_each_other() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 40))
+	var left: Mirror = _prop(room, "res://scenes/props/mirror.tscn", Vector2(100, 100))
+	var right: Mirror = _prop(room, "res://scenes/props/mirror.tscn", Vector2(130, 100))
+	await t.physics_frames(5)
+	t.ok(left.get_node("Light").enabled and right.get_node("Light").enabled, "both lit by the lamp")
+	lamp.enabled = false
+	await t.physics_frames(5)
+	t.ok(not left.get_node("Light").enabled, "left mirror dark")
+	t.ok(not right.get_node("Light").enabled, "right mirror dark")
+	room.queue_free()
+
+
+func test_hitting_a_mirror_grants_no_darkness() -> void:
+	var room := _room()
+	var player := _player(room, Vector2(100, 150))
+	await t.physics_frames(60)
+	_prop(room, "res://scenes/props/mirror.tscn", player.position + Vector2(15, 0))
+	await t.physics_frames(2)
+	var hits := []
+	player.hit_enemy.connect(func(node: Node) -> void: hits.append(node))
+	Input.action_press(&"attack")
+	await t.physics_frames(3)
+	Input.action_release(&"attack")
+	await t.physics_frames(10)
+	t.eq(hits, [], "no hit_enemy for a mirror")
+	t.ok(player.darkness.value < Tuning.DARKNESS.per_hit, "no darkness from the hit")
+	room.queue_free()
+
+
+func test_carrying_a_lantern_up_always_puts_it_down() -> void:
+	var room := _room()
+	var player := _player(room, Vector2(100, 150))
+	await t.physics_frames(60)
+	var lantern: PortableLantern = _prop(room, "res://scenes/props/portable_lantern.tscn", player.position)
+	await t.physics_frames(2)
+	await _press_up()
+	var lever := _interactable(room, player.position + Vector2(1, 0))
+	var lever_used := []
+	lever.interacted.connect(func(_by: Player) -> void: lever_used.append(true))
+	await t.physics_frames(3)
+	await _press_up()
+	t.eq(lantern.get_parent(), room, "lantern put down although the lever is nearer")
+	t.eq(lever_used, [], "lever untouched")
+	room.queue_free()
+
+
+func test_mirror_outside_a_room_reports_it() -> void:
+	t.expect_error("not inside a Room")
+	var mirror: Mirror = load("res://scenes/props/mirror.tscn").instantiate()
+	t.root.add_child(mirror)
+	mirror.queue_free()
+	t.ok(not mirror.is_physics_processing(), "mirror stops processing")
+
+
+func test_lantern_carried_out_of_its_room_is_gone_and_returns_home() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.load_room("res://scenes/rooms/test_room.tscn", &"start")
+	await t.physics_frames(2)
+	var lantern: PortableLantern = game.room.get_node("Lantern")
+	var home := lantern.global_position
+	game.player.global_position = home
+	await t.physics_frames(3)
+	await _press_up()
+	t.eq(lantern.get_parent(), game.player, "picked up")
+	game.player.global_position = game.room.get_node("ExitToSandbox").global_position
+	await t.physics_frames(10)
+	t.eq(game.room.room_id, &"sandbox_01", "left through the exit")
+	t.ok(not is_instance_valid(lantern), "the lantern did not follow")
+	t.eq(game.player.find_children("*", "PortableLantern", false, false).size(), 0, "player carries nothing")
+	game.load_room("res://scenes/rooms/test_room.tscn", &"start")
+	await t.physics_frames(2)
+	t.eq(game.room.get_node("Lantern").global_position, home, "lantern back at its spawn")
+	game.queue_free()

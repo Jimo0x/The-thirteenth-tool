@@ -49,6 +49,7 @@ func test_attack_hits_enemy_in_front() -> void:
 	var enemy := Area2D.new()
 	enemy.set_script(enemy_script)
 	enemy.collision_layer = 8
+	enemy.add_to_group(&"enemy")
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
 	shape.shape.size = Vector2(10, 14)
@@ -97,6 +98,7 @@ func test_down_attack_bounces_on_enemy() -> void:
 	var enemy := Area2D.new()
 	enemy.set_script(enemy_script)
 	enemy.collision_layer = 8
+	enemy.add_to_group(&"enemy")
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
 	shape.shape.size = Vector2(14, 14)

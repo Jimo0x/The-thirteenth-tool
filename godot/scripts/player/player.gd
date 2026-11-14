@@ -147,7 +147,12 @@ func _physics_process(delta: float) -> void:
 	_tick_attack(delta)
 
 
+## A carried prop (a child of the player) is always the one used, so it can be put down anywhere.
 func _interact_with_nearest() -> void:
+	var carried := find_children("*", "Interactable", false, false)
+	if not carried.is_empty():
+		carried[0].interacted.emit(self)
+		return
 	var nearest: Interactable
 	for interactable: Interactable in get_tree().get_nodes_in_group(&"interactable"):
 		if not interactable.overlaps_body(self):
@@ -249,9 +254,10 @@ func _resolve_swing() -> void:
 		_swing_hits.append(target)
 		if target.has_method(&"take_hit"):
 			target.take_hit(Tuning.COMBAT.playerAttackDamage, global_position.x)
-			darkness.add_hit()
-			hit_enemy.emit(target)
-			GameFeel.hit_stop()
+			if target.is_in_group(&"enemy"):
+				darkness.add_hit()
+				hit_enemy.emit(target)
+				GameFeel.hit_stop()
 		elif not _is_hazard(target):
 			continue
 		if _attack_down and not is_on_floor():

@@ -21,5 +21,4 @@ color = Color(1, 0.8, 0.4, 1)
 
 [node name="Light" type="Node2D" parent="."]
 script = ExtResource("2")
-z = 2.0
 radius = 80.0

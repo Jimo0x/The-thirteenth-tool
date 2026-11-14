@@ -7,12 +7,17 @@ extends Area2D
 @export var angle_step := PI / 4
 
 var _angle := 0.0
+var _room: Room
 
 @onready var _light: LightSource = $Light
 
 
 func _ready() -> void:
 	_light.enabled = false
+	_room = _find_room()
+	if _room == null:
+		push_error("Mirror %s is not inside a Room, so it cannot be lit. Place it under the room's root node." % get_path())
+		set_physics_process(false)
 
 
 func take_hit(_damage: int, _from_x: float) -> void:
@@ -21,15 +26,15 @@ func take_hit(_damage: int, _from_x: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	var room := _room()
-	var shadow_world: ShadowWorld = room.get_node("ShadowWorld")
+	var shadow_world: ShadowWorld = _room.get_node("ShadowWorld")
 	var others: Array[LightSource] = []
 	var reach := Rect2(global_position, Vector2.ZERO)
 	for light in shadow_world.lights():
-		if light != _light:
+		# Mirror chains would latch each other on, so only real lamps light a mirror.
+		if not light.get_parent() is Mirror:
 			others.append(light)
 			reach = reach.expand(light.global_position)
-	var occluders := LightExposure.occluders(room, reach)
+	var occluders := LightExposure.occluders(_room, reach)
 	var nearest: LightSource
 	for light in others:
 		if not LightExposure.is_lit(global_position, [LightExposure.from_node(light)] as Array[Dictionary], occluders):
@@ -44,8 +49,8 @@ func _physics_process(_delta: float) -> void:
 		_light.enabled = lit
 
 
-func _room() -> Room:
+func _find_room() -> Room:
 	var node := get_parent()
-	while not node is Room:
+	while node != null and not node is Room:
 		node = node.get_parent()
 	return node
