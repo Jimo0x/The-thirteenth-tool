@@ -44,3 +44,10 @@ const DARKNESS := {
 	heal_time = 0.6,
 	heal_amount = 1,
 }
+
+const STEAL := {
+	stun_time = 1.5,
+	charges = 3,
+	flash_radius = 64.0,
+	flash_stun = 1.0,
+}

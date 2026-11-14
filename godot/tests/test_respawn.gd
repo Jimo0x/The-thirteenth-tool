@@ -12,7 +12,7 @@ func test_death_in_light_respawns_clean() -> void:
 	game.room.get_node("Lamp").radius = 300.0
 	var player: Player = game.player
 	player.global_position = Vector2(380, 248)
-	player.stolen = &"placeholder"
+	player.stolen = StolenShadow.of(&"flash")
 	var died := [false]
 	player.died.connect(func() -> void: died[0] = true)
 	for i in 700:

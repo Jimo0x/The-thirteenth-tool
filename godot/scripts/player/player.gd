@@ -16,8 +16,7 @@ var motor := PlayerMotor.new()
 var darkness := DarknessGauge.new()
 ## Set by Game; the room whose lights and walls decide whether the player is lit.
 var room: Room
-## Typed once the stolen shadow exists.
-var stolen = null
+var stolen: StolenShadow
 
 var _dead := false
 var _knockback_x := 0.0
@@ -96,8 +95,12 @@ func hurt(amount: int, from_x: float) -> void:
 	velocity = motor.velocity + Vector2(_knockback_x, 0.0)
 	GameFeel.shake(4.0, 0.2)
 	if health.is_dead():
-		_dead = true
-		died.emit()
+		_die()
+
+
+func _die() -> void:
+	_dead = true
+	died.emit()
 
 
 func respawn_at(pos: Vector2) -> void:
@@ -121,6 +124,10 @@ func _physics_process(delta: float) -> void:
 	health.tick(delta)
 	if Input.is_action_just_pressed(&"move_up"):
 		_interact_with_nearest()
+	if Input.is_action_just_pressed(&"steal"):
+		_steal_nearest_wisp()
+	if Input.is_action_just_pressed(&"shadow_power"):
+		_use_shadow_power()
 	_lit = is_lit()
 	_smoke.emitting = _lit
 	if _take_light_damage(delta):
@@ -163,14 +170,43 @@ func _interact_with_nearest() -> void:
 		nearest.interacted.emit(self)
 
 
+func _steal_nearest_wisp() -> void:
+	var nearest: ShadowWisp
+	for wisp: ShadowWisp in get_tree().get_nodes_in_group(&"shadow_wisp"):
+		if not wisp.overlaps_body(self):
+			continue
+		if nearest == null or wisp.global_position.distance_to(global_position) < nearest.global_position.distance_to(global_position):
+			nearest = wisp
+	if nearest == null:
+		return
+	var power := nearest.absorb()
+	if power != &"":
+		stolen = StolenShadow.of(power)
+
+
+func _use_shadow_power() -> void:
+	if stolen == null or not stolen.use():
+		return
+	match stolen.power:
+		&"flash":
+			_flash()
+		_:
+			push_error("Unknown shadow power '%s'. Add it to Player._use_shadow_power()." % stolen.power)
+
+
+func _flash() -> void:
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		if enemy is Enemy and enemy.global_position.distance_to(global_position) <= Tuning.STEAL.flash_radius:
+			enemy.stun(Tuning.STEAL.flash_stun)
+
+
 ## Light burns without knockback; returns true when it killed the player.
 func _take_light_damage(delta: float) -> bool:
 	var burn := darkness.tick(delta, _lit)
 	if burn == 0 or not health.damage(burn):
 		return false
 	if health.is_dead():
-		_dead = true
-		died.emit()
+		_die()
 	return health.is_dead()
 
 
