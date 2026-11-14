@@ -9,7 +9,7 @@ var room: Room
 
 
 func _ready() -> void:
-	player.died.connect(func() -> void: player.respawn_at(room.spawn_position(&"start")))
+	player.death_finished.connect(func() -> void: player.respawn_at(room.spawn_position(&"start")))
 	load_room(START_ROOM, &"start")
 
 

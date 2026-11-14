@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/slash.png" id="slash"]
 
 [sub_resource type="RectangleShape2D" id="body"]
 size = Vector2(10, 14)
@@ -32,9 +33,9 @@ collision_mask = 40
 [node name="Shape" type="CollisionShape2D" parent="AttackHitbox"]
 shape = SubResource("reach")
 
-[node name="Slash" type="ColorRect" parent="AttackHitbox"]
-mouse_filter = 2
-color = Color(0.75, 0.94, 1, 0.25)
+[node name="Slash" type="Sprite2D" parent="AttackHitbox"]
+texture = ExtResource("slash")
+hframes = 3
 
 [node name="Smoke" type="CPUParticles2D" parent="."]
 emitting = false

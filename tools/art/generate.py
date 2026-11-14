@@ -484,6 +484,36 @@ def render_props(palette: dict) -> Image.Image:
     return sheet
 
 
+# --- Slash effect -------------------------------------------------------------------------
+
+SLASH_FRAME = (26, 22)  # the side attack hitbox; rotated in game for up and down swings
+# Each frame: rows the swing has reached (top, bottom) and where the inner curve sits; the
+# further left it sits, the fatter the crescent.
+SLASH_FRAMES = [(0, 13, -2.0), (0, 22, -7.0), (9, 22, -1.0)]
+
+
+def render_slash(palette: dict) -> Image.Image:
+    """A crescent: an ellipse minus the same ellipse shifted back; amber on the outer edge."""
+    width, height = SLASH_FRAME
+    eye, rim = _rgb(palette["eye"]) + (255,), _rgb(palette["rim"]) + (255,)
+    cy = (height - 1) / 2
+
+    def outer(x: float, y: float) -> bool:
+        return ((x - 1) / 24) ** 2 + ((y - cy) / 10.6) ** 2 <= 1
+
+    sheet = Image.new("RGBA", (width * len(SLASH_FRAMES), height), (0, 0, 0, 0))
+    px = sheet.load()
+    for col, (top, bottom, inner_x) in enumerate(SLASH_FRAMES):
+        for y in range(top, bottom):
+            for x in range(width):
+                inner = ((x - inner_x) / 25) ** 2 + ((y - cy) / 9) ** 2 <= 1
+                if not outer(x, y) or inner:
+                    continue
+                edge = not (outer(x + 1, y) and outer(x, y - 1) and outer(x, y + 1))
+                px[col * width + x, y] = rim if edge else eye
+    return sheet
+
+
 # --- Tiles --------------------------------------------------------------------------------
 
 TILE = 16
@@ -785,6 +815,7 @@ def main() -> None:
         out / "lantern_bearer.png")
     render_props(palette).save(out / "props.png")
     render_tiles(palette).save(out / "tiles.png")
+    render_slash(palette).save(out / "slash.png")
     render_bg_far(palette).save(out / "bg_reliquary_far.png")
     render_bg_mid(palette).save(out / "bg_reliquary_mid.png")
     render_bg_near(palette).save(out / "bg_reliquary_near.png")

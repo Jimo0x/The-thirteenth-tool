@@ -70,8 +70,8 @@ func _build_backdrop() -> void:
 		var texture: Texture2D = BACKDROP[i][0]
 		var parallax := Parallax2D.new()
 		parallax.name = "Backdrop%d" % i
-		# Vertically the layers stay put: rooms barely scroll up and down.
-		parallax.scroll_scale = Vector2(BACKDROP[i][1], 1.0)
+		# Vertically the layers are pinned to the screen, so they cover rooms of any height.
+		parallax.scroll_scale = Vector2(BACKDROP[i][1], 0.0)
 		parallax.repeat_size = Vector2(texture.get_width(), 0)
 		parallax.z_index = BACKDROP_Z + i
 		var sprite := Sprite2D.new()

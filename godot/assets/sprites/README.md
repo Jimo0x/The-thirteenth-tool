@@ -72,8 +72,16 @@ frame until it is freed.
 | 7     | `cage`           | `ShadowCaster` wider than tall (tiles)   |
 | 8     | `pillar`         | `ShadowCaster` taller than wide (tiles)  |
 
+### `slash.png` — frame 26×22, three frames in one row (78×22)
+
+The swing effect, drawn for a swing to the right and sized to the side attack hitbox (26×22);
+the player turns it a quarter for up and down swings (22×26 hitbox) and mirrors it when facing
+left. Frames: leading edge, full crescent, trailing edge, spread over the swing time. Pale
+cyan (`#bfefff`) with a 1 px amber (`#e8a64a`) outer edge.
+
 ### Backgrounds — 480×270 each
 
 `bg_reliquary_far.png` (opaque), `bg_reliquary_mid.png`, `bg_reliquary_near.png`
 (transparent). Each tiles horizontally; `Room` stacks them in `Parallax2D` layers that
-follow the camera at 0.15, 0.35 and 0.6 horizontally.
+follow the camera at 0.15, 0.35 and 0.6 horizontally and stay pinned to the screen
+vertically (480×270 is the viewport), so they cover rooms of any height.

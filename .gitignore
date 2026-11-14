@@ -9,3 +9,4 @@ tools/godot/
 godot/.godot/
 tools/art/.venv/
 .superpowers/
+__pycache__/

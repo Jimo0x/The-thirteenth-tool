@@ -15,6 +15,7 @@ EXPECTED_SIZES = {
     "lantern_bearer.png": (32 * 6, 32 * 3),
     "tiles.png": (48, 16),
     "props.png": (16 * 9, 16),
+    "slash.png": (26 * 3, 22),
     "bg_reliquary_far.png": (480, 270),
     "bg_reliquary_mid.png": (480, 270),
     "bg_reliquary_near.png": (480, 270),
@@ -37,7 +38,7 @@ def test_sheet_has_exact_size(sheets, name, size):
     assert Image.open(sheets / name).size == size
 
 
-@pytest.mark.parametrize("name", ["player.png", "lantern_bearer.png"])
+@pytest.mark.parametrize("name", ["player.png", "lantern_bearer.png", "slash.png"])
 def test_silhouettes_use_only_the_declared_palette(sheets, name):
     allowed = {tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in generate.PALETTES["reliquary"].values()}
     image = Image.open(sheets / name).convert("RGBA")

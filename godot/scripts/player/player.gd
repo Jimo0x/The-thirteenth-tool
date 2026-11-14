@@ -2,6 +2,8 @@ class_name Player
 extends CharacterBody2D
 
 signal died
+## The death animation is over; Game respawns the player then.
+signal death_finished
 signal hit_enemy(enemy: Node)
 
 const HAZARD_LAYER := 1 << 5
@@ -45,7 +47,7 @@ var _was_on_floor := true
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _hitbox: Area2D = $AttackHitbox
 @onready var _hitbox_shape: CollisionShape2D = $AttackHitbox/Shape
-@onready var _slash: ColorRect = $AttackHitbox/Slash
+@onready var _slash: Sprite2D = $AttackHitbox/Slash
 @onready var _smoke: CPUParticles2D = $Smoke
 
 
@@ -54,6 +56,9 @@ func _ready() -> void:
 	_slash.visible = false
 	_sprite.sprite_frames = SpriteSheet.build(SHEET, FRAME, ANIMS)
 	_sprite.play(&"idle")
+	_sprite.animation_finished.connect(func() -> void:
+		if _dead and _sprite.animation == &"death":
+			death_finished.emit())
 
 
 func _process(delta: float) -> void:
@@ -113,8 +118,16 @@ func hurt(amount: int, from_x: float) -> void:
 		_die()
 
 
+## The body stays where it fell, deaf to input and damage, until death_finished.
 func _die() -> void:
 	_dead = true
+	_end_attack()
+	_knockback_time = 0.0
+	motor.velocity = Vector2.ZERO
+	velocity = Vector2.ZERO
+	_smoke.emitting = false
+	_sprite.scale = Vector2.ONE
+	_sprite.visible = true
 	_sprite.play(&"death")
 	died.emit()
 
@@ -287,6 +300,8 @@ func _tick_attack(delta: float) -> void:
 		if _attack_time <= 0.0:
 			_end_attack()
 		else:
+			var progress: float = 1.0 - _attack_time / Tuning.COMBAT.playerAttackTime
+			_slash.frame = mini(int(progress * _slash.hframes), _slash.hframes - 1)
 			_resolve_swing()
 	elif Input.is_action_just_pressed(&"attack") and _attack_cooldown <= 0.0:
 		_start_attack()
@@ -313,8 +328,11 @@ func _start_attack() -> void:
 
 	_hitbox_shape.shape.size = size
 	_hitbox_shape.position = offset
-	_slash.size = size
-	_slash.position = offset - size / 2.0
+	# slash.png is drawn for a swing to the right; up and down swings turn it a quarter.
+	_slash.position = offset
+	_slash.rotation = vertical * PI / 2.0
+	_slash.flip_h = vertical == 0 and motor.facing < 0
+	_slash.frame = 0
 	_slash.visible = true
 	_hitbox.monitoring = true
 

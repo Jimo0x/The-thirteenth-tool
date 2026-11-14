@@ -20,6 +20,7 @@ func test_death_in_light_respawns_clean() -> void:
 		if died[0]:
 			break
 	t.ok(died[0], "the light kills the player")
+	await player.death_finished
 	# Within a physics step of the spawn marker: the player settles on the floor.
 	t.near(player.global_position.distance_to(game.room.spawn_position(&"start")), 0.0, 2.0, "back at start")
 	t.eq(player.health.hp, 5, "full health")

@@ -19,8 +19,32 @@ func test_death_respawns_at_start_with_full_health() -> void:
 	t.root.add_child(game)
 	await t.physics_frames(1)
 	game.player.hurt(10, game.player.global_position.x - 5.0)
+	await game.player.death_finished
 	t.eq(game.player.health.hp, 5, "full health after respawn")
 	t.eq(game.player.global_position, game.room.spawn_position(&"start"), "back at start")
+	game.queue_free()
+
+
+func test_player_lies_dead_until_the_death_animation_ends() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	var player: Player = game.player
+	player.global_position = Vector2(300, 248)
+	await t.physics_frames(1)
+	var fell_at := player.global_position
+	player.hurt(10, fell_at.x - 5.0)
+	Input.action_press(&"move_right")
+	await t.physics_frames(20)
+	Input.action_release(&"move_right")
+	var sprite: AnimatedSprite2D = player.get_node("Sprite")
+	t.eq(sprite.animation, &"death", "death animation shows")
+	t.ok(sprite.is_playing(), "and is still playing")
+	t.eq(player.global_position, fell_at, "the body stays where it fell despite input")
+	player.hurt(1, fell_at.x)
+	t.eq(player.health.hp, 0, "no damage while dead")
+	await player.death_finished
+	t.eq(player.global_position, game.room.spawn_position(&"start"), "respawned once the animation ended")
 	game.queue_free()
 
 

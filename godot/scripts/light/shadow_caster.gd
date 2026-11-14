@@ -8,6 +8,9 @@ const PATTERN_SIZE := 16
 const CAGE_FRAME := 7
 const PILLAR_FRAME := 8
 
+## One cropped pattern per sheet frame, shared by every caster.
+static var _patterns := {}
+
 @export var polygon := PackedVector2Array():
 	set(value):
 		polygon = value
@@ -43,8 +46,12 @@ func _pattern() -> ImageTexture:
 	for point in polygon:
 		bounds = bounds.expand(point)
 	var frame := PILLAR_FRAME if bounds.size.y > bounds.size.x else CAGE_FRAME
-	var region := Rect2i(frame * PATTERN_SIZE, 0, PATTERN_SIZE, PATTERN_SIZE)
-	return ImageTexture.create_from_image(PROPS.get_image().get_region(region))
+	if not _patterns.has(frame):
+		# A standalone copy, not an AtlasTexture: texture repeat ignores atlas regions and
+		# would tile the whole props sheet.
+		var region := Rect2i(frame * PATTERN_SIZE, 0, PATTERN_SIZE, PATTERN_SIZE)
+		_patterns[frame] = ImageTexture.create_from_image(PROPS.get_image().get_region(region))
+	return _patterns[frame]
 
 
 func global_polygon() -> PackedVector2Array:
