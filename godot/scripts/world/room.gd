@@ -1,0 +1,82 @@
+class_name Room
+extends Node2D
+
+const TILE := 16
+const TILES_TEXTURE := preload("res://assets/sprites/tiles.png")
+const WORLD_LAYER := 1
+const HAZARD_LAYER := 1 << 5
+const ATLAS := {RoomLayout.SOLID: 0, RoomLayout.ONE_WAY: 1, RoomLayout.HAZARD: 2}
+
+@export_multiline var layout := ""
+@export var room_id: StringName
+
+var bounds := Rect2i()
+var _layout: RoomLayout
+var _spawns := {}
+
+
+func _ready() -> void:
+	_layout = RoomLayout.parse(layout)
+	bounds = Rect2i(0, 0, _layout.width * TILE, _layout.height * TILE)
+	_build_tiles()
+	for marker in find_children("*", "Marker2D", false):
+		if marker.is_in_group(&"spawn"):
+			_spawns[marker.name] = marker.global_position
+
+
+func spawn_position(spawn_name: StringName) -> Vector2:
+	if not _spawns.has(spawn_name):
+		push_error("Room %s has no spawn \"%s\". Add a Marker2D in group spawn with that name." % [room_id, spawn_name])
+		return Vector2.ZERO
+	return _spawns[spawn_name]
+
+
+func _physics_process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null:
+		return
+	var inset := Vector2(0.01, 0.01)
+	var top_left := ((player.global_position - global_position - Player.BODY_SIZE / 2.0 + inset) / TILE).floor()
+	var bottom_right := ((player.global_position - global_position + Player.BODY_SIZE / 2.0 - inset) / TILE).floor()
+	for y in range(int(top_left.y), int(bottom_right.y) + 1):
+		for x in range(int(top_left.x), int(bottom_right.x) + 1):
+			if _layout.cell(x, y) == RoomLayout.HAZARD:
+				player.hurt(1, global_position.x + (x + 0.5) * TILE)
+				return
+
+
+func _build_tiles() -> void:
+	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
+	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
+	for y in _layout.height:
+		for x in _layout.width:
+			var kind := _layout.cell(x, y)
+			if kind == RoomLayout.EMPTY:
+				continue
+			var target := hazards if kind == RoomLayout.HAZARD else tiles
+			target.set_cell(Vector2i(x, y), 0, Vector2i(ATLAS[kind], 0))
+
+
+## Hazards live in their own layer so only they carry the hazard physics bit.
+func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
+	var tile_set := TileSet.new()
+	tile_set.tile_size = Vector2i(TILE, TILE)
+	tile_set.add_physics_layer()
+	tile_set.set_physics_layer_collision_layer(0, collision_layer)
+	tile_set.set_physics_layer_collision_mask(0, 0)
+	var source := TileSetAtlasSource.new()
+	source.texture = TILES_TEXTURE
+	source.texture_region_size = Vector2i(TILE, TILE)
+	tile_set.add_source(source)  # before create_tile so tiles get the physics layer
+	var half := TILE / 2.0
+	for index in ATLAS.values():
+		source.create_tile(Vector2i(index, 0))
+		var data := source.get_tile_data(Vector2i(index, 0), 0)
+		data.add_collision_polygon(0)
+		data.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]))
+		data.set_collision_polygon_one_way(0, 0, index == ATLAS[RoomLayout.ONE_WAY])
+	var layer := TileMapLayer.new()
+	layer.name = layer_name
+	layer.tile_set = tile_set
+	add_child(layer)
+	return layer

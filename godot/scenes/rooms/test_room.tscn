@@ -1,0 +1,49 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="exit_shape"]
+size = Vector2(16, 48)
+
+[node name="test_room" type="Node2D"]
+script = ExtResource("1")
+layout = "########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#.............-----....................#
+#......................................#
+#.....#####...............#####........#
+#......................................#
+#......................................#
+#...................^^^................#
+########################################
+########################################"
+room_id = &"test_room"
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(56, 248)
+
+[node name="from_sandbox" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(96, 248)
+
+[node name="hazard" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(344, 248)
+
+[node name="ExitToSandbox" type="Area2D" parent="."]
+position = Vector2(616, 232)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("2")
+target_room = "res://scenes/rooms/sandbox_01.tscn"
+target_spawn = &"from_test"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitToSandbox"]
+shape = SubResource("exit_shape")

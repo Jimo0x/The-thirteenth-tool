@@ -1,0 +1,26 @@
+class_name Game
+extends Node
+
+const START_ROOM := "res://scenes/rooms/sandbox_01.tscn"
+
+var room: Room
+
+@onready var player: Player = $Player
+
+
+func _ready() -> void:
+	player.died.connect(func() -> void: player.respawn_at(room.spawn_position(&"start")))
+	load_room(START_ROOM, &"start")
+
+
+func load_room(path: String, spawn: StringName) -> void:
+	if room != null:
+		remove_child(room)
+		room.queue_free()
+	room = load(path).instantiate()
+	add_child(room)
+	move_child(room, 0)
+	for exit in room.find_children("*", "RoomExit"):
+		exit.entered.connect(load_room, CONNECT_DEFERRED)
+	player.global_position = room.spawn_position(spawn)
+	player.set_camera_limits(room.bounds)

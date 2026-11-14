@@ -13,6 +13,7 @@ config_version=5
 config/name="Umbral Hollow"
 config/features=PackedStringArray("4.7")
 config/icon="res://icon.svg"
+run/main_scene="res://scenes/game.tscn"
 
 [autoload]
 
