@@ -23,7 +23,9 @@ func test_labels_per_family() -> void:
 	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.XBOX), "A")
 	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.NINTENDO), "B")
 	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.GENERIC), "Bouton bas")
-	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.KEYBOARD), "Z / Espace")
+	var jump_keys := ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.KEYBOARD)
+	t.ok(jump_keys.ends_with(" / Espace") and jump_keys.length() > len(" / Espace"), "jump lists a letter then Espace (got %s)" % jump_keys)
+	t.eq(ControllerGlyphs.label(&"pause", ControllerGlyphs.Family.KEYBOARD), "Échap")
 	for action in ACTIONS:
 		for family in ControllerGlyphs.Family.values():
 			t.ok(ControllerGlyphs.label(action, family) != "", "%s / %s has a label" % [action, family])

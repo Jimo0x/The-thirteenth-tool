@@ -69,3 +69,86 @@ func test_attack_hits_enemy_in_front() -> void:
 	t.eq(enemy.hits, 1, "enemy hit exactly once per swing")
 	t.eq(hits, [enemy], "hit_enemy emitted")
 	world.queue_free()
+
+
+## Spawns a player in mid-air and down-attacks; returns true once the pogo velocity shows up.
+func _down_attack_bounces(player: Player) -> bool:
+	var bounce := -Tuning.PHYS.jumpSpeed * 0.85
+	Input.action_press(&"move_down")
+	Input.action_press(&"attack")
+	var bounced := false
+	for i in 12:
+		await t.physics_frames(1)
+		if player.velocity.y == bounce:
+			bounced = true
+			break
+	Input.action_release(&"attack")
+	Input.action_release(&"move_down")
+	if bounced:
+		await t.physics_frames(1)
+		t.ok(player.velocity.y < -200.0, "bounce is not eaten by the jump cut (got %s)" % player.velocity.y)
+	return bounced
+
+
+func test_down_attack_bounces_on_enemy() -> void:
+	var enemy_script := GDScript.new()
+	enemy_script.source_code = "extends Area2D\nfunc take_hit(_damage: int, _from_x: float) -> void:\n\tpass\n"
+	enemy_script.reload()
+	var enemy := Area2D.new()
+	enemy.set_script(enemy_script)
+	enemy.collision_layer = 8
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(14, 14)
+	enemy.add_child(shape)
+	enemy.position = Vector2(0, 20)
+
+	var world := Node2D.new()
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	world.add_child(player)
+	world.add_child(enemy)
+	t.root.add_child(world)
+	t.ok(await _down_attack_bounces(player), "down-attack on an enemy bounces")
+	world.queue_free()
+
+
+func test_down_attack_bounces_on_hazard_tilemap() -> void:
+	var tile_set := TileSet.new()
+	tile_set.tile_size = Vector2i(16, 16)
+	tile_set.add_physics_layer()
+	tile_set.set_physics_layer_collision_layer(0, 1 << 5)
+	var source := TileSetAtlasSource.new()
+	source.texture = ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	source.texture_region_size = Vector2i(16, 16)
+	tile_set.add_source(source)  # before create_tile so the tile gets the physics layer
+	source.create_tile(Vector2i.ZERO)
+	var tile_data := source.get_tile_data(Vector2i.ZERO, 0)
+	tile_data.add_collision_polygon(0)
+	tile_data.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)]))
+	var spikes := TileMapLayer.new()
+	spikes.tile_set = tile_set
+	spikes.set_cell(Vector2i(0, 1), 0, Vector2i.ZERO)
+
+	var world := Node2D.new()
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(8, 0)
+	world.add_child(player)
+	world.add_child(spikes)
+	t.root.add_child(world)
+	t.ok(await _down_attack_bounces(player), "down-attack on hazard tiles bounces")
+	world.queue_free()
+
+
+func test_knockback_adds_and_keeps_facing() -> void:
+	var world := Node2D.new()
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	world.add_child(player)
+	t.root.add_child(world)
+	player.hurt(1, player.global_position.x + 10.0)
+	t.eq(player.motor.facing, 1, "facing untouched by hurt")
+	Input.action_press(&"move_left")
+	await t.physics_frames(2)
+	Input.action_release(&"move_left")
+	t.eq(player.motor.facing, 1, "facing frozen during knockback")
+	t.ok(player.global_position.x < 0.0 or player.velocity.x != 0.0, "moved")
+	world.queue_free()

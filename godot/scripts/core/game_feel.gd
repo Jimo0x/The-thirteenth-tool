@@ -7,12 +7,19 @@ var shake_offset := Vector2.ZERO
 var _shake_strength := 0.0
 var _shake_time := 0.0
 var _shake_duration := 0.0
+var _hit_stop_end := 0
 
 
 func hit_stop(duration := 0.06) -> void:
+	var now := Time.get_ticks_msec()
+	var running := _hit_stop_end > now
+	_hit_stop_end = maxi(_hit_stop_end, now + int(duration * 1000.0))
+	if running:
+		return
 	Engine.time_scale = HIT_STOP_TIME_SCALE
-	# Real-time timer: a scaled one would last 20x longer.
-	await get_tree().create_timer(duration, true, false, true).timeout
+	# Wall-clock end time: a scaled timer would last 20x longer.
+	while Time.get_ticks_msec() < _hit_stop_end:
+		await get_tree().process_frame
 	Engine.time_scale = 1.0
 
 

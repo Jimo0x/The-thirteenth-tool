@@ -4,17 +4,13 @@ extends RefCounted
 
 enum Family { KEYBOARD, XBOX, PLAYSTATION, NINTENDO, GENERIC }
 
-const KEYBOARD_LABELS := {
-	move_left = "Q / ←",
-	move_right = "D / →",
-	move_up = "Z / ↑",
-	move_down = "S / ↓",
-	jump = "Z / Espace",
-	attack = "X / J",
-	dash = "C / K",
-	steal = "V / L",
-	shadow_power = "F / I",
-	pause = "Échap",
+const SPECIAL_KEYS := {
+	KEY_SPACE: "Espace",
+	KEY_ESCAPE: "Échap",
+	KEY_LEFT: "←",
+	KEY_RIGHT: "→",
+	KEY_UP: "↑",
+	KEY_DOWN: "↓",
 }
 
 const PAD_NAMES := {
@@ -54,5 +50,24 @@ static func family_from_name(joy_name: String) -> Family:
 
 static func label(action: StringName, family: Family) -> String:
 	if family == Family.KEYBOARD:
-		return KEYBOARD_LABELS[action]
+		return _keyboard_label(action)
 	return PAD_TEMPLATES[action].format(PAD_NAMES[family])
+
+
+## Built from the InputMap so it matches the player's layout (ZQSD on AZERTY, WASD on QWERTY).
+static func _keyboard_label(action: StringName) -> String:
+	var names: Array[String] = []
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			names.append(_key_name(event.physical_keycode))
+	return " / ".join(names)
+
+
+static func _key_name(physical_keycode: Key) -> String:
+	if physical_keycode in SPECIAL_KEYS:
+		return SPECIAL_KEYS[physical_keycode]
+	# The headless display server has no keyboard layout (the call errors): use the physical key name.
+	if DisplayServer.get_name() == "headless":
+		return OS.get_keycode_string(physical_keycode)
+	var layout_key := DisplayServer.keyboard_get_label_from_physical(physical_keycode)
+	return OS.get_keycode_string(layout_key if layout_key != KEY_NONE else physical_keycode)
