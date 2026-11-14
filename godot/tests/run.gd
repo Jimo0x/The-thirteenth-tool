@@ -65,6 +65,11 @@ func _report(passed: bool, message: String) -> void:
 	print(("%s %s %s" % ["PASS" if passed else "FAIL", current, message]).strip_edges())
 
 
+## Announces a push_error the next call is expected to raise, so the log is unambiguous.
+func expect_error(reason: String) -> void:
+	print("EXPECTED ERROR follows: ", reason)
+
+
 func ok(condition: bool, message: String = "") -> void:
 	_report(condition, message)
 

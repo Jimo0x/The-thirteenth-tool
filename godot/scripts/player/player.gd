@@ -37,6 +37,11 @@ func _process(_delta: float) -> void:
 	_camera.offset = GameFeel.shake_offset
 
 
+## Skips the camera glide after a teleport.
+func snap_camera() -> void:
+	_camera.reset_smoothing()
+
+
 ## Room bounds in world pixels.
 func set_camera_limits(bounds: Rect2i) -> void:
 	_camera.limit_left = bounds.position.x
@@ -68,6 +73,7 @@ func respawn_at(pos: Vector2) -> void:
 	_end_attack()
 	_dead = false
 	global_position = pos
+	snap_camera()
 
 
 func _physics_process(delta: float) -> void:

@@ -20,7 +20,9 @@ func load_room(path: String, spawn: StringName) -> void:
 	room = load(path).instantiate()
 	add_child(room)
 	move_child(room, 0)
-	for exit in room.find_children("*", "RoomExit"):
-		exit.entered.connect(load_room, CONNECT_DEFERRED)
 	player.global_position = room.spawn_position(spawn)
 	player.set_camera_limits(room.bounds)
+	player.snap_camera()
+	for exit in room.find_children("*", "RoomExit"):
+		exit.entered.connect(load_room, CONNECT_DEFERRED)
+		exit.ignore_until_left()

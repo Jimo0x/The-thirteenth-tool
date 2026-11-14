@@ -6,6 +6,24 @@ signal entered(target_room: String, target_spawn: StringName)
 @export_file("*.tscn") var target_room: String
 @export var target_spawn: StringName = &"start"
 
+var _ignoring := false
+
 
 func _ready() -> void:
-	body_entered.connect(func(_body: Node2D) -> void: entered.emit(target_room, target_spawn))
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(func(_body: Node2D) -> void: _ignoring = false)
+
+
+## For a player arriving on top of this exit: stay silent until they walk out of it.
+func ignore_until_left() -> void:
+	_ignoring = true
+	var tree := get_tree()
+	await tree.physics_frame
+	await tree.physics_frame  # overlaps are only known after the physics server stepped
+	if is_inside_tree() and get_overlapping_bodies().is_empty():
+		_ignoring = false
+
+
+func _on_body_entered(_body: Node2D) -> void:
+	if not _ignoring:
+		entered.emit(target_room, target_spawn)

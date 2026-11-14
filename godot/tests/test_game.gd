@@ -22,3 +22,30 @@ func test_death_respawns_at_start_with_full_health() -> void:
 	t.eq(game.player.health.hp, 5, "full health after respawn")
 	t.eq(game.player.global_position, game.room.spawn_position(&"start"), "back at start")
 	game.queue_free()
+
+
+func test_arriving_on_an_exit_does_not_fire_it_until_left() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.load_room("res://scenes/rooms/test_room.tscn", &"at_exit")
+	await t.physics_frames(6)
+	t.eq(game.room.room_id, &"test_room", "arrival on the exit stays in the room")
+	var exit_position: Vector2 = game.room.get_node("ExitToSandbox").global_position
+	game.player.global_position = Vector2(300, 240)
+	await t.physics_frames(3)
+	game.player.global_position = exit_position
+	await t.physics_frames(3)
+	t.eq(game.room.room_id, &"sandbox_01", "re-entering the exit fires it")
+	game.queue_free()
+
+
+func test_room_change_snaps_the_camera() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.load_room("res://scenes/rooms/test_room.tscn", &"at_exit")
+	await t.physics_frames(1)
+	var camera: Camera2D = game.player.get_node("Camera2D")
+	t.near(camera.get_screen_center_position().x, 640.0 - 240.0, 1.0, "camera already at the right edge")
+	game.queue_free()

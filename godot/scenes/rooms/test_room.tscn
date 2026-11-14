@@ -34,6 +34,9 @@ position = Vector2(56, 248)
 [node name="from_sandbox" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(96, 248)
 
+[node name="at_exit" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(616, 248)
+
 [node name="hazard" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(344, 248)
 

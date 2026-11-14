@@ -46,8 +46,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _build_tiles() -> void:
-	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
-	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
+	var tiles := _make_layer(&"Tiles", WORLD_LAYER, [RoomLayout.SOLID, RoomLayout.ONE_WAY])
+	var hazards := _make_layer(&"Hazards", HAZARD_LAYER, [RoomLayout.HAZARD])
 	for y in _layout.height:
 		for x in _layout.width:
 			var kind := _layout.cell(x, y)
@@ -58,7 +58,7 @@ func _build_tiles() -> void:
 
 
 ## Hazards live in their own layer so only they carry the hazard physics bit.
-func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
+func _make_layer(layer_name: StringName, collision_layer: int, kinds: Array) -> TileMapLayer:
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
 	tile_set.add_physics_layer()
@@ -69,12 +69,13 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 	source.texture_region_size = Vector2i(TILE, TILE)
 	tile_set.add_source(source)  # before create_tile so tiles get the physics layer
 	var half := TILE / 2.0
-	for index in ATLAS.values():
+	for kind in kinds:
+		var index: int = ATLAS[kind]
 		source.create_tile(Vector2i(index, 0))
 		var data := source.get_tile_data(Vector2i(index, 0), 0)
 		data.add_collision_polygon(0)
 		data.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]))
-		data.set_collision_polygon_one_way(0, 0, index == ATLAS[RoomLayout.ONE_WAY])
+		data.set_collision_polygon_one_way(0, 0, kind == RoomLayout.ONE_WAY)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

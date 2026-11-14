@@ -13,6 +13,9 @@ var _cells := PackedInt32Array()
 ## Rows of unequal length are an error: the layout comes back empty.
 static func parse(text: String) -> RoomLayout:
 	var layout := RoomLayout.new()
+	if text.strip_edges().is_empty():
+		push_error("RoomLayout: layout text is empty. Draw the room with . # - ^")
+		return layout
 	var rows := text.strip_edges().split("\n")
 	var width := rows[0].length()
 	for row in rows:
