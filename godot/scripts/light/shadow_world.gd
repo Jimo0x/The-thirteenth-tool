@@ -7,6 +7,8 @@ const SHADOW_LAYER := 1 << 2
 const SHADOW_COLOR := Color.BLACK
 ## Behind the tiles: shadows fall on the screen, not on the play plane.
 const SCREEN_Z_INDEX := -1
+## How far the player may be pushed out of a shadow that grows over them.
+const MAX_PUSH := 48
 
 var _body: StaticBody2D
 var _lights: Array[LightSource] = []
@@ -38,6 +40,10 @@ func _exit_tree() -> void:
 func _physics_process(_delta: float) -> void:
 	if _dirty:
 		recompute()
+	# Every frame, not only after a recompute: a player spawned or teleported into a
+	# room can land inside a shadow that is already there.
+	_free_player()
+	_restore_cleared_shadows()
 
 
 ## For lights that are not part of the room, such as a lantern the player carries.
@@ -78,6 +84,42 @@ func shadow_polygons() -> Array[PackedVector2Array]:
 	for collision: CollisionPolygon2D in _shadows.values():
 		polygons.append(collision.global_transform * collision.polygon)
 	return polygons
+
+
+## When no spot within MAX_PUSH is free, the shadows on the player stop being solid
+## until they step out (see _restore_cleared_shadows) rather than trapping them.
+func _free_player() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null:
+		return
+	var body := _player_rect(player)
+	var active: Array[PackedVector2Array] = []
+	for collision: CollisionPolygon2D in _shadows.values():
+		if not collision.disabled:
+			active.append(collision.global_transform * collision.polygon)
+	var room: Room = get_parent()
+	var offset = OverlapResolver.resolve(body, active, room.solid_rects(body.grow(MAX_PUSH)), MAX_PUSH)
+	if offset != null:
+		player.global_position += offset
+		return
+	for pair in _shadows:
+		var collision: CollisionPolygon2D = _shadows[pair]
+		if collision.disabled or not OverlapResolver.overlaps(body, collision.global_transform * collision.polygon):
+			continue
+		collision.disabled = true
+		var caster := instance_from_id(pair[1]) as ShadowCaster
+		_warn_once(["trapped"] + pair, "Player trapped by the shadow of %s in room %s: no free spot within %d px, so that shadow is not solid until the player leaves it. Move the caster or its light." % [caster.get_path(), room.room_id, MAX_PUSH])
+
+
+func _restore_cleared_shadows() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	for collision: CollisionPolygon2D in _shadows.values():
+		if collision.disabled and (player == null or not OverlapResolver.overlaps(_player_rect(player), collision.global_transform * collision.polygon)):
+			collision.disabled = false
+
+
+func _player_rect(player: Player) -> Rect2:
+	return Rect2(player.global_position - Player.BODY_SIZE / 2.0, Player.BODY_SIZE)
 
 
 func _track_if_room_source(node: Node) -> void:

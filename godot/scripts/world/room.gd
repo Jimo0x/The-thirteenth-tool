@@ -31,6 +31,18 @@ func spawn_position(spawn_name: StringName) -> Vector2:
 	return _spawns[spawn_name]
 
 
+## Global rects of the solid cells touching `area`; one-way tiles are not walls.
+func solid_rects(area: Rect2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var first := ((area.position - global_position) / TILE).floor()
+	var last := ((area.end - global_position) / TILE).floor()
+	for y in range(int(first.y), int(last.y) + 1):
+		for x in range(int(first.x), int(last.x) + 1):
+			if _layout.cell(x, y) == RoomLayout.SOLID:
+				rects.append(Rect2(global_position + Vector2(x, y) * TILE, Vector2(TILE, TILE)))
+	return rects
+
+
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null:
