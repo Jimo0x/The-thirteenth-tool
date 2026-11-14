@@ -6,6 +6,13 @@ const TILES_TEXTURE := preload("res://assets/sprites/tiles.png")
 const WORLD_LAYER := 1
 const HAZARD_LAYER := 1 << 5
 const ATLAS := {RoomLayout.SOLID: 0, RoomLayout.ONE_WAY: 1, RoomLayout.HAZARD: 2}
+## Back to front, with how far each layer follows the camera horizontally.
+const BACKDROP := [
+	[preload("res://assets/sprites/bg_reliquary_far.png"), 0.15],
+	[preload("res://assets/sprites/bg_reliquary_mid.png"), 0.35],
+	[preload("res://assets/sprites/bg_reliquary_near.png"), 0.6],
+]
+const BACKDROP_Z := -10
 
 @export_multiline var layout := ""
 @export var room_id: StringName
@@ -18,6 +25,7 @@ var _spawns := {}
 func _ready() -> void:
 	_layout = RoomLayout.parse(layout)
 	bounds = Rect2i(0, 0, _layout.width * TILE, _layout.height * TILE)
+	_build_backdrop()
 	_build_tiles()
 	for marker in find_children("*", "Marker2D", false):
 		if marker.is_in_group(&"spawn"):
@@ -55,6 +63,23 @@ func _physics_process(_delta: float) -> void:
 			if _layout.cell(x, y) == RoomLayout.HAZARD:
 				player.hurt(1, global_position.x + (x + 0.5) * TILE)
 				return
+
+
+func _build_backdrop() -> void:
+	for i in BACKDROP.size():
+		var texture: Texture2D = BACKDROP[i][0]
+		var parallax := Parallax2D.new()
+		parallax.name = "Backdrop%d" % i
+		# Vertically the layers stay put: rooms barely scroll up and down.
+		parallax.scroll_scale = Vector2(BACKDROP[i][1], 1.0)
+		parallax.repeat_size = Vector2(texture.get_width(), 0)
+		parallax.z_index = BACKDROP_Z + i
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.centered = false
+		sprite.light_mask = 0  # lamps light the room, not the distant nave behind it
+		parallax.add_child(sprite)
+		add_child(parallax)
 
 
 func _build_tiles() -> void:

@@ -10,6 +10,16 @@ const HURT_POP := -140.0
 const BODY_SIZE := Vector2(10, 14)
 const SHADOW_LAYER := 1 << 2
 const HEAL_MAX_SPEED := 6.0
+const SHEET := preload("res://assets/sprites/player.png")
+const FRAME := Vector2i(24, 24)
+## Row order of player.png; see assets/sprites/README.md.
+const ANIMS := [
+	[&"idle", 4, 6.0, true], [&"run", 6, 12.0, true], [&"jump", 2, 10.0, false], [&"fall", 2, 8.0, true],
+	[&"attack_side", 3, 16.0, false], [&"attack_up", 3, 16.0, false], [&"attack_down", 3, 16.0, false],
+	[&"dash", 3, 18.0, false], [&"hurt", 2, 10.0, false], [&"heal", 4, 8.0, true], [&"death", 6, 10.0, false],
+]
+const LAND_SQUASH := Vector2(1.25, 0.75)
+const SQUASH_RECOVERY := 2.5
 
 var health := Health.new()
 var motor := PlayerMotor.new()
@@ -28,9 +38,11 @@ var _swing_hits: Array[Node] = []
 var _bouncing := false
 var _lit := false
 var _heal_progress := 0.0
+var _attack_animation := &"attack_side"
+var _was_on_floor := true
 
 @onready var _camera: Camera2D = $Camera2D
-@onready var _sprite: ColorRect = $Sprite
+@onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _hitbox: Area2D = $AttackHitbox
 @onready var _hitbox_shape: CollisionShape2D = $AttackHitbox/Shape
 @onready var _slash: ColorRect = $AttackHitbox/Slash
@@ -40,10 +52,13 @@ var _heal_progress := 0.0
 func _ready() -> void:
 	_hitbox.monitoring = false
 	_slash.visible = false
+	_sprite.sprite_frames = SpriteSheet.build(SHEET, FRAME, ANIMS)
+	_sprite.play(&"idle")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_camera.offset = GameFeel.shake_offset
+	_sprite.scale = _sprite.scale.move_toward(Vector2.ONE, SQUASH_RECOVERY * delta)
 
 
 ## Skips the camera glide after a teleport.
@@ -100,6 +115,7 @@ func hurt(amount: int, from_x: float) -> void:
 
 func _die() -> void:
 	_dead = true
+	_sprite.play(&"death")
 	died.emit()
 
 
@@ -152,6 +168,29 @@ func _physics_process(delta: float) -> void:
 		motor.velocity.x -= knockback
 	# After the move so the bounce set here is not altered by this frame's gravity.
 	_tick_attack(delta)
+	if is_on_floor() and not _was_on_floor:
+		_sprite.scale = LAND_SQUASH
+	_was_on_floor = is_on_floor()
+	_animate()
+
+
+func _animate() -> void:
+	_sprite.flip_h = motor.facing < 0
+	var animation := _current_animation()
+	if _sprite.animation != animation:
+		_sprite.play(animation)
+
+
+func _current_animation() -> StringName:
+	if _knockback_time > 0.0:
+		return &"hurt"
+	if _attack_time > 0.0:
+		return _attack_animation
+	if _heal_progress > 0.0:
+		return &"heal"
+	if motor.state == &"wall":
+		return &"fall"  # the sheet has no wall-slide row
+	return motor.state
 
 
 ## A carried prop (a child of the player) is always the one used, so it can be put down anywhere.
@@ -261,6 +300,9 @@ func _start_attack() -> void:
 
 	var vertical := int(Input.is_action_pressed(&"move_down") and not is_on_floor()) - int(Input.is_action_pressed(&"move_up"))
 	_attack_down = vertical > 0
+	_attack_animation = [&"attack_up", &"attack_side", &"attack_down"][vertical + 1]
+	_sprite.play(_attack_animation)
+	_sprite.frame = 0  # a repeated swing restarts its animation
 	var reach: float = combat.playerAttackReach
 	var width: float = combat.playerAttackWidth
 	var size := Vector2(reach, width)

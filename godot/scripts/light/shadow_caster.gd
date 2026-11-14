@@ -3,6 +3,11 @@ extends Node2D
 
 signal changed
 
+const PROPS := preload("res://assets/sprites/props.png")
+const PATTERN_SIZE := 16
+const CAGE_FRAME := 7
+const PILLAR_FRAME := 8
+
 @export var polygon := PackedVector2Array():
 	set(value):
 		polygon = value
@@ -26,9 +31,20 @@ func _ready() -> void:
 	var sprite := Polygon2D.new()
 	sprite.name = "Sprite"
 	sprite.polygon = polygon
-	sprite.color = Color(0.35, 0.33, 0.3)
+	sprite.texture = _pattern()
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(sprite)
 	set_notify_transform(true)
+
+
+## Upright casters look like a stone pillar, the rest like an iron cage; both tile.
+func _pattern() -> ImageTexture:
+	var bounds := Rect2()
+	for point in polygon:
+		bounds = bounds.expand(point)
+	var frame := PILLAR_FRAME if bounds.size.y > bounds.size.x else CAGE_FRAME
+	var region := Rect2i(frame * PATTERN_SIZE, 0, PATTERN_SIZE, PATTERN_SIZE)
+	return ImageTexture.create_from_image(PROPS.get_image().get_region(region))
 
 
 func global_polygon() -> PackedVector2Array:
