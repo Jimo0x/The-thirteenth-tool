@@ -1,5 +1,5 @@
 class_name Tuning
-extends RefCounted
+# Feel constants, copied from src/config.js.
 # Feel constants, copied from src/config.js. Darkness/steal tuning is added with their systems.
 
 const PHYS := {
@@ -32,4 +32,15 @@ const COMBAT := {
 	playerAttackCooldown = 0.26,
 	hurtIFrames = 0.9,
 	knockback = 180.0,
+}
+
+const DARKNESS := {
+	max = 9,
+	per_hit = 2,
+	dark_gain_per_s = 0.5,
+	light_drain_per_s = 2.0,
+	light_damage_interval = 1.5,
+	heal_cost = 3,
+	heal_time = 0.6,
+	heal_amount = 1,
 }

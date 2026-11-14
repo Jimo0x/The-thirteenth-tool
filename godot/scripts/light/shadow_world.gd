@@ -55,6 +55,10 @@ func unregister_light(light: LightSource) -> void:
 	_untrack(light)
 
 
+func lights() -> Array[LightSource]:
+	return _lights
+
+
 func recompute() -> void:
 	_dirty = false
 	var live := {}

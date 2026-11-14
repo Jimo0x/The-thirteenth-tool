@@ -18,6 +18,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		remove_child(room)
 		room.queue_free()
 	room = load(path).instantiate()
+	player.room = room
 	add_child(room)
 	move_child(room, 0)
 	player.global_position = room.spawn_position(spawn)

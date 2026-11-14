@@ -8,9 +8,16 @@ const HAZARD_LAYER := 1 << 5
 const KNOCKBACK_TIME := 0.16
 const HURT_POP := -140.0
 const BODY_SIZE := Vector2(10, 14)
+const SHADOW_LAYER := 1 << 2
+const HEAL_MAX_SPEED := 6.0
 
 var health := Health.new()
 var motor := PlayerMotor.new()
+var darkness := DarknessGauge.new()
+## Set by Game; the room whose lights and walls decide whether the player is lit.
+var room: Room
+## Typed once the stolen shadow exists.
+var stolen = null
 
 var _dead := false
 var _knockback_x := 0.0
@@ -20,12 +27,15 @@ var _attack_cooldown := 0.0
 var _attack_down := false
 var _swing_hits: Array[Node] = []
 var _bouncing := false
+var _lit := false
+var _heal_progress := 0.0
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _sprite: ColorRect = $Sprite
 @onready var _hitbox: Area2D = $AttackHitbox
 @onready var _hitbox_shape: CollisionShape2D = $AttackHitbox/Shape
 @onready var _slash: ColorRect = $AttackHitbox/Slash
+@onready var _smoke: CPUParticles2D = $Smoke
 
 
 func _ready() -> void:
@@ -50,6 +60,37 @@ func set_camera_limits(bounds: Rect2i) -> void:
 	_camera.limit_bottom = bounds.end.y
 
 
+## False when no light reaches the player or they are pressed against a projected shadow.
+func is_lit() -> bool:
+	if room == null or _touches_shadow():
+		return false
+	var shadow_world: ShadowWorld = room.get_node_or_null("ShadowWorld")
+	if shadow_world == null:
+		return false
+	var lights: Array[Dictionary] = []
+	var reach := Rect2(global_position, Vector2.ZERO)
+	for light in shadow_world.lights():
+		lights.append(LightExposure.from_node(light))
+		reach = reach.expand(light.global_position)
+	var occluders: Array[PackedVector2Array] = []
+	for caster: ShadowCaster in get_tree().get_nodes_in_group(&"shadow_caster"):
+		occluders.append(caster.global_polygon())
+	for rect in room.solid_rects(reach):
+		occluders.append(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]))
+	return LightExposure.is_lit(global_position, lights, occluders)
+
+
+func _touches_shadow() -> bool:
+	var contact := KinematicCollision2D.new()
+	for direction in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		if not test_move(global_transform, direction, contact):
+			continue
+		var collider := contact.get_collider()
+		if collider is CollisionObject2D and collider.collision_layer & SHADOW_LAYER:
+			return true
+	return false
+
+
 func hurt(amount: int, from_x: float) -> void:
 	if _dead or motor.dash_invulnerable or not health.damage(amount):
 		return
@@ -66,6 +107,9 @@ func hurt(amount: int, from_x: float) -> void:
 
 func respawn_at(pos: Vector2) -> void:
 	health = Health.new()
+	darkness.reset()
+	stolen = null
+	_heal_progress = 0.0
 	motor.velocity = Vector2.ZERO
 	velocity = Vector2.ZERO
 	_knockback_time = 0.0
@@ -80,11 +124,17 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	health.tick(delta)
+	_lit = is_lit()
+	_smoke.emitting = _lit
+	if _take_light_damage(delta):
+		return
 	_sprite.visible = health.iframes <= 0.0 or int(health.iframes * 20.0) % 2 == 0
 
 	var wall_dir := -int(signf(get_wall_normal().x)) if is_on_wall() else 0
 	var facing_before_hurt := motor.facing
-	motor.step(_read_input(), is_on_floor(), wall_dir, delta)
+	var input := _read_input()
+	_tick_heal(input, delta)
+	motor.step(input, is_on_floor(), wall_dir, delta)
 	# Knockback is added on top of the motor velocity, like the JS version.
 	var knockback := 0.0
 	if _knockback_time > 0.0:
@@ -98,6 +148,35 @@ func _physics_process(delta: float) -> void:
 		motor.velocity.x -= knockback
 	# After the move so the bounce set here is not altered by this frame's gravity.
 	_tick_attack(delta)
+
+
+## Light burns without knockback; returns true when it killed the player.
+func _take_light_damage(delta: float) -> bool:
+	var burn := darkness.tick(delta, _lit)
+	if burn == 0 or not health.damage(burn):
+		return false
+	if health.is_dead():
+		_dead = true
+		died.emit()
+	return health.is_dead()
+
+
+## Holding down on the ground in the dark heals; the player stays put while doing it.
+func _tick_heal(input: MotorInput, delta: float) -> void:
+	var holding: bool = input.down and not input.jump_pressed and not input.dash_pressed \
+		and is_on_floor() and absf(motor.velocity.x) < HEAL_MAX_SPEED \
+		and health.hp < health.max_hp and darkness.can_heal(_lit)
+	if not holding:
+		_heal_progress = 0.0
+		return
+	input.left = false
+	input.right = false
+	_heal_progress += delta
+	if _heal_progress < Tuning.DARKNESS.heal_time:
+		return
+	_heal_progress = 0.0
+	darkness.spend_heal()
+	health.heal(Tuning.DARKNESS.heal_amount)
 
 
 func _read_input() -> MotorInput:
@@ -162,6 +241,7 @@ func _resolve_swing() -> void:
 		_swing_hits.append(target)
 		if target.has_method(&"take_hit"):
 			target.take_hit(Tuning.COMBAT.playerAttackDamage, global_position.x)
+			darkness.add_hit()
 			hit_enemy.emit(target)
 			GameFeel.hit_stop()
 		elif not _is_hazard(target):
