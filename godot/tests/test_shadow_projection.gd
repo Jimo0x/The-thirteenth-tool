@@ -39,7 +39,7 @@ func test_shadow_body_is_on_shadow_layer_only() -> void:
 
 
 ## Gap in the floor at x 64..128; the bar's shadow spans x 72..120, y 116..124.
-func _gap_room() -> Room:
+func _gap_room(shadow_world_offset := Vector2.ZERO) -> Room:
 	var room := Room.new()
 	var open_row := "............"
 	room.layout = "\n".join([open_row, open_row, open_row, open_row, open_row, open_row, open_row, open_row, "####....####", "####....####"])
@@ -55,6 +55,7 @@ func _gap_room() -> Room:
 	room.add_child(caster)
 	var shadow_world := ShadowWorld.new()
 	shadow_world.name = "ShadowWorld"
+	shadow_world.position = shadow_world_offset
 	room.add_child(shadow_world)
 	t.root.add_child(room)
 	return room
@@ -98,6 +99,81 @@ func test_caster_deeper_than_light_casts_no_shadow() -> void:
 	room.get_node("Bar").z = 3.0
 	await t.physics_frames(2)
 	t.eq(room.get_node("ShadowWorld").shadow_polygons().size(), 0, "invalid depth projects nothing")
+	room.queue_free()
+
+
+const BAR_SHADOW := [Vector2(72, 116), Vector2(120, 116), Vector2(120, 124), Vector2(72, 124)]
+
+
+func _shadow_count(room: Room) -> int:
+	return room.get_node("ShadowWorld").shadow_polygons().size()
+
+
+func _solid_shadow_at(room: Room, point: Vector2) -> bool:
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = point
+	query.collision_mask = ShadowWorld.SHADOW_LAYER
+	return not room.get_world_2d().direct_space_state.intersect_point(query).is_empty()
+
+
+func test_offset_shadow_world_keeps_shadows_global() -> void:
+	var room := _gap_room(Vector2(50, 30))
+	t.eq(room.get_node("ShadowWorld").shadow_polygons(), [PackedVector2Array(BAR_SHADOW)], "same global shadow despite the offset")
+	await t.physics_frames(1)
+	t.ok(_solid_shadow_at(room, Vector2(96, 120)), "collision sits on the projected shadow")
+	t.ok(not _solid_shadow_at(room, Vector2(146, 150)), "collision is not shifted by the offset")
+	room.queue_free()
+
+
+func test_freeing_a_caster_removes_its_solid_shadow() -> void:
+	var room := _gap_room()
+	await t.physics_frames(1)
+	t.ok(_solid_shadow_at(room, Vector2(96, 120)), "shadow solid before")
+	room.get_node("Bar").free()
+	await t.physics_frames(2)
+	t.eq(_shadow_count(room), 0, "no shadow left")
+	t.ok(not _solid_shadow_at(room, Vector2(96, 120)), "no ghost collision")
+	room.queue_free()
+
+
+func test_light_added_at_runtime_casts_a_shadow() -> void:
+	var room := _gap_room()
+	room.get_node("Lamp").free()
+	await t.physics_frames(1)
+	t.eq(_shadow_count(room), 0, "no light, no shadow")
+	var lamp := LightSource.new()
+	lamp.position = Vector2(96, 40)
+	room.add_child(lamp)
+	await t.physics_frames(1)
+	t.eq(_shadow_count(room), 1, "new lamp projects the bar")
+	room.queue_free()
+
+
+func test_registered_external_light_casts_until_unregistered() -> void:
+	var room := _gap_room()
+	room.get_node("Lamp").free()
+	var lantern := LightSource.new()
+	lantern.position = Vector2(96, 40)
+	t.root.add_child(lantern)
+	var shadow_world: ShadowWorld = room.get_node("ShadowWorld")
+	await t.physics_frames(1)
+	t.eq(_shadow_count(room), 0, "a light outside the room is ignored")
+	shadow_world.register_light(lantern)
+	await t.physics_frames(1)
+	t.eq(shadow_world.shadow_polygons(), [PackedVector2Array(BAR_SHADOW)], "registered lantern projects the bar")
+	shadow_world.unregister_light(lantern)
+	await t.physics_frames(1)
+	t.eq(_shadow_count(room), 0, "unregistered lantern casts nothing")
+	lantern.queue_free()
+	room.queue_free()
+
+
+func test_collinear_caster_casts_no_shadow() -> void:
+	var room := _gap_room()
+	t.expect_error("warning: caster Bar polygon has no area")
+	room.get_node("Bar").polygon = PackedVector2Array([Vector2(-12, 0), Vector2(0, 0), Vector2(12, 0)])
+	await t.physics_frames(1)
+	t.eq(_shadow_count(room), 0, "a flat polygon projects nothing")
 	room.queue_free()
 
 
