@@ -72,12 +72,7 @@ func is_lit() -> bool:
 	for light in shadow_world.lights():
 		lights.append(LightExposure.from_node(light))
 		reach = reach.expand(light.global_position)
-	var occluders: Array[PackedVector2Array] = []
-	for caster: ShadowCaster in get_tree().get_nodes_in_group(&"shadow_caster"):
-		occluders.append(caster.global_polygon())
-	for rect in room.solid_rects(reach):
-		occluders.append(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]))
-	return LightExposure.is_lit(global_position, lights, occluders)
+	return LightExposure.is_lit(global_position, lights, LightExposure.occluders(room, reach))
 
 
 func _touches_shadow() -> bool:
@@ -124,6 +119,8 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	health.tick(delta)
+	if Input.is_action_just_pressed(&"move_up"):
+		_interact_with_nearest()
 	_lit = is_lit()
 	_smoke.emitting = _lit
 	if _take_light_damage(delta):
@@ -148,6 +145,17 @@ func _physics_process(delta: float) -> void:
 		motor.velocity.x -= knockback
 	# After the move so the bounce set here is not altered by this frame's gravity.
 	_tick_attack(delta)
+
+
+func _interact_with_nearest() -> void:
+	var nearest: Interactable
+	for interactable: Interactable in get_tree().get_nodes_in_group(&"interactable"):
+		if not interactable.overlaps_body(self):
+			continue
+		if nearest == null or interactable.global_position.distance_to(global_position) < nearest.global_position.distance_to(global_position):
+			nearest = interactable
+	if nearest != null:
+		nearest.interacted.emit(self)
 
 
 ## Light burns without knockback; returns true when it killed the player.

@@ -15,6 +15,16 @@ static func from_node(light: LightSource) -> Dictionary:
 	}
 
 
+## Shadow casters plus the room's solid tiles within `reach`: everything that blocks light.
+static func occluders(room: Room, reach: Rect2) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	for caster: ShadowCaster in room.get_tree().get_nodes_in_group(&"shadow_caster"):
+		result.append(caster.global_polygon())
+	for rect in room.solid_rects(reach):
+		result.append(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]))
+	return result
+
+
 static func is_lit(point: Vector2, lights: Array[Dictionary], occluders: Array[PackedVector2Array]) -> bool:
 	for light in lights:
 		if _reaches(light, point) and not _blocked(point, light.pos, occluders):
