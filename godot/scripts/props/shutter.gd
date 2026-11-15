@@ -12,13 +12,19 @@ const FRAME_CLOSED := 6
 func _ready() -> void:
 	interacted.connect(_on_interacted)
 	# Deferred: whoever places the shutter may set `target` right after adding it.
-	_show_light_state.call_deferred()
+	_watch_light.call_deferred()
+
+
+## Another shutter on the same lamp may switch it, so the sprite follows the lamp.
+func _watch_light() -> void:
+	var light: LightSource = get_node(target)
+	light.changed.connect(_show_light_state)
+	_show_light_state()
 
 
 func _on_interacted(_by: Player) -> void:
 	var light: LightSource = get_node(target)
 	light.enabled = not light.enabled
-	_show_light_state()
 
 
 func _show_light_state() -> void:

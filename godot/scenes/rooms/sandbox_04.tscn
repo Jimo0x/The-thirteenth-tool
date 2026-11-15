@@ -35,7 +35,7 @@ layout = "##################################################
 ##################################################
 ##################################################"
 room_id = &"sandbox_04"
-editor_description = "Teaches shutters and mirrors: the floodlight burns the hall and throws the bars' shadow across it as a wall. Close the near shutter to walk through, then open the far one: the light comes back, the mirror catches it and relays it onto the stepped cage, whose shadow is the stair to the exit ledge."
+editor_description = "Teaches shutters and mirrors: the floodlight burns the hall (the near shutter stands in its light) and throws the bars' shadow across it as a wall. Close the near shutter to walk through, then open the far one: the light comes back and the mirror catches it, beaming back into the hall. Strike it until its beam swings onto the stepped cage, which sits halfway between the mirror and the stair it casts (s = 2): steps at 224, 192, 160, then the ledge at 128."
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 248)
@@ -72,7 +72,7 @@ shape = SubResource("shape_ExitForward")
 position = Vector2(300, 120)
 script = ExtResource("light")
 z = 2
-radius = 220
+radius = 240
 
 [node name="Bars" type="Node2D" parent="."]
 position = Vector2(330, 172)
@@ -81,7 +81,7 @@ polygon = PackedVector2Array(-4, -24, 4, -24, 4, 24, -4, 24)
 z = 1
 
 [node name="ShutterNear" parent="." instance=ExtResource("shutter")]
-position = Vector2(96, 246)
+position = Vector2(150, 246)
 target = NodePath("../Floodlight")
 
 [node name="ShutterFar" parent="." instance=ExtResource("shutter")]
@@ -89,10 +89,11 @@ position = Vector2(400, 246)
 target = NodePath("../Floodlight")
 
 [node name="Mirror" parent="." instance=ExtResource("mirror")]
-position = Vector2(500, 180)
+position = Vector2(500, 240)
+initial_angle = 3.14159
 
 [node name="Cage" type="Node2D" parent="."]
-position = Vector2(554, 194)
+position = Vector2(554, 224)
 script = ExtResource("caster")
 polygon = PackedVector2Array(-24, 24, -24, 8, -8, 8, -8, -8, 8, -8, 8, -24, 24, -24, 24, 24)
 z = 1

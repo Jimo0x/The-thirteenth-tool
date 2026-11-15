@@ -5,6 +5,8 @@ extends Area2D
 ## enemy; it is not a body, so enemy AI never sees it.
 
 @export var angle_step := PI / 4
+## Radians, clockwise from facing right (y points down).
+@export var initial_angle := 0.0
 
 var _angle := 0.0
 var _room: Room
@@ -14,6 +16,8 @@ var _room: Room
 
 func _ready() -> void:
 	_light.enabled = false
+	_angle = initial_angle
+	_light.direction = Vector2.RIGHT.rotated(_angle)
 	_room = _find_room()
 	if _room == null:
 		push_error("Mirror %s is not inside a Room, so it cannot be lit. Place it under the room's root node." % get_path())

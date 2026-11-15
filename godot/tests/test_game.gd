@@ -30,7 +30,7 @@ func test_player_lies_dead_until_the_death_animation_ends() -> void:
 	t.root.add_child(game)
 	await t.physics_frames(1)
 	var player: Player = game.player
-	player.global_position = Vector2(300, 248)
+	player.global_position = Vector2(300, 184)  # on the floor, left of the pit: input would move a live player
 	await t.physics_frames(1)
 	var fell_at := player.global_position
 	player.hurt(10, fell_at.x - 5.0)

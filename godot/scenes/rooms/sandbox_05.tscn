@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/lantern_bearer.tscn" id="bearer"]
 [ext_resource type="Script" path="res://scripts/light/shadow_world.gd" id="shadow_world"]
 [ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+[ext_resource type="Script" path="res://scripts/light/shadow_caster.gd" id="caster"]
 
 [sub_resource type="RectangleShape2D" id="shape_ExitBack"]
 size = Vector2(16, 32)
@@ -14,25 +15,25 @@ size = Vector2(16, 32)
 [node name="sandbox_05" type="Node2D"]
 script = ExtResource("room")
 layout = "##################################################
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
-#...............................##########.......#
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#................................................#
+#.........................########################
+#.........................#########....###########
+#.........................#########....###########
+#.........................########################
+#.........................########################
+#................................................#
 ..................................................
-............#########..........#...........#......
+............#########.............................
 ##################################################
 ##################################################"
 room_id = &"sandbox_05"
-editor_description = "Teaches stealing: a lone lantern bearer on the dais, beaten in three swings, sheds a shadow to steal. The tunnel is too low to jump the two bearers that patrol it; their flash-stolen stun lets you walk through them."
+editor_description = "Teaches stealing: a lone lantern bearer on the dais, beaten in three swings, sheds a shadow to steal. Two bearers walk a sealed gallery above the corridor, out of sword reach; their lanterns throw the hanging portcullis' shadow down across the corridor. Jump under them and flash: stunned, their lights go out and the way is open for a second."
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 248)
@@ -68,11 +69,17 @@ shape = SubResource("shape_ExitForward")
 [node name="Bearer" parent="." instance=ExtResource("bearer")]
 position = Vector2(264, 232)
 
-[node name="TunnelBearer1" parent="." instance=ExtResource("bearer")]
-position = Vector2(560, 248)
+[node name="GalleryBearer1" parent="." instance=ExtResource("bearer")]
+position = Vector2(572, 168)
 
-[node name="TunnelBearer2" parent="." instance=ExtResource("bearer")]
-position = Vector2(624, 248)
+[node name="GalleryBearer2" parent="." instance=ExtResource("bearer")]
+position = Vector2(612, 168)
+
+[node name="Portcullis" type="Node2D" parent="."]
+position = Vector2(616, 216)
+script = ExtResource("caster")
+polygon = PackedVector2Array(-3, -18, 3, -18, 3, 18, -3, 18)
+z = 0.5
 
 [node name="ShadowWorld" type="Node2D" parent="."]
 script = ExtResource("shadow_world")

@@ -67,11 +67,12 @@ func run_to(x: float, max_frames := 900) -> void:
 	await t.physics_frames(8)
 
 
-## Runs right, jumping as soon as the player is past `jump_x`, and keeps running.
-func run_and_jump_at(jump_x: float, max_frames := 600) -> void:
-	Input.action_press(&"move_right")
+## Runs toward `move`, jumping as soon as the player is past `jump_x`, and keeps running.
+func run_and_jump_at(jump_x: float, max_frames := 600, move := &"move_right") -> void:
+	var direction := 1.0 if move == &"move_right" else -1.0
+	Input.action_press(move)
 	for i in max_frames:
-		if _x() >= jump_x:
+		if (_x() - jump_x) * direction >= 0.0:
 			break
 		await t.physics_frames(1)
 	await hold(&"jump", FULL_JUMP)
@@ -161,10 +162,8 @@ func test_sandbox_02_bringing_the_lamp_closer_grows_a_step() -> void:
 		return
 	await hop_until(func() -> bool: return _x() >= 290.0 and game.player.is_on_floor())
 	await run_to(328.0)
-	await tap(&"move_up")  # the lamp first backs away and the shadow shrinks
-	await t.physics_frames(40)
-	await tap(&"move_up")  # then comes closer and the shadow grows to the ledge
-	await t.physics_frames(180)
+	await tap(&"move_up")  # the lamp comes closer and the shadow grows to the ledge
+	await t.physics_frames(240)
 	await hop_until(_in_room(&"sandbox_03"))
 	t.eq(game.room.room_id, &"sandbox_03", "climbed the shadow to the next room")
 	t.eq(deaths, 0, "without dying")
@@ -227,19 +226,60 @@ func test_sandbox_03_pit_cannot_be_crossed_without_the_lantern() -> void:
 	await _leave()
 
 
+func test_sandbox_03_far_lantern_bridges_the_way_back_from_04() -> void:
+	if not await _enter("sandbox_04"):
+		return
+	Input.action_press(&"move_left")
+	await _wait_until(_in_room(&"sandbox_03"), 300)
+	Input.action_release(&"move_left")
+	await t.physics_frames(8)
+	t.eq(game.room.room_id, &"sandbox_03", "back from 04 onto the pit's far side")
+	await run_to(1272.0)
+	await tap(&"move_up")
+	t.eq(game.player.find_children("*", "PortableLantern", false, false).size(), 1, "picked up the far lantern")
+	await run_to(1192.0)
+	await tap(&"move_up")
+	await t.physics_frames(2)
+	t.eq(_shadow_count(), 1, "the far bar's shadow spans the pit")
+	await run_and_jump_at(1116.0, 600, &"move_left")
+	await hop_until(_in_room(&"sandbox_02"), 1800, &"move_left")
+	t.eq(game.room.room_id, &"sandbox_02", "walked 04 -> 03 -> 02")
+	t.eq(deaths, 0, "without dying")
+	await _leave()
+
+
 # --- sandbox_04: shutters and a mirror ----------------------------------------
+
+## Crosses the hall with the floodlight off, turns it back on from the far side and
+## stops in front of the mirror, which still beams back into the hall.
+func _open_the_hall() -> void:
+	await run_to(150.0)
+	t.ok(game.player.is_lit(), "the near shutter stands in the floodlight")
+	await tap(&"move_up")  # the floodlight goes out, and the shadow wall with it
+	await run_to(400.0)
+	await tap(&"move_up")  # back on: the mirror catches it, beaming into the hall
+	await run_to(476.0)
 
 func test_sandbox_04_close_to_pass_then_reopen_for_the_stairs() -> void:
 	if not await _enter("sandbox_04"):
 		return
-	await run_to(96.0)
-	await tap(&"move_up")  # the floodlight goes out, and the shadow wall with it
-	await run_to(400.0)
-	await tap(&"move_up")  # back on: the mirror relays it onto the cage
-	await t.physics_frames(4)
+	await _open_the_hall()
+	for i in 3:  # each strike turns the beam PI/4, from the hall (PI) over to the cage (7 PI/4)
+		await tap(&"attack")
+		await t.physics_frames(16)
 	await hop_until(_in_room(&"sandbox_05"))
 	t.eq(game.room.room_id, &"sandbox_05", "climbed the cage's shadow to the next room")
 	t.eq(deaths, 0, "without dying")
+	await _leave()
+
+
+func test_sandbox_04_unturned_mirror_throws_no_stairs() -> void:
+	if not await _enter("sandbox_04"):
+		return
+	await _open_the_hall()
+	await hop_until(func() -> bool: return _x() >= 656.0, 300)
+	t.ok(_x() < 656.0, "the mirror beams into the hall: stuck at the ledge's foot (x %s)" % _x())
+	t.eq(game.room.room_id, &"sandbox_04", "still in the room")
 	await _leave()
 
 
@@ -254,7 +294,7 @@ func test_sandbox_04_shadow_wall_blocks_the_hall_while_lit() -> void:
 func test_sandbox_04_stairs_need_the_light_back_on() -> void:
 	if not await _enter("sandbox_04"):
 		return
-	await run_to(96.0)
+	await run_to(150.0)
 	await tap(&"move_up")
 	await hop_until(func() -> bool: return _x() >= 656.0, 420)
 	t.ok(_x() < 656.0, "no stairs while the floodlight is out: stuck at the ledge's foot (x %s)" % _x())
@@ -289,9 +329,7 @@ func _defeat(bearer: LanternBearer) -> void:
 		await t.physics_frames(12)
 
 
-func test_sandbox_05_steal_a_shadow_and_flash_through_the_pair() -> void:
-	if not await _enter("sandbox_05"):
-		return
+func _steal_the_first_shadow() -> void:
 	await hop_until(func() -> bool: return _x() >= 200.0 and game.player.is_on_floor())
 	var first := _nearest_bearer()
 	await _defeat(first)
@@ -303,28 +341,37 @@ func test_sandbox_05_steal_a_shadow_and_flash_through_the_pair() -> void:
 		await tap(&"steal")
 	t.ok(game.player.stolen != null and game.player.stolen.power == &"flash", "stole the flash")
 
-	await hop_until(func() -> bool: return _x() >= 500.0)
-	Input.action_press(&"move_right")
-	for i in 300:
-		if _x() >= 690.0:
-			break
-		var bearer := _nearest_bearer()
-		if bearer != null and bearer.global_position.distance_to(game.player.global_position) < 48.0:
-			await tap(&"shadow_power")
-		await t.physics_frames(1)
+
+## Under the gallery the bearers are out of sword reach, and only a jump brings
+## them within the flash's 64 px.
+func _jump_under_the_gallery() -> void:
+	await run_to(592.0)
+	Input.action_press(&"jump")
+	await t.physics_frames(8)
+
+
+func test_sandbox_05_steal_a_shadow_and_flash_open_the_portcullis() -> void:
+	if not await _enter("sandbox_05"):
+		return
+	await _steal_the_first_shadow()
+	await _jump_under_the_gallery()
+	await tap(&"shadow_power")
+	Input.action_release(&"jump")
+	var stunned := game.get_tree().get_nodes_in_group(&"enemy").filter(func(bearer: Node) -> bool: return bearer.state == &"stunned")
+	t.eq(stunned.size(), 2, "both gallery bearers stunned, their lanterns out")
 	await hop_until(_in_room(&"sandbox_01"))
-	t.eq(game.room.room_id, &"sandbox_01", "out through the tunnel, back to the first room")
-	t.ok(game.player.stolen != null and game.player.stolen.charges < 3, "the flash was used")
+	t.eq(game.room.room_id, &"sandbox_01", "through the corridor, back to the first room")
 	t.eq(deaths, 0, "without dying")
 	await _leave()
 
 
-func test_sandbox_05_walking_into_the_pair_hurts() -> void:
+func test_sandbox_05_portcullis_shadow_holds_without_the_flash() -> void:
 	if not await _enter("sandbox_05"):
 		return
-	await hop_until(func() -> bool: return _x() >= 500.0)
-	Input.action_press(&"move_right")
-	await _wait_until(func() -> bool: return _x() >= 690.0, 300)
-	Input.action_release(&"move_right")
-	t.ok(game.player.health.hp < 5 or deaths > 0, "the bearers struck (hp %d)" % game.player.health.hp)
+	await _steal_the_first_shadow()
+	await _jump_under_the_gallery()
+	Input.action_release(&"jump")
+	await hop_until(func() -> bool: return _x() >= 646.0, 300)
+	t.ok(_x() < 640.0, "stopped by the portcullis' shadow, which never reaches past x 637 (x %s)" % _x())
+	t.eq(game.room.room_id, &"sandbox_05", "still in the room")
 	await _leave()

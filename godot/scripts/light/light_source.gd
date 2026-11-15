@@ -16,8 +16,14 @@ const TEXTURE_RADIUS := 64
 		if _light != null:
 			_light.texture_scale = radius / TEXTURE_RADIUS
 		changed.emit()
-@export var cone_half_angle := PI
-@export var direction := Vector2.RIGHT
+@export var cone_half_angle := PI:
+	set(value):
+		cone_half_angle = value
+		changed.emit()
+@export var direction := Vector2.RIGHT:
+	set(value):
+		direction = value
+		changed.emit()
 @export var enabled := true:
 	set(value):
 		enabled = value

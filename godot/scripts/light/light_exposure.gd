@@ -27,12 +27,13 @@ static func occluders(room: Room, reach: Rect2) -> Array[PackedVector2Array]:
 
 static func is_lit(point: Vector2, lights: Array[Dictionary], occluders: Array[PackedVector2Array]) -> bool:
 	for light in lights:
-		if _reaches(light, point) and not _blocked(point, light.pos, occluders):
+		if reaches(light, point) and not _blocked(point, light.pos, occluders):
 			return true
 	return false
 
 
-static func _reaches(light: Dictionary, point: Vector2) -> bool:
+## Within the radius and, for a cone, within its half-angle; occlusion is not checked.
+static func reaches(light: Dictionary, point: Vector2) -> bool:
 	if not light.enabled or point.distance_to(light.pos) > light.radius:
 		return false
 	return light.cone_half_angle >= PI or absf((point - light.pos).angle_to(light.direction)) <= light.cone_half_angle

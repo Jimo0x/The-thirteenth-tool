@@ -34,7 +34,7 @@ layout = "########################################
 ########################################
 ########################################"
 room_id = &"sandbox_02"
-editor_description = "Teaches depth: the lever moves a footlight along its depth rail. The first pull backs it away (the pillar's shadow shrinks), the second brings it close until the shadow is four times the pillar: a step between the low platform and the high ledge, each 40 px apart (a jump is 50 px)."
+editor_description = "Teaches depth: the lever brings a footlight closer along its depth rail and the pillar's shadow grows from 1.5 to four times the pillar: a step between the low platform and the high ledge, each 40 px apart (a jump is 50 px). Pulling again sends it back."
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 248)
@@ -69,7 +69,7 @@ shape = SubResource("shape_ExitForward")
 
 [node name="DepthLamp" parent="." instance=ExtResource("rail_lamp")]
 position = Vector2(376, 240)
-z = 2.0
+z = 3.0
 radius = 48
 depth_rail = true
 z_min = 1.2
@@ -84,6 +84,7 @@ z = 1
 [node name="Lever" parent="." instance=ExtResource("lever")]
 position = Vector2(328, 214)
 target = NodePath("../DepthLamp")
+initial_direction = 1
 
 [node name="ShadowWorld" type="Node2D" parent="."]
 script = ExtResource("shadow_world")

@@ -309,3 +309,80 @@ func test_lantern_carried_out_of_its_room_is_gone_and_returns_home() -> void:
 	await t.physics_frames(2)
 	t.eq(game.room.get_node("Lantern").global_position, home, "lantern back at its spawn")
 	game.queue_free()
+
+
+func _bar(room: Room, at: Vector2) -> ShadowCaster:
+	var caster := ShadowCaster.new()
+	caster.position = at
+	caster.z = 1.0
+	caster.polygon = PackedVector2Array([Vector2(-6, -2), Vector2(6, -2), Vector2(6, 2), Vector2(-6, 2)])
+	room.add_child(caster)
+	return caster
+
+
+func test_cone_light_projects_only_what_it_points_at() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 100))
+	lamp.cone_half_angle = 0.4
+	lamp.direction = Vector2.LEFT
+	_bar(room, Vector2(140, 100))
+	var shadow_world: ShadowWorld = room.get_node("ShadowWorld")
+	await t.physics_frames(2)
+	t.eq(shadow_world.shadow_polygons().size(), 0, "a cone pointed away casts no shadow of a caster in range")
+	lamp.direction = Vector2.RIGHT
+	await t.physics_frames(2)
+	t.eq(shadow_world.shadow_polygons().size(), 1, "turned toward the caster, it does")
+	room.queue_free()
+
+
+func test_mirror_turns_its_shadow_onto_the_caster() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 40))
+	var mirror: Mirror = load("res://scenes/props/mirror.tscn").instantiate()
+	mirror.position = Vector2(100, 100)
+	mirror.initial_angle = PI
+	room.add_child(mirror)
+	_bar(room, Vector2(160, 100))
+	var shadow_world: ShadowWorld = room.get_node("ShadowWorld")
+	lamp.radius = 30.0  # the lamp itself cannot reach the bar
+	lamp.position = Vector2(100, 75)
+	await t.physics_frames(3)
+	t.ok(mirror.get_node("Light").direction.is_equal_approx(Vector2.LEFT), "initial angle applied")
+	t.eq(shadow_world.shadow_polygons().size(), 0, "the lit mirror faces away from the bar")
+	for i in 4:
+		mirror.take_hit(1, 0.0)
+	await t.physics_frames(3)
+	t.eq(shadow_world.shadow_polygons().size(), 1, "turned half a circle, it throws the bar's shadow")
+	room.queue_free()
+
+
+func test_lever_initial_direction() -> void:
+	var room := _room()
+	var lamp: RailLamp = _prop(room, "res://scenes/props/rail_lamp.tscn", Vector2(60, 20))
+	lamp.name = "Lamp"
+	lamp.start = Vector2(10, 20)
+	lamp.end = Vector2(110, 20)
+	var lever: Lever = load("res://scenes/props/lever.tscn").instantiate()
+	lever.initial_direction = 1
+	lever.target = ^"../Lamp"
+	room.add_child(lever)
+	lever.interacted.emit(null)
+	await t.physics_frames(30)
+	t.ok(lamp.position.x < 60.0, "first use sends the lamp toward the start")
+	room.queue_free()
+
+
+func test_two_shutters_on_one_lamp_stay_in_sync() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 40))
+	lamp.name = "Lamp"
+	var near: Shutter = _prop(room, "res://scenes/props/shutter.tscn", Vector2(50, 100))
+	var far: Shutter = _prop(room, "res://scenes/props/shutter.tscn", Vector2(200, 100))
+	near.target = ^"../Lamp"
+	far.target = ^"../Lamp"
+	await t.physics_frames(1)
+	near.interacted.emit(null)
+	t.eq(far.get_node("Sprite").frame, Shutter.FRAME_CLOSED, "the other shutter shows the lamp closed")
+	far.interacted.emit(null)
+	t.eq(near.get_node("Sprite").frame, Shutter.FRAME_OPEN, "and open again")
+	room.queue_free()

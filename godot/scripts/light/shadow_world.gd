@@ -198,8 +198,10 @@ func _has_area(points: PackedVector2Array) -> bool:
 	return absf(doubled_area) > 0.001
 
 
+## A cone light only projects what it points at.
 func _in_reach(light: LightSource, points: PackedVector2Array) -> bool:
+	var reach := LightExposure.from_node(light)
 	for p in points:
-		if p.distance_to(light.global_position) <= light.radius:
+		if LightExposure.reaches(reach, p):
 			return true
 	return false
