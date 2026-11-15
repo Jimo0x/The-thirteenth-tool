@@ -23,8 +23,8 @@ layout = "##################################################
 #................................................#
 #................................................#
 #.........................########################
-#.........................#########....###########
-#.........................#########....###########
+#.........................##########..############
+#.........................##########..############
 #.........................########################
 #.........................########################
 #................................................#
@@ -33,7 +33,7 @@ layout = "##################################################
 ##################################################
 ##################################################"
 room_id = &"sandbox_05"
-editor_description = "Teaches stealing: a lone lantern bearer on the dais, beaten in three swings, sheds a shadow to steal. Two bearers walk a sealed gallery above the corridor, out of sword reach; their lanterns throw the hanging portcullis' shadow down across the corridor. Jump under them and flash: stunned, their lights go out and the way is open for a second."
+editor_description = "Teaches stealing: a lone lantern bearer on the dais, beaten in three swings, sheds a shadow to steal. Two bearers walk a sealed two-cell gallery above the corridor (x 576-608), out of sword reach; their lanterns throw the hanging portcullis' shadow down across the corridor. Jump anywhere under it and flash (both stay within 64 px): stunned, their lights go out and the way is open for a second."
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 248)
@@ -70,10 +70,10 @@ shape = SubResource("shape_ExitForward")
 position = Vector2(264, 232)
 
 [node name="GalleryBearer1" parent="." instance=ExtResource("bearer")]
-position = Vector2(572, 168)
+position = Vector2(584, 168)
 
 [node name="GalleryBearer2" parent="." instance=ExtResource("bearer")]
-position = Vector2(612, 168)
+position = Vector2(600, 168)
 
 [node name="Portcullis" type="Node2D" parent="."]
 position = Vector2(616, 216)

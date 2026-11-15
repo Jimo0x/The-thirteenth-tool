@@ -19,10 +19,14 @@ const TEXTURE_RADIUS := 64
 @export var cone_half_angle := PI:
 	set(value):
 		cone_half_angle = value
+		if _light != null:
+			_light.texture = _texture()
 		changed.emit()
 @export var direction := Vector2.RIGHT:
 	set(value):
 		direction = value
+		if _light != null:
+			_light.rotation = direction.angle()
 		changed.emit()
 @export var enabled := true:
 	set(value):
@@ -39,18 +43,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.width = TEXTURE_RADIUS * 2
-	texture.height = TEXTURE_RADIUS * 2
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
 	_light = PointLight2D.new()
 	_light.name = "Light"
-	_light.texture = texture
+	_light.texture = _texture()
+	_light.rotation = direction.angle()
 	_light.texture_scale = radius / TEXTURE_RADIUS
 	_light.enabled = enabled
 	add_child(_light)
@@ -60,3 +56,26 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		changed.emit()
+
+
+## A disc fading outward; a cone light keeps only the slice around +x, which the
+## PointLight2D rotation then turns onto `direction`.
+func _texture() -> Texture2D:
+	if cone_half_angle >= PI:
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		var disc := GradientTexture2D.new()
+		disc.gradient = gradient
+		disc.width = TEXTURE_RADIUS * 2
+		disc.height = TEXTURE_RADIUS * 2
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(1.0, 0.5)
+		return disc
+	var image := Image.create_empty(TEXTURE_RADIUS * 2, TEXTURE_RADIUS * 2, false, Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var offset := (Vector2(x, y) + Vector2(0.5, 0.5)) / TEXTURE_RADIUS - Vector2.ONE
+			var inside := absf(offset.angle()) <= cone_half_angle
+			image.set_pixel(x, y, Color(1, 1, 1, maxf(0.0, 1.0 - offset.length()) if inside else 0.0))
+	return ImageTexture.create_from_image(image)

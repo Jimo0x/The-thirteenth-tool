@@ -8,16 +8,16 @@ extends Area2D
 ## Radians, clockwise from facing right (y points down).
 @export var initial_angle := 0.0
 
-var _angle := 0.0
 var _room: Room
 
+@onready var _angle := initial_angle
 @onready var _light: LightSource = $Light
+@onready var _sprite: Sprite2D = $Sprite
 
 
 func _ready() -> void:
 	_light.enabled = false
-	_angle = initial_angle
-	_light.direction = Vector2.RIGHT.rotated(_angle)
+	_face(_angle)
 	_room = _find_room()
 	if _room == null:
 		push_error("Mirror %s is not inside a Room, so it cannot be lit. Place it under the room's root node." % get_path())
@@ -25,8 +25,14 @@ func _ready() -> void:
 
 
 func take_hit(_damage: int, _from_x: float) -> void:
-	_angle += angle_step
+	_face(_angle + angle_step)
+
+
+## The sprite turns with the beam so the player sees where it points.
+func _face(angle: float) -> void:
+	_angle = angle
 	_light.direction = Vector2.RIGHT.rotated(_angle)
+	_sprite.rotation = _angle
 
 
 func _physics_process(_delta: float) -> void:

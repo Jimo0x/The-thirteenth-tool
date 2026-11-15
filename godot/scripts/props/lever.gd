@@ -16,11 +16,15 @@ const FRAME_ON := 3
 
 func _ready() -> void:
 	interacted.connect(_on_interacted)
-	_sprite.frame = FRAME_ON if _direction > 0 else FRAME_OFF
+	_show_direction()
 
 
 func _on_interacted(_by: Player) -> void:
 	var lamp: RailLamp = get_node(target)
 	_direction = -_direction
 	lamp.set_moving(_direction)
+	_show_direction()
+
+
+func _show_direction() -> void:
 	_sprite.frame = FRAME_ON if _direction > 0 else FRAME_OFF

@@ -337,22 +337,23 @@ func test_cone_light_projects_only_what_it_points_at() -> void:
 
 func test_mirror_turns_its_shadow_onto_the_caster() -> void:
 	var room := _room()
-	var lamp := _lamp(room, Vector2(100, 40))
+	var lamp := _lamp(room, Vector2(100, 75))
+	lamp.radius = 30.0  # the lamp itself cannot reach the bar
 	var mirror: Mirror = load("res://scenes/props/mirror.tscn").instantiate()
 	mirror.position = Vector2(100, 100)
 	mirror.initial_angle = PI
 	room.add_child(mirror)
 	_bar(room, Vector2(160, 100))
 	var shadow_world: ShadowWorld = room.get_node("ShadowWorld")
-	lamp.radius = 30.0  # the lamp itself cannot reach the bar
-	lamp.position = Vector2(100, 75)
 	await t.physics_frames(3)
 	t.ok(mirror.get_node("Light").direction.is_equal_approx(Vector2.LEFT), "initial angle applied")
+	t.near(mirror.get_node("Sprite").rotation, PI, 0.0001, "the mirror is drawn facing its beam")
 	t.eq(shadow_world.shadow_polygons().size(), 0, "the lit mirror faces away from the bar")
 	for i in 4:
 		mirror.take_hit(1, 0.0)
 	await t.physics_frames(3)
 	t.eq(shadow_world.shadow_polygons().size(), 1, "turned half a circle, it throws the bar's shadow")
+	t.near(mirror.get_node("Sprite").rotation, 2.0 * PI, 0.0001, "and is drawn turned with it")
 	room.queue_free()
 
 
@@ -385,4 +386,33 @@ func test_two_shutters_on_one_lamp_stay_in_sync() -> void:
 	t.eq(far.get_node("Sprite").frame, Shutter.FRAME_CLOSED, "the other shutter shows the lamp closed")
 	far.interacted.emit(null)
 	t.eq(near.get_node("Sprite").frame, Shutter.FRAME_OPEN, "and open again")
+	room.queue_free()
+
+
+func test_narrow_cone_projects_a_wide_caster_across_its_axis() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(60, 100))
+	lamp.cone_half_angle = 0.1
+	var caster := ShadowCaster.new()
+	caster.position = Vector2(110, 100)
+	caster.z = 1.0
+	caster.polygon = PackedVector2Array([Vector2(-2, -40), Vector2(2, -40), Vector2(2, 40), Vector2(-2, 40)])
+	room.add_child(caster)
+	await t.physics_frames(2)
+	t.eq(room.get_node("ShadowWorld").shadow_polygons().size(), 1, "the beam crosses the bar though no corner is inside it")
+	room.queue_free()
+
+
+func test_cone_light_is_drawn_as_a_beam_along_its_direction() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 100))
+	lamp.cone_half_angle = 0.4
+	lamp.direction = Vector2.DOWN
+	var glow: PointLight2D = lamp.get_node("Light")
+	t.near(glow.rotation, PI / 2.0, 0.0001, "the beam points down")
+	var image := glow.texture.get_image()
+	var center := image.get_width() / 2
+	t.ok(image.get_pixel(center + 20, center).a > 0.5, "lit along the axis")
+	t.near(image.get_pixel(center - 20, center).a, 0.0, 0.001, "dark behind the lamp")
+	t.near(image.get_pixel(center + 20, center + 20).a, 0.0, 0.001, "dark outside the cone")
 	room.queue_free()

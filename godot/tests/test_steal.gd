@@ -151,7 +151,17 @@ func test_flash_stuns_nearby_only() -> void:
 	t.eq(near.state, &"stunned", "bearer at 50 px stunned")
 	t.ok(far.state != &"stunned", "bearer at 80 px not stunned")
 	t.eq(player.stolen.charges, 2, "one charge spent")
+	t.eq(player.find_children("*", "FlashRing", false, false).size(), 1, "the flash shows a ring")
 	room.queue_free()
+
+
+func test_flash_ring_reaches_the_flash_radius_then_fades() -> void:
+	var ring := FlashRing.new()
+	t.root.add_child(ring)
+	await t.physics_frames(int(FlashRing.LIFETIME * 60.0) - 2)
+	t.ok(ring.radius > Tuning.STEAL.flash_radius * 0.8, "the ring grows to the flash's reach (%s)" % ring.radius)
+	await t.physics_frames(6)
+	t.ok(not is_instance_valid(ring), "then it is gone")
 
 
 func test_flash_stun_ends_without_killing() -> void:

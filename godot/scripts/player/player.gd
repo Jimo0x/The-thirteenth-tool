@@ -247,6 +247,7 @@ func _use_shadow_power() -> void:
 
 
 func _flash() -> void:
+	add_child(FlashRing.new())
 	for enemy in get_tree().get_nodes_in_group(&"enemy"):
 		if enemy is Enemy and enemy.global_position.distance_to(global_position) <= Tuning.STEAL.flash_radius:
 			enemy.stun(Tuning.STEAL.flash_stun)

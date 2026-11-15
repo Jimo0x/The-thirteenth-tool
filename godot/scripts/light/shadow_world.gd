@@ -198,10 +198,15 @@ func _has_area(points: PackedVector2Array) -> bool:
 	return absf(doubled_area) > 0.001
 
 
-## A cone light only projects what it points at.
+## A cone light only projects what it points at: a corner inside the beam, or a
+## caster wide enough that the beam's axis crosses it with every corner outside.
 func _in_reach(light: LightSource, points: PackedVector2Array) -> bool:
 	var reach := LightExposure.from_node(light)
 	for p in points:
 		if LightExposure.reaches(reach, p):
 			return true
-	return false
+	if light.cone_half_angle >= PI:
+		return false
+	var origin := light.global_position
+	var axis := PackedVector2Array([origin, origin + light.direction.normalized() * light.radius])
+	return not Geometry2D.intersect_polyline_with_polygon(axis, points).is_empty()

@@ -30,12 +30,12 @@ layout = "##################################################
 #........................................#########
 #........................................#########
 #........................................#########
-.........................................#########
-.........................................#########
+..........................#..............#########
+..........................#..............#########
 ##################################################
 ##################################################"
 room_id = &"sandbox_04"
-editor_description = "Teaches shutters and mirrors: the floodlight burns the hall (the near shutter stands in its light) and throws the bars' shadow across it as a wall. Close the near shutter to walk through, then open the far one: the light comes back and the mirror catches it, beaming back into the hall. Strike it until its beam swings onto the stepped cage, which sits halfway between the mirror and the stair it casts (s = 2): steps at 224, 192, 160, then the ledge at 128."
+editor_description = "Teaches shutters and mirrors: the floodlight burns the hall (the near shutter stands in its light) and throws the bars' shadow across it as a wall. Close the near shutter to walk through, then open the far one: the light comes back and the mirror on its plinth catches it, beaming at the ceiling. Two upward strikes swing the beam right, centred on the stepped cage (every corner within 16 degrees of its axis; the 45 degree positions miss it). The cage sits halfway between the mirror and the stair it casts (s = 2): steps at 224, 192, 160, then the ledge at 128."
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 248)
@@ -69,31 +69,31 @@ target_spawn = &"from_sandbox_04"
 shape = SubResource("shape_ExitForward")
 
 [node name="Floodlight" type="Node2D" parent="."]
-position = Vector2(300, 120)
+position = Vector2(300, 96)
 script = ExtResource("light")
 z = 2
-radius = 240
+radius = 215
 
 [node name="Bars" type="Node2D" parent="."]
-position = Vector2(330, 172)
+position = Vector2(330, 160)
 script = ExtResource("caster")
 polygon = PackedVector2Array(-4, -24, 4, -24, 4, 24, -4, 24)
 z = 1
 
 [node name="ShutterNear" parent="." instance=ExtResource("shutter")]
-position = Vector2(150, 246)
+position = Vector2(165, 246)
 target = NodePath("../Floodlight")
 
 [node name="ShutterFar" parent="." instance=ExtResource("shutter")]
-position = Vector2(400, 246)
+position = Vector2(384, 246)
 target = NodePath("../Floodlight")
 
 [node name="Mirror" parent="." instance=ExtResource("mirror")]
-position = Vector2(500, 240)
-initial_angle = 3.14159
+position = Vector2(420, 216)
+initial_angle = 4.71239
 
 [node name="Cage" type="Node2D" parent="."]
-position = Vector2(554, 224)
+position = Vector2(514, 212)
 script = ExtResource("caster")
 polygon = PackedVector2Array(-24, 24, -24, 8, -8, 8, -8, -8, 8, -8, 8, -24, 24, -24, 24, 24)
 z = 1
