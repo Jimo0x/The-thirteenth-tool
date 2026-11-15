@@ -2,7 +2,7 @@
 # Installs the latest stable Godot 4 editor into tools/godot/ and its export templates.
 set -euo pipefail
 
-for tool in curl jq unzip; do
+for tool in curl jq unzip python3; do
   command -v "$tool" >/dev/null || { echo "fetch_godot: '$tool' is required but not installed" >&2; exit 1; }
 done
 
@@ -24,17 +24,14 @@ if [[ ! -x "$editor_bin" ]]; then
 fi
 ln -sf "$(basename "$editor_bin")" "$editor_dir/godot"
 
+# Only the templates the export presets use: the full archive is 1.2 GB for every platform.
 templates_dir="$HOME/.local/share/godot/export_templates/$version.stable"
-if [[ ! -d "$templates_dir" ]]; then
-  tpz="$(mktemp --suffix=.tpz)"
-  staging="$templates_dir.tmp"
-  trap 'rm -rf "$tpz" "$staging"' EXIT
-  curl -fL "$base/Godot_v${tag}_export_templates.tpz" -o "$tpz"
-  # Extract aside and rename last, so a failure never leaves a half-filled $templates_dir.
-  rm -rf "$staging"
-  mkdir -p "$staging"
-  unzip -oq "$tpz" -d "$staging"
-  mv "$staging/templates" "$templates_dir"
-fi
+mkdir -p "$templates_dir"
+for template in linux_release.x86_64; do
+  [[ -f "$templates_dir/$template" ]] && continue
+  python3 "$root/tools/fetch_zip_member.py" "$base/Godot_v${tag}_export_templates.tpz" \
+    "templates/$template" "$templates_dir/$template"
+  chmod +x "$templates_dir/$template"
+done
 
 "$editor_dir/godot" --version

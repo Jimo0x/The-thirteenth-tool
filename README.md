@@ -125,6 +125,48 @@ The foundation is built to grow into a real game:
 - **Content** — pickups, save rooms, dialogue, a charm/relic system, a map.
 - **Art/audio** — swap the procedural primitives for a sprite sheet and tracks.
 
+## Version Godot (jalon 1)
+
+Le jeu est en cours de portage vers **Godot 4** dans `godot/`. Le jalon 1 est un
+bac à sable de cinq salles qui enseignent les trois mécaniques propres au jeu :
+les ombres portées sont solides, la lumière blesse et l'obscurité soigne, et
+l'ombre d'un ennemi vaincu se vole. Le design complet est dans
+`docs/superpowers/specs/`.
+
+Prérequis : Linux x86_64, `curl`, `jq`, `unzip`.
+
+```bash
+tools/fetch_godot.sh    # installe Godot et les modèles d'export (1,2 Go, reprend si coupé)
+tools/godot/godot --path godot                                   # jouer
+tools/godot/godot --headless --path godot -s res://tests/run.gd  # tests
+tools/export.sh         # build Linux dans dist/linux/
+```
+
+Les sprites sont générés par `tools/art/generate.py` (Python + Pillow) ; le
+contrat des feuilles de sprites est dans `godot/assets/sprites/README.md`.
+
+### Contrôles
+
+Les boutons de manette sont positionnels : la même disposition vaut pour toutes
+les manettes, seuls les noms changent. Les lettres du clavier sont liées à la
+position physique des touches et nommées ici en QWERTY (sur AZERTY : ZQSD pour
+se déplacer, W pour sauter) ; en jeu, les invites suivent votre clavier.
+
+| Action | Clavier | Xbox | PlayStation (PS4/PS5) | Nintendo | Autre manette |
+| --- | --- | --- | --- | --- | --- |
+| Se déplacer | A / ← / D / → | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
+| Viser haut / interagir, poser la lanterne | W / ↑ | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
+| Viser bas / se soigner (maintenir, dans le noir) | S / ↓ | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
+| Sauter (hauteur variable) | Z / Espace | A | Croix | B | Bouton bas |
+| Attaquer | X / J | X | Carré | Y | Bouton gauche |
+| Dash | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Gâchette D |
+| Voler une ombre | V / L | Y | Triangle | X | Bouton haut |
+| Pouvoir d'ombre volée | F / I | LB | L1 | L | Gâchette G |
+| Pause | Échap | Menu | Options | + | Start |
+
+Ce tableau est produit par
+`tools/godot/godot --headless --path godot -s res://tools/print_controls.gd`.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
