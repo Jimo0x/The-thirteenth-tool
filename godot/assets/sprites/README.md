@@ -25,23 +25,32 @@ semi-transparent pixels in characters. The full zone palette is `PALETTES["reliq
 One animation per row, frames left to right; unused cells are transparent.
 Sheet width = frame × largest frame count, height = frame × number of animations.
 
-### `player.png` — frame 24×24 (144×264)
+### `player.png` — frame 32×32 (256×448)
 
-| Row | Animation     | Frames | FPS | Loop |
-|-----|---------------|--------|-----|------|
-| 0   | `idle`        | 4      | 6   | yes  |
-| 1   | `run`         | 6      | 12  | yes  |
-| 2   | `jump`        | 2      | 10  | no   |
-| 3   | `fall`        | 2      | 8   | yes  |
-| 4   | `attack_side` | 3      | 16  | no   |
-| 5   | `attack_up`   | 3      | 16  | no   |
-| 6   | `attack_down` | 3      | 16  | no   |
-| 7   | `dash`        | 3      | 18  | no   |
-| 8   | `hurt`        | 2      | 10  | no   |
-| 9   | `heal`        | 4      | 8   | yes  |
-| 10  | `death`       | 6      | 10  | no   |
+The Shadow: about 20 px tall, a two-pointed hood, glowing eyes, a robe, a long two-panel cape
+(far panel `#1b1726`, near panel black) that drags on the floor at rest and streams or lifts
+with speed, and a short pale blade (`#bfefff`) drawn only while attacking.
 
-Collision is 10×14; the feet are on the frame's bottom row.
+| Row | Animation      | Frames | FPS | Loop |
+|-----|----------------|--------|-----|------|
+| 0   | `idle`         | 6      | 6   | yes  |
+| 1   | `run`          | 8      | 14  | yes  |
+| 2   | `jump`         | 3      | 12  | no   |
+| 3   | `fall`         | 3      | 10  | yes  |
+| 4   | `land`         | 3      | 16  | no   |
+| 5   | `attack_side`  | 5      | 20  | no   |
+| 6   | `attack_up`    | 5      | 20  | no   |
+| 7   | `attack_down`  | 5      | 20  | no   |
+| 8   | `dash`         | 4      | 20  | no   |
+| 9   | `hurt`         | 3      | 12  | no   |
+| 10  | `heal`         | 6      | 8   | yes  |
+| 11  | `steal`        | 4      | 12  | no   |
+| 12  | `shadow_power` | 4      | 14  | no   |
+| 13  | `death`        | 8      | 10  | no   |
+
+Attacks are anticipation (frame 0), strike (1–2) and follow-through (3–4); the follow-through
+plays out after the hitbox closes. `idle`, `run` and `land` always have a foot on the bottom
+row. Collision is 10×14; the feet are on the frame's bottom row.
 
 ### `lantern_bearer.png` — frame 32×32 (192×96)
 

@@ -20,7 +20,7 @@ shape = SubResource("body")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 position = Vector2(0, 7)
-offset = Vector2(0, -12)
+offset = Vector2(0, -16)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position_smoothing_enabled = true

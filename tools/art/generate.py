@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from silhouette import CORE, EYE, FAR, FLAME, NEAR, SMEAR, Figure, rotate
+from silhouette import CORE, EYE, FAR, FLAME, NEAR, Figure, rotate
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "godot" / "assets" / "sprites"
 
@@ -47,18 +47,26 @@ PALETTES = {
     },
 }
 
-PLAYER_FRAME = 24
-PLAYER_ANIMS = [("idle", 4), ("run", 6), ("jump", 2), ("fall", 2), ("attack_side", 3), ("attack_up", 3),
-                ("attack_down", 3), ("dash", 3), ("hurt", 2), ("heal", 4), ("death", 6)]
+PLAYER_FRAME = 32
+PLAYER_ANIMS = [("idle", 6), ("run", 8), ("jump", 3), ("fall", 3), ("land", 3), ("attack_side", 5),
+                ("attack_up", 5), ("attack_down", 5), ("dash", 4), ("hurt", 3), ("heal", 6), ("steal", 4),
+                ("shadow_power", 4), ("death", 8)]
 
 
 # --- The Shadow -------------------------------------------------------------------------
 
+GROUND = 31  # the frame's bottom row, where the soles rest
+THIGH, SHIN = 3.0, 3.0
+
 PLAYER_REST = {
-    "hip": (11.5, 19.0), "lean": 0.5, "torso": 5.0, "head": (0.5, -3.5), "hood_tip": (-5.0, -6.0),
-    "hem": (5.0, 4.5), "cape_angle": 35.0, "cape_len": 6.0, "cape_width": 2.5, "cape_wave": 0.6, "cape_phase": 0.0,
-    "back_foot": (-0.5, 5.0), "front_foot": (0.5, 5.0), "knee": 0.5,
-    "hand": None, "blade": None, "smear": None, "eyes": "open", "motes": (), "trail": 0,
+    "hip": (15.5, 27.5), "lean": 0.0, "torso": 8.0, "head": (0.5, -3.5),
+    # The hood's two tips, from the head's centre: the upper one and the one trailing behind.
+    "hood": ((-4.5, -6.5), (-8.0, -3.0)),
+    "hem": (5.0, 5.0),
+    # Each cape panel: (angle, length, curl, phase). Angle 0 hangs down, 90 streams straight back.
+    "cape_far": (24.0, 15.0, 10.0, 0.0), "cape_near": (14.0, 14.0, 6.0, 1.5), "cape_wave": 0.5, "cape_width": 2.5,
+    "feet": ((13.5, GROUND), (17.5, GROUND)),
+    "hand": None, "far_hand": None, "blade": None, "eyes": "open", "motes": (), "trail": 0,
 }
 
 
@@ -74,70 +82,98 @@ def draw_player(pose: dict) -> Figure:
     hx, hy = pose["hip"]
     sx, sy = hx + pose["lean"], hy - pose["torso"]
     cx, cy = sx + pose["head"][0], sy + pose["head"][1]
+    shoulder = (sx + 1, sy + 1.5)
+    far_foot, near_foot = pose["feet"]
 
     for i in range(pose["trail"]):
-        figure.limb([(hx - 4 - i * 3, sy + 2 + i * 2), (hx - 8 - i * 3, sy + 2 + i * 2)], 1, FAR)
-    _cape(figure, (sx - 1.5, sy + 0.5), pose)
-    _leg(figure, (hx - 1.5, hy - 1), pose["back_foot"], pose["knee"], NEAR)
-    _leg(figure, (hx + 1.5, hy - 1), pose["front_foot"], pose["knee"], NEAR)
+        y = sy + 1 + i * 3
+        figure.limb([(sx - 7 - i * 2, y), (sx - 13 - i * 2, y)], 1, FAR)
+    _cape_panel(figure, (sx - 1.5, sy), pose["cape_far"], pose["cape_wave"], pose["cape_width"], FAR)
+    _shadow_leg(figure, (hx - 1.5, hy - 1), far_foot, FAR)
+    if pose["far_hand"] is not None:
+        figure.limb([(sx - 0.5, sy + 1.5), (sx + pose["far_hand"][0], sy + 1.5 + pose["far_hand"][1])], 1, FAR)
+    _cape_panel(figure, (sx - 1, sy + 0.5), pose["cape_near"], pose["cape_wave"], pose["cape_width"] - 1, NEAR)
+    _shadow_leg(figure, (hx + 1.5, hy - 1), near_foot, NEAR)
 
-    back_hem, front_hem = pose["hem"]
-    figure.polygon([(sx - 2, sy - 1), (sx + 2, sy - 1), (hx + front_hem, hy), (hx + 1, hy - 1),
-                    (hx - 1, hy), (hx - back_hem, hy + 0.5)], NEAR)
-    figure.ellipse(cx, cy, 3.5, 3, NEAR)
-    # The hood rises into a point that trails behind: the Shadow's signature shape.
-    tip_x, tip_y = pose["hood_tip"]
-    bulge_x, bulge_y = (cx + tip_x * 0.5 + 0.5, cy + tip_y * 0.5 - 2.5)
-    figure.polygon([(cx + 2, cy - 2), (cx + 0.5, cy - 3.5), (bulge_x, bulge_y), (cx + tip_x, cy + tip_y),
-                    (cx - 2, cy - 2), (cx - 3, cy + 1)], NEAR)
+    # A robe flaring from the neck to a ragged hem above the knees.
+    back, front = pose["hem"]
+    figure.polygon([(sx - 2, sy - 0.5), (sx + 2, sy - 0.5), (hx + front, hy), (hx + front - 1.5, hy + 1),
+                    (hx + front - 3, hy + 0.3), (hx, hy + 1), (hx - back + 3, hy + 0.3), (hx - back + 1.5, hy + 1),
+                    (hx - back, hy)], NEAR)
+    figure.ellipse(cx, cy, 4, 3, NEAR)
+    figure.polygon([(cx - 3, cy + 1), (cx + 3.5, cy + 1), (sx + 2, sy), (sx - 2, sy)], NEAR)
+    _hood_tips(figure, cx, cy, pose["hood"])
 
     if pose["hand"] is not None:
-        hand = (sx + 1 + pose["hand"][0], sy + 1 + pose["hand"][1])
-        figure.limb([(sx + 1, sy + 1), hand], 2, NEAR)
+        hand = (shoulder[0] + pose["hand"][0], shoulder[1] + pose["hand"][1])
+        figure.limb([shoulder, hand], 1, NEAR)
         if pose["blade"] is not None:
             angle, length = pose["blade"]
             bx, by = rotate(length, 0, angle)
-            figure.limb([hand, (hand[0] + bx, hand[1] + by)], 1, NEAR)
-    if pose["smear"] is not None:
-        ox, oy, radius, start, end, thickness = pose["smear"]
-        figure.arc(sx + ox, sy + oy, radius, start, end, SMEAR, thickness)
+            gx, gy = rotate(0, 1, angle)
+            # Pale like the eyes, so a 1 px blade still reads against the dark.
+            figure.limb([(hand[0] + bx / length, hand[1] + by / length), (hand[0] + bx, hand[1] + by)], 1, EYE)
+            figure.limb([(hand[0] - gx, hand[1] - gy), (hand[0] + gx, hand[1] + gy)], 1, NEAR)  # the guard
     for mx, my in pose["motes"]:
         figure.pixel(mx, my, EYE)
-    _eyes(figure, cx, cy, pose["eyes"])
+    _shadow_eyes(figure, cx, cy, pose["eyes"])
     return figure
 
 
-def _cape(figure: Figure, root: tuple, pose: dict) -> None:
-    """A ribbon trailing behind the shoulders; angle 0 hangs down, 90 streams straight back."""
-    dx, dy = rotate(0, 1, pose["cape_angle"])
-    px, py = -dy, dx
+def _hood_tips(figure: Figure, cx: float, cy: float, tips: tuple) -> None:
+    """The Shadow's signature: two points rising from the hood, 2 px thick up to a 1 px point."""
+    for (base_x, base_y), (tip_x, tip_y) in zip(((0.5, -2.5), (-2.5, -1.5)), tips):
+        mid = (cx + base_x + (tip_x - base_x) * 0.6, cy + base_y + (tip_y - base_y) * 0.6)
+        figure.limb([(cx + base_x, cy + base_y), mid], 2, NEAR)
+        figure.limb([mid, (cx + tip_x, cy + tip_y)], 1, NEAR)
+
+
+def _cape_panel(figure: Figure, root: tuple, panel: tuple, wave: float, width: float, label: int) -> None:
+    """One of the two cloth panels hanging from the shoulders. The curl bends the cloth further
+    back toward the hem and the wave ripples it, so each frame has its own shape."""
+    angle, length, curl, phase = panel
+    steps = 8
+    x, y = root
+    spine, directions = [(x, y)], []
+    for i in range(steps):
+        t = (i + 0.5) / steps
+        dx, dy = rotate(0, 1, angle + curl * t + math.sin(phase + t * 4.5) * wave * 25 * t)
+        directions.append((dx, dy))
+        x, y = x + dx * length / steps, y + dy * length / steps
+        if y > GROUND:  # cloth that reaches the floor drags along it behind the feet
+            x, y = x - (y - GROUND), GROUND
+        spine.append((x, y))
+    directions.append(directions[-1])
     left, right = [], []
-    steps = 6
-    for i in range(steps + 1):
-        t = i / steps
-        wave = math.sin(t * math.pi * 1.6 + pose["cape_phase"]) * pose["cape_wave"] * t * 2
-        x = root[0] + dx * pose["cape_len"] * t + px * wave
-        y = root[1] + dy * pose["cape_len"] * t + py * wave
-        half = 1.0 + t * pose["cape_width"]
-        left.append((x + px * half, y + py * half))
-        right.append((x - px * half, y - py * half))
-    (lx, ly), (rx, ry) = left[-1], right[-1]
-    # Ragged points at the hem make the cape read as torn cloth, not a paddle.
-    tips = [(lx + dx * 2.5, ly + dy * 2.5), ((lx * 2 + rx) / 3, (ly * 2 + ry) / 3),
-            ((lx + rx) / 2 + dx * 2, (ly + ry) / 2 + dy * 2), ((lx + rx * 2) / 3, (ly + ry * 2) / 3),
-            (rx + dx * 1.5, ry + dy * 1.5)]
-    figure.polygon(left + tips + right[::-1], FAR)
+    for i, ((x, y), (dx, dy)) in enumerate(zip(spine, directions)):
+        half = 0.5 + width * i / steps
+        left.append((x - dy * half, y + dx * half))
+        right.append((x + dy * half, y - dx * half))
+    (lx, ly), (rx, ry), (ex, ey) = left[-1], right[-1], spine[-1]
+    dx, dy = directions[-1]
+    # Two ragged points at the hem make it read as torn cloth, not a paddle.
+    hem = [(lx + dx * 2.5, ly + dy * 2.5), (ex - dx * 0.5, ey - dy * 0.5), (rx + dx * 1.5, ry + dy * 1.5)]
+    figure.polygon(left + hem + right[::-1], label)
 
 
-def _leg(figure: Figure, hip: tuple, foot: tuple, knee: float, label: int) -> None:
-    fx, fy = hip[0] + foot[0], hip[1] + foot[1]
-    mid = ((hip[0] + fx) / 2 + knee, (hip[1] + fy) / 2)
-    figure.limb([hip, mid, (fx, fy - 0.5)], 2, label)
-    figure.pixel(fx + 1.5, fy, label)
+def _shadow_leg(figure: Figure, hip: tuple, foot: tuple, label: int) -> None:
+    """Two-bone leg with the knee bent forward; the sole is a 2 px foot pointing ahead."""
+    fx, fy = foot
+    ankle = (fx, fy - 1)
+    dx, dy = ankle[0] - hip[0], ankle[1] - hip[1]
+    reach = math.hypot(dx, dy)
+    if reach >= THIGH + SHIN:
+        knee = ((hip[0] + ankle[0]) / 2, (hip[1] + ankle[1]) / 2)
+    else:
+        bend = math.acos((THIGH ** 2 + reach ** 2 - SHIN ** 2) / (2 * THIGH * reach))
+        base = math.atan2(dy, dx)
+        knee = (hip[0] + math.cos(base - bend) * THIGH, hip[1] + math.sin(base - bend) * THIGH)
+    figure.limb([hip, knee, ankle], 2 if label == NEAR else 1, label)
+    figure.limb([(fx, fy), (fx + 1.5, fy)], 1, label)
 
 
-def _eyes(figure: Figure, cx: float, cy: float, style: str) -> None:
-    x, y = round(cx), round(cy)
+def _shadow_eyes(figure: Figure, cx: float, cy: float, style: str) -> None:
+    x, y = cx + 0.5, cy
     if style == "open":
         figure.pixel(x, y, EYE)
         figure.pixel(x + 2, y, EYE)
@@ -145,101 +181,166 @@ def _eyes(figure: Figure, cx: float, cy: float, style: str) -> None:
         for ex in (x, x + 2):
             figure.pixel(ex, y - 1, EYE)
             figure.pixel(ex, y, EYE)
+    elif style == "fierce":  # slanted toward the target
+        figure.pixel(x, y - 1, EYE)
+        figure.pixel(x + 2, y, EYE)
     elif style == "closed":
-        figure.pixel(x + 1, y + 1, EYE)
+        figure.limb([(x, y + 1), (x + 2, y + 1)], 1, EYE)
     elif style != "none":
-        raise ValueError(f"unknown eye style {style!r}; use open, wide, closed or none")
-
-
-GROUND = 24  # a foot offset of GROUND - hip_y puts the sole on the frame's bottom row
+        raise ValueError(f"unknown eye style {style!r}; use open, wide, fierce, closed or none")
 
 
 def player_frames() -> list:
     p = player_pose
 
-    def stand(hip_y: float, back_x: float = -0.5, front_x: float = 0.5) -> dict:
-        return {"hip": (11.5, hip_y), "back_foot": (back_x, GROUND - hip_y), "front_foot": (front_x, GROUND - hip_y)}
+    def stand(hip_y: float = 27.5, far_x: float = 13.5, near_x: float = 17.5) -> dict:
+        return {"hip": (15.5, hip_y), "feet": ((far_x, GROUND), (near_x, GROUND))}
 
-    idle = [p(**stand(19), cape_angle=30 + 4 * math.sin(i / 4 * math.tau), cape_phase=i * 0.8,
-              torso=5 - 0.5 * (i >= 2), hood_tip=(-5 - 0.5 * math.sin(i / 4 * math.tau), -6 + 0.5 * (i == 2)))
-            for i in range(4)]
+    swept = ((-6.5, -4.5), (-9.5, -1.0))  # hood tips blown back by speed
+    lifted = ((-4.5, -8.0), (-8.0, -5.5))  # hood tips floating up as the body drops
+
+    idle = []
+    for i in range(6):
+        breath = math.sin(i / 6 * math.tau)
+        idle.append(p(**stand(), torso=8 + 0.5 * breath,
+                      hood=((-4.5 - 0.5 * breath, -6.5 + 0.5 * breath), (-8 - 0.3 * breath, -3 + 0.5 * breath)),
+                      cape_far=(24 + 3 * breath, 15, 10, i * 1.05), cape_near=(14 + 3 * breath, 14, 6, 1.5 + i * 1.05),
+                      eyes="none" if i == 4 else "open"))
 
     run = []
-    for i in range(6):
-        phase = i / 6 * math.tau
-        hip_y = 19 - abs(math.sin(phase)) * 0.8
-        legs = [(3 * math.cos(a), GROUND - hip_y - max(0.0, math.sin(a)) * 2.5) for a in (phase + math.pi, phase)]
-        run.append(p(hip=(11.5, hip_y), lean=2.0, head=(1, -3.5), hood_tip=(-7, -4 + math.sin(phase)),
-                     back_foot=legs[0], front_foot=legs[1], knee=1.0, hem=(4, 3),
-                     cape_angle=76 + 8 * math.sin(phase), cape_len=9, cape_width=1.6, cape_wave=1.0,
-                     cape_phase=phase * 2))
+    for i in range(8):
+        phase = i / 8 * math.tau
+        stride = [15 + 5.5 * math.cos(a) for a in (phase + math.pi, phase)]
+        lift = [max(0.0, math.sin(a)) * 3.5 for a in (phase + math.pi, phase)]
+        flap = math.sin(phase * 2)
+        run.append(p(hip=(14.5, 25.5 - abs(math.sin(phase))), lean=3.5, torso=7, head=(1.0, -3.0),
+                     feet=((stride[0], GROUND - lift[0]), (stride[1], GROUND - lift[1])),
+                     hood=((-6.5, -4.5 + 0.6 * flap), (-9.5, -1 + 0.8 * math.sin(phase * 2 + 1))),
+                     cape_far=(102 + 6 * flap, 13, -8, phase * 2),
+                     cape_near=(78 + 6 * math.sin(phase * 2 + 1.2), 12, 4, phase * 2 + 2), cape_wave=1.4,
+                     cape_width=2.0, hem=(6, 3.5)))
 
-    jump = [p(hip=(11.5, 17.5), torso=6, back_foot=(-1, 4), front_foot=(1.5, 3), knee=1.5, hem=(3.5, 3),
-              cape_angle=8, cape_len=9, cape_wave=0.4, hood_tip=(-6.5, -2.5)),
-            p(hip=(11.5, 17.5), torso=5.5, back_foot=(-1, 4), front_foot=(1.5, 3.5), knee=1.5,
-              cape_angle=25, cape_len=8, cape_wave=0.8, cape_phase=1.0, hood_tip=(-6, -4))]
+    jump = [
+        p(hip=(15.5, 26.5), torso=8.5, feet=((13.5, GROUND), (17.5, 29.5)), hood=((-5, -5), (-8.5, -1)),
+          cape_far=(6, 13, 4, 0.5), cape_near=(-4, 12, 4, 2.0), cape_wave=0.3),
+        p(hip=(15.5, 25.5), torso=8, feet=((13, 29.5), (18, 28.5)), hood=((-5, -5.5), (-8.5, -1.5)),
+          cape_far=(16, 13, 12, 1.5), cape_near=(4, 12, 8, 3.0), cape_wave=0.5),
+        p(hip=(15.5, 25.5), torso=8, feet=((13.5, 30), (17.5, 29.5)), hood=((-4.5, -6.5), (-8, -3)),
+          cape_far=(44, 12, 30, 2.5), cape_near=(26, 11, 24, 4.0), cape_wave=0.7),
+    ]
+    fall = [p(hip=(15.5, 26), torso=8, feet=((13.5 - k * 0.5, 30.5), (17.5, 30 - k * 0.5)),
+              hood=((-4.5 - k * 0.5, -8 + k * 0.5), (-8 + k * 0.5, -5.5 - k * 0.5)),
+              cape_far=(146 - k * 6, 12, -20, k * 2.1), cape_near=(122 + k * 5, 11, -15, 1 + k * 2.1),
+              cape_wave=0.9, cape_width=2.0)
+            for k in range(3)]
+    land = [
+        p(**stand(29.5, 12.5, 18.5), torso=6.5, head=(0.5, -3), hood=((-1, -7), (-6, -6.5)),
+          cape_far=(120, 12, 40, 0), cape_near=(90, 11, 50, 1.5), cape_wave=0.6, hem=(5.5, 5.5)),
+        p(**stand(28.5, 13, 18), torso=7.5, hood=((-3, -7.5), (-7, -5)),
+          cape_far=(50, 14, -30, 1), cape_near=(30, 13, -20, 2.5), cape_wave=0.6),
+        p(**stand(), hood=((-4.5, -6.5), (-8, -3)), cape_far=(18, 15, 4, 2), cape_near=(6, 14, 0, 3.5)),
+    ]
 
-    fall = [p(hip=(11.5, 18), back_foot=(-1, 5), front_foot=(1.5, 4.5), hem=(5, 5), cape_angle=140,
-              cape_len=8, cape_wave=0.8, hood_tip=(-3.5, -8)),
-            p(hip=(11.5, 18), back_foot=(-1.5, 5), front_foot=(2, 4.5), hem=(5.5, 5), cape_angle=150,
-              cape_len=9, cape_wave=1.0, cape_phase=1.5, hood_tip=(-3, -8.5))]
-
+    lunge = stand(27.5, 12.5, 19.5)
     attack_side = [
-        p(**stand(19, -2, 1.5), lean=-1, hand=(-3, 1), blade=(-150, 5), cape_angle=25, hood_tip=(-4.5, -6.5)),
-        p(**stand(19, -2.5, 2.5), lean=2.5, hand=(3, 0.5), blade=(0, 5), smear=(-1, 1, 8, -75, 70, 3),
-          cape_angle=55, cape_phase=1, hood_tip=(-7, -4)),
-        p(**stand(19, -2.5, 2.5), lean=2, hand=(3, 4), blade=(60, 5), smear=(-1, 1, 8, 25, 80, 1),
-          cape_angle=45, cape_phase=2, hood_tip=(-6.5, -5)),
+        p(**lunge, lean=-1.5, hand=(-4, 1), blade=(-135, 6), eyes="fierce", hood=((-3, -7), (-7, -4.5)),
+          cape_far=(14, 14, 4, 0), cape_near=(2, 13, 0, 1.5)),
+        p(**lunge, lean=2.5, hand=(6, -1), blade=(-45, 6), eyes="fierce",
+          hood=swept, cape_far=(70, 13, 10, 1), cape_near=(48, 12, 10, 2.5), cape_wave=0.9),
+        p(**lunge, lean=2.5, hand=(6, 1), blade=(0, 6), eyes="fierce",
+          hood=swept, cape_far=(84, 13, -6, 2), cape_near=(58, 12, 4, 3.5), cape_wave=0.9),
+        p(**lunge, lean=2, hand=(5, 3), blade=(45, 6), eyes="fierce",
+          hood=((-5.5, -5.5), (-9, -2)), cape_far=(60, 13, 20, 3), cape_near=(40, 12, 16, 4.5), cape_wave=0.7),
+        p(**lunge, lean=1, hand=(4, 4), blade=(90, 5), hood=((-5, -6), (-8.5, -2.5)),
+          cape_far=(32, 14, 10, 4), cape_near=(16, 13, 8, 5.5)),
     ]
     attack_up = [
-        p(**stand(19.5), torso=4.5, hand=(2, 3), blade=(150, 4), cape_angle=30),
-        p(**stand(18.5), torso=5.5, head=(0, -3.5), hand=(0.5, -6), blade=(-90, 5), smear=(0, -6, 7, 200, 340, 3),
-          cape_angle=15, cape_len=7, hood_tip=(-6.5, -3)),
-        p(**stand(18.5), torso=5.5, hand=(-1.5, -5), blade=(-125, 5), smear=(0, -6, 7, 205, 255, 1),
-          cape_angle=20, cape_phase=1, hood_tip=(-6, -4)),
+        p(**stand(28.5, 13, 18.5), torso=7.5, lean=-0.5, hand=(3, 4), blade=(45, 5), eyes="fierce",
+          cape_far=(30, 14, 10, 0), cape_near=(16, 13, 6, 1.5)),
+        p(**stand(26.5, 14, 17.5), torso=8.5, hand=(3, -6), blade=(-45, 6),
+          eyes="fierce", hood=((-5, -5), (-8.5, -1.5)), cape_far=(6, 14, 6, 1), cape_near=(-4, 13, 4, 2.5)),
+        p(**stand(26.5, 14, 17.5), torso=8.5, hand=(0, -7), blade=(-90, 6),
+          eyes="fierce", hood=((-5, -5), (-8.5, -1.5)), cape_far=(10, 14, 4, 2), cape_near=(0, 13, 4, 3.5)),
+        p(**stand(27, 14, 17.5), hand=(-3, -5), blade=(-135, 6), eyes="fierce",
+          hood=((-4.5, -6), (-8, -2.5)), cape_far=(20, 14, 10, 3), cape_near=(8, 13, 6, 4.5)),
+        p(**stand(), hand=(3, 3), blade=(-45, 5), hood=((-4.5, -6.5), (-8, -3)),
+          cape_far=(24, 15, 12, 4), cape_near=(12, 14, 6, 5.5)),
     ]
+    tucked = {"hip": (15.5, 24.5), "torso": 7.5, "feet": ((13, 28), (18, 27.5))}
     attack_down = [
-        p(hip=(11.5, 15), torso=5, hand=(1, -5), blade=(-90, 5), back_foot=(-1.5, 4), front_foot=(1.5, 3.5),
-          knee=1.5, cape_angle=120, hood_tip=(-4, -7.5)),
-        p(hip=(11.5, 14), torso=5, hand=(1, 5), blade=(90, 5), smear=(0, 7, 7, 20, 160, 3),
-          back_foot=(-1.5, 3.5), front_foot=(2, 3), knee=1.5, cape_angle=150, cape_phase=1, hood_tip=(-3.5, -8)),
-        p(hip=(11.5, 14), torso=5, hand=(2, 5), blade=(60, 5), smear=(0, 7, 7, 25, 75, 1),
-          back_foot=(-1.5, 4), front_foot=(2, 3.5), knee=1.5, cape_angle=140, cape_phase=2, hood_tip=(-4, -7.5)),
+        p(**tucked, hand=(1, -6), blade=(-90, 6), eyes="fierce", hood=lifted,
+          cape_far=(140, 11, -20, 0), cape_near=(118, 10, -10, 1.5), cape_wave=0.8),
+        p(**tucked, hand=(1, 6), blade=(90, 6), eyes="fierce",
+          hood=((-2, -8.5), (-5.5, -7.5)), cape_far=(155, 12, -20, 1), cape_near=(135, 11, -15, 2.5), cape_wave=0.8),
+        p(**tucked, hand=(2, 6), blade=(90, 6), eyes="fierce",
+          hood=((-2, -8.5), (-5.5, -7.5)), cape_far=(160, 12, -25, 2), cape_near=(140, 11, -20, 3.5), cape_wave=0.8),
+        p(**tucked, hand=(3, 5), blade=(45, 6), eyes="fierce", hood=lifted,
+          cape_far=(150, 12, -20, 3), cape_near=(128, 11, -15, 4.5), cape_wave=0.8),
+        p(**tucked, hand=(3, 3), blade=(45, 5), hood=lifted,
+          cape_far=(136, 11, -15, 4), cape_near=(114, 10, -10, 5.5), cape_wave=0.8),
     ]
+    streak = {"hip": (14, 27), "lean": 4.5, "torso": 7, "head": (1.5, -3), "eyes": "fierce",
+              "feet": ((8.5, 29.5), (11.5, 30.5)), "hood": ((-8, -3.5), (-10.5, -0.5)), "cape_width": 1.5,
+              "hem": (6.5, 2.5)}
     dash = [
-        p(**stand(20, -2, 1.5), torso=4, lean=-0.5, cape_angle=25, hood_tip=(-5, -5)),
-        p(hip=(12.5, 19), torso=4.5, lean=4.5, head=(1.5, -3), back_foot=(-5, 3.5), front_foot=(-2.5, 4),
-          hem=(6, 2), cape_angle=88, cape_len=11, cape_width=1.5, cape_wave=0.5, cape_phase=0.5,
-          hood_tip=(-8, -3), trail=2),
-        p(hip=(12.5, 19), torso=4.5, lean=4.5, head=(1.5, -3), back_foot=(-5, 3.5), front_foot=(-2.5, 4),
-          hem=(6, 2), cape_angle=92, cape_len=11, cape_width=1.5, cape_wave=0.7, cape_phase=2,
-          hood_tip=(-8, -2), trail=1),
+        p(**streak, cape_far=(96, 13, -4, 0), cape_near=(80, 12, 4, 1.5), cape_wave=0.6, trail=1),
+        p(**streak, cape_far=(94, 13, -6, 1.5), cape_near=(78, 12, 6, 3), cape_wave=0.7, trail=2),
+        p(**streak, cape_far=(92, 13, -4, 3), cape_near=(80, 12, 4, 4.5), cape_wave=0.7, trail=3),
+        p(**stand(28, 17, 13.5), lean=-1, hood=((-2.5, -7.5), (-6.5, -5.5)),
+          cape_far=(70, 13, 50, 4), cape_near=(50, 12, 40, 5.5), cape_wave=0.6),
     ]
     hurt = [
-        p(**stand(19, -1.5, 1.5), lean=-1.5, head=(-1, -3), hand=(-1, -4), eyes="wide", cape_angle=-15,
-          hood_tip=(-2, -8)),
-        p(**stand(19), lean=-1, head=(-0.5, -3.5), eyes="wide", cape_angle=-5, cape_phase=1, hood_tip=(-3.5, -7.5)),
+        p(**stand(27.5, 12.5, 17), lean=-2.5, head=(-0.5, -3.5), eyes="wide", hand=(-4, -3),
+          hood=((-1.5, -7.5), (-5.5, -7)), cape_far=(-20, 12, -10, 0), cape_near=(-30, 11, -10, 1.5),
+          cape_wave=0.8),
+        p(**stand(27.5, 13, 17), lean=-1.5, eyes="wide", hood=((-2.5, -7.5), (-6.5, -6)),
+          cape_far=(-6, 13, 0, 1), cape_near=(-16, 12, 0, 2.5)),
+        p(**stand(), lean=-0.5, hood=((-4, -7), (-7.5, -4)), cape_far=(14, 14, 8, 2), cape_near=(2, 13, 4, 3.5)),
     ]
-    heal = [
-        p(**stand(20, -1.5, 1.5), torso=4.5, head=(1, -3), eyes="closed", cape_angle=5, hood_tip=(-5, -5.5)),
-        p(**stand(20.5, -1.5, 1.5), torso=4, head=(1, -3), eyes="closed", cape_angle=-10, cape_width=3,
-          hood_tip=(-5, -5), motes=((5, 19), (19, 17))),
-        p(**stand(20.5, -1.5, 1.5), torso=4, head=(1, -3), eyes="open", cape_angle=-10, cape_width=3,
-          hood_tip=(-5, -5), motes=((5, 15), (19, 12), (16, 20))),
-        p(**stand(20, -1.5, 1.5), torso=4.5, head=(1, -3), eyes="wide", cape_angle=5, hood_tip=(-5, -5.5),
-          motes=((6, 10), (18, 7))),
+    heal = []
+    for i in range(6):
+        breath = math.sin(i / 6 * math.tau)
+        motes = [(x, 30 - (offset + i * 3) % 18) for x, offset in ((8, 0), (24, 9), (11, 5), (21, 14))]
+        heal.append(p(**stand(29, 12, 18.5), torso=7 + 0.5 * breath, head=(1, -3), eyes="closed",
+                      hood=((-5.5, -5 + 0.5 * breath), (-8, -1.5)), cape_far=(-4 + 3 * breath, 13, 10, i * 1.05),
+                      cape_near=(-14 + 3 * breath, 12, 10, 1.5 + i * 1.05), cape_width=3.0, motes=motes))
+    steal = [
+        p(**stand(27.5, 13, 18.5), lean=2, hand=(7, 0), eyes="wide", motes=((28, 17), (26, 20), (29, 21)),
+          hood=((-5, -6), (-8.5, -2.5)), cape_far=(30, 14, 10, 0), cape_near=(16, 13, 6, 1.5)),
+        p(**stand(27.5, 13, 18.5), lean=1.5, hand=(6, 1), eyes="wide", motes=((24, 18), (22, 20), (25, 21)),
+          hood=((-5, -6), (-8.5, -2.5)), cape_far=(24, 14, 10, 1), cape_near=(10, 13, 6, 2.5)),
+        p(**stand(27.5, 13, 18.5), lean=-0.5, hand=(2, 2), eyes="open", motes=((20, 19), (19, 21)),
+          cape_far=(10, 14, 6, 2), cape_near=(-4, 13, 4, 3.5)),
+        p(**stand(), hand=(1, 3), eyes="wide", motes=((7, 14), (24, 13), (9, 23), (25, 22)), hood=lifted,
+          cape_far=(50, 13, 10, 3), cape_near=(28, 12, 10, 4.5), cape_width=3.0),
+    ]
+    ring = [(16 + math.cos(a) * 12, 20 + math.sin(a) * 10) for a in (i / 8 * math.tau + 0.3 for i in range(8))]
+    shadow_power = [
+        p(**stand(29, 12.5, 18.5), torso=7, hand=(1, 3), far_hand=(2, 3), eyes="closed",
+          hood=((-5.5, -5), (-8, -1.5)), cape_far=(-6, 13, 4, 0), cape_near=(-16, 12, 4, 1.5), cape_width=3.0),
+        p(**stand(26.5, 12, 19), torso=8.5, hand=(6, -4), far_hand=(-6, -4), eyes="wide", hood=lifted,
+          cape_far=(115, 12, 10, 1), cape_near=(70, 11, 10, 2.5), cape_width=3.0, motes=ring[::2]),
+        p(**stand(27, 12.5, 18.5), torso=8.5, hand=(5, -2), far_hand=(-5, -2), eyes="wide", hood=lifted,
+          cape_far=(95, 12, 20, 2), cape_near=(60, 11, 20, 3.5), cape_width=3.0, motes=ring[1::2]),
+        p(**stand(), hand=(2, 4), hood=((-4, -7), (-7.5, -4)), cape_far=(45, 13, 20, 3),
+          cape_near=(25, 12, 15, 4.5)),
     ]
     death = [
         hurt[0],
-        p(**stand(20.5, -2, 1.5), torso=4.5, lean=-1, head=(0, -3), eyes="wide", cape_angle=-10, hood_tip=(-3, -7.5)),
-        p(**stand(21.5, -2.5, 2), torso=3.5, lean=1.5, head=(2, -2), eyes="open", cape_angle=15, knee=0,
-          hood_tip=(-6, -5)),
-        p(hip=(10, 21.5), torso=3, lean=4, head=(3, 0), eyes="closed", cape_angle=65, cape_len=8,
-          back_foot=(-3.5, 2.5), front_foot=(-1.5, 2.5), knee=0, hood_tip=(-6, -2)),
-        "dissolve:0.45",
-        "dissolve:0.85",
+        p(**stand(28, 12, 17), lean=-2, eyes="wide", hood=((-2, -7.5), (-6, -6.5)),
+          cape_far=(-10, 13, 0, 1), cape_near=(-20, 12, 0, 2.5)),
+        p(**stand(29.5, 12.5, 18), torso=7, lean=0.5, head=(1.5, -3), hood=((-4, -6), (-7.5, -2.5)),
+          cape_far=(20, 13, 20, 2), cape_near=(6, 12, 20, 3.5)),
+        p(**stand(30, 12, 18.5), torso=6, lean=3, head=(2.5, -2.5), eyes="closed", hood=((-5, -5), (-8, -1)),
+          cape_far=(60, 12, 60, 3), cape_near=(40, 11, 60, 4.5)),
+        p(hip=(13, 30), torso=5, lean=7, head=(3, -1.5), eyes="none", feet=((8, GROUND), (10, GROUND)),
+          hood=((-5, -3), (-8, 0)), cape_far=(80, 11, 30, 4), cape_near=(70, 10, 30, 5.5)),
+        "dissolve:0.3",
+        "dissolve:0.6",
+        "dissolve:0.9",
     ]
-    return [idle, run, jump, fall, attack_side, attack_up, attack_down, dash, hurt, heal, death]
+    return [idle, run, jump, fall, land, attack_side, attack_up, attack_down, dash, hurt, heal, steal,
+            shadow_power, death]
 
 
 def render_sheet(name: str, rows: list, anims: list, frame: int, draw, palette: dict) -> Image.Image:
@@ -316,6 +417,13 @@ def draw_bearer(pose: dict) -> Figure:
     for x, y in pose["stars"]:
         figure.pixel(x, y, EYE)
     return figure
+
+
+def _leg(figure: Figure, hip: tuple, foot: tuple, knee: float, label: int) -> None:
+    fx, fy = hip[0] + foot[0], hip[1] + foot[1]
+    mid = ((hip[0] + fx) / 2 + knee, (hip[1] + fy) / 2)
+    figure.limb([hip, mid, (fx, fy - 0.5)], 2, label)
+    figure.pixel(fx + 1.5, fy, label)
 
 
 def _hat(figure: Figure, x: float, y: float, tilt: float) -> None:

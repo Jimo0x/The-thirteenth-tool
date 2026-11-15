@@ -13,15 +13,21 @@ const BODY_SIZE := Vector2(10, 14)
 const SHADOW_LAYER := 1 << 2
 const HEAL_MAX_SPEED := 6.0
 const SHEET := preload("res://assets/sprites/player.png")
-const FRAME := Vector2i(24, 24)
+const FRAME := Vector2i(32, 32)
 ## Row order of player.png; see assets/sprites/README.md.
 const ANIMS := [
-	[&"idle", 4, 6.0, true], [&"run", 6, 12.0, true], [&"jump", 2, 10.0, false], [&"fall", 2, 8.0, true],
-	[&"attack_side", 3, 16.0, false], [&"attack_up", 3, 16.0, false], [&"attack_down", 3, 16.0, false],
-	[&"dash", 3, 18.0, false], [&"hurt", 2, 10.0, false], [&"heal", 4, 8.0, true], [&"death", 6, 10.0, false],
+	[&"idle", 6, 6.0, true], [&"run", 8, 14.0, true], [&"jump", 3, 12.0, false], [&"fall", 3, 10.0, true],
+	[&"land", 3, 16.0, false], [&"attack_side", 5, 20.0, false], [&"attack_up", 5, 20.0, false],
+	[&"attack_down", 5, 20.0, false], [&"dash", 4, 20.0, false], [&"hurt", 3, 12.0, false],
+	[&"heal", 6, 8.0, true], [&"steal", 4, 12.0, false], [&"shadow_power", 4, 14.0, false],
+	[&"death", 8, 10.0, false],
 ]
+## Played to their last frame once started, unless an overriding animation takes over.
+const ONE_SHOTS: Array[StringName] = [&"land", &"attack_side", &"attack_up", &"attack_down", &"steal", &"shadow_power"]
 const LAND_SQUASH := Vector2(1.25, 0.75)
 const SQUASH_RECOVERY := 2.5
+const RUN_DUST_INTERVAL := 0.18
+const AFTERIMAGE_INTERVAL := 0.03
 
 var health := Health.new()
 var motor := PlayerMotor.new()
@@ -42,6 +48,8 @@ var _lit := false
 var _heal_progress := 0.0
 var _attack_animation := &"attack_side"
 var _was_on_floor := true
+var _run_dust_time := 0.0
+var _afterimage_time := 0.0
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -168,6 +176,7 @@ func _physics_process(delta: float) -> void:
 
 	var wall_dir := -int(signf(get_wall_normal().x)) if is_on_wall() else 0
 	var facing_before_hurt := motor.facing
+	var state_before := motor.state
 	var input := _read_input()
 	_tick_heal(input, delta)
 	motor.step(input, is_on_floor(), wall_dir, delta)
@@ -184,10 +193,37 @@ func _physics_process(delta: float) -> void:
 		motor.velocity.x -= knockback
 	# After the move so the bounce set here is not altered by this frame's gravity.
 	_tick_attack(delta)
-	if is_on_floor() and not _was_on_floor:
-		_sprite.scale = LAND_SQUASH
+	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
+
+
+func _tick_effects(state_before: StringName, delta: float) -> void:
+	var feet := global_position + Vector2(0.0, BODY_SIZE.y / 2.0)
+	if is_on_floor() and not _was_on_floor:
+		_sprite.scale = LAND_SQUASH
+		Dust.spawn(get_parent(), feet, &"land")
+		_play_once(&"land")
+	elif _was_on_floor and not is_on_floor() and velocity.y < 0.0:
+		Dust.spawn(get_parent(), feet, &"jump")
+	if motor.state == &"dash" and state_before != &"dash" and _was_on_floor:
+		Dust.spawn(get_parent(), feet, &"dash")
+
+	if is_on_floor() and motor.state == &"run":
+		_run_dust_time -= delta
+		if _run_dust_time <= 0.0:
+			Dust.spawn(get_parent(), feet, &"run")
+			_run_dust_time = RUN_DUST_INTERVAL
+	else:
+		_run_dust_time = 0.0
+
+	if motor.state == &"dash":
+		_afterimage_time -= delta
+		if _afterimage_time <= 0.0:
+			Afterimage.spawn(get_parent(), _sprite)
+			_afterimage_time = AFTERIMAGE_INTERVAL
+	else:
+		_afterimage_time = 0.0
 
 
 func _animate() -> void:
@@ -198,15 +234,35 @@ func _animate() -> void:
 
 
 func _current_animation() -> StringName:
+	var overriding := _overriding_animation()
+	if overriding != &"":
+		return overriding
+	# Moving off cuts a landing short; the other one-shots are deliberate and play out.
+	if _sprite.is_playing() and _sprite.animation in ONE_SHOTS:
+		if _sprite.animation != &"land" or (is_on_floor() and motor.state != &"run"):
+			return _sprite.animation
+	if motor.state == &"wall":
+		return &"fall"  # the sheet has no wall-slide row
+	return motor.state
+
+
+func _overriding_animation() -> StringName:
 	if _knockback_time > 0.0:
 		return &"hurt"
 	if _attack_time > 0.0:
 		return _attack_animation
 	if _heal_progress > 0.0:
 		return &"heal"
-	if motor.state == &"wall":
-		return &"fall"  # the sheet has no wall-slide row
-	return motor.state
+	if motor.state == &"dash":
+		return &"dash"
+	return &""
+
+
+func _play_once(animation: StringName) -> void:
+	if _overriding_animation() != &"":
+		return
+	_sprite.play(animation)
+	_sprite.frame = 0
 
 
 ## A carried prop (a child of the player) is always the one used, so it can be put down anywhere.
@@ -237,11 +293,13 @@ func _steal_nearest_wisp() -> void:
 	var power := nearest.absorb()
 	if power != &"":
 		stolen = StolenShadow.of(power)
+		_play_once(&"steal")
 
 
 func _use_shadow_power() -> void:
 	if stolen == null or not stolen.use():
 		return
+	_play_once(&"shadow_power")
 	match stolen.power:
 		&"flash":
 			_flash()
