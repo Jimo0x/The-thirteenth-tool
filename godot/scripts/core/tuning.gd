@@ -1,5 +1,4 @@
 class_name Tuning
-# Feel constants, copied from src/config.js.
 # Feel constants, copied from src/config.js. Darkness/steal tuning is added with their systems.
 
 const PHYS := {

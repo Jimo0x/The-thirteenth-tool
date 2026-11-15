@@ -9,8 +9,15 @@ var room: Room
 
 
 func _ready() -> void:
-	player.death_finished.connect(func() -> void: player.respawn_at(room.spawn_position(&"start")))
+	player.death_finished.connect(_respawn)
 	load_room(START_ROOM, &"start")
+
+
+## Until sundials exist, dying replays the room from its scene: props, enemies and
+## lights are back as they were.
+func _respawn() -> void:
+	load_room(room.scene_file_path, &"start")
+	player.respawn_at(room.spawn_position(&"start"))
 
 
 func load_room(path: String, spawn: StringName) -> void:

@@ -357,19 +357,53 @@ func test_mirror_turns_its_shadow_onto_the_caster() -> void:
 	room.queue_free()
 
 
-func test_lever_initial_direction() -> void:
+func _lever(room: Room, at: Vector2) -> Lever:
+	var lever: Lever = _prop(room, "res://scenes/props/lever.tscn", at)
+	lever.target = ^"../Lamp"
+	return lever
+
+
+func test_lever_sends_a_lamp_at_rest_away_from_the_end_it_is_at() -> void:
 	var room := _room()
-	var lamp: RailLamp = _prop(room, "res://scenes/props/rail_lamp.tscn", Vector2(60, 20))
+	var lamp: RailLamp = _prop(room, "res://scenes/props/rail_lamp.tscn", Vector2(110, 20))
 	lamp.name = "Lamp"
 	lamp.start = Vector2(10, 20)
 	lamp.end = Vector2(110, 20)
-	var lever: Lever = load("res://scenes/props/lever.tscn").instantiate()
-	lever.initial_direction = 1
-	lever.target = ^"../Lamp"
-	room.add_child(lever)
+	var lever := _lever(room, Vector2(200, 20))
+	await t.physics_frames(1)
 	lever.interacted.emit(null)
 	await t.physics_frames(30)
-	t.ok(lamp.position.x < 60.0, "first use sends the lamp toward the start")
+	t.ok(lamp.position.x < 110.0, "parked at the end, the first pull sends it back")
+	var depth: RailLamp = _prop(room, "res://scenes/props/rail_lamp.tscn", Vector2(60, 60))
+	depth.name = "DepthLamp"
+	depth.depth_rail = true
+	depth.z = depth.z_max
+	var depth_lever: Lever = _prop(room, "res://scenes/props/lever.tscn", Vector2(260, 20))
+	depth_lever.target = ^"../DepthLamp"
+	await t.physics_frames(1)
+	depth_lever.interacted.emit(null)
+	await t.physics_frames(30)
+	t.ok(depth.z < depth.z_max, "a depth lamp at its far end comes closer")
+	room.queue_free()
+
+
+func test_two_levers_on_one_lamp_share_its_direction() -> void:
+	var room := _room()
+	var lamp: RailLamp = _prop(room, "res://scenes/props/rail_lamp.tscn", Vector2(10, 20))
+	lamp.name = "Lamp"
+	lamp.start = Vector2(10, 20)
+	lamp.end = Vector2(110, 20)
+	var near := _lever(room, Vector2(150, 20))
+	var far := _lever(room, Vector2(250, 20))
+	await t.physics_frames(1)
+	near.interacted.emit(null)
+	await t.physics_frames(10)
+	t.eq(far.get_node("Sprite").frame, Lever.FRAME_ON, "the other lever shows the lamp moving out")
+	var out_at := lamp.position.x
+	far.interacted.emit(null)
+	await t.physics_frames(10)
+	t.ok(lamp.position.x < out_at, "the other lever's first pull turns it back")
+	t.eq(near.get_node("Sprite").frame, Lever.FRAME_OFF, "and both levers show it")
 	room.queue_free()
 
 

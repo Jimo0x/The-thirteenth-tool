@@ -17,14 +17,14 @@ const PAD_NAMES := {
 	Family.XBOX: {bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", start = "Menu"},
 	Family.PLAYSTATION: {bottom = "Croix", right = "Rond", left = "Carré", top = "Triangle", lb = "L1", rb = "R1", start = "Options"},
 	Family.NINTENDO: {bottom = "B", right = "A", left = "Y", top = "X", lb = "L", rb = "R", start = "+"},
-	Family.GENERIC: {bottom = "Bouton bas", right = "Bouton droit", left = "Bouton gauche", top = "Bouton haut", lb = "Gâchette G", rb = "Gâchette D", start = "Start"},
+	Family.GENERIC: {bottom = "Bouton bas", right = "Bouton droit", left = "Bouton gauche", top = "Bouton haut", lb = "Bouton d'épaule G", rb = "Bouton d'épaule D", start = "Start"},
 }
 
 const PAD_TEMPLATES := {
-	move_left = "Stick gauche / Croix",
-	move_right = "Stick gauche / Croix",
-	move_up = "Stick gauche / Croix",
-	move_down = "Stick gauche / Croix",
+	move_left = "Stick gauche / Croix directionnelle",
+	move_right = "Stick gauche / Croix directionnelle",
+	move_up = "Stick gauche / Croix directionnelle",
+	move_down = "Stick gauche / Croix directionnelle",
 	jump = "{bottom}",
 	attack = "{left}",
 	dash = "{right} / {rb}",

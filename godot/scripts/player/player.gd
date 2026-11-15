@@ -133,6 +133,9 @@ func _die() -> void:
 
 
 func respawn_at(pos: Vector2) -> void:
+	# A carried prop belongs to the room it came from, not to the new life.
+	for carried in find_children("*", "Interactable", false, false):
+		carried.free()
 	health = Health.new()
 	darkness.reset()
 	stolen = null

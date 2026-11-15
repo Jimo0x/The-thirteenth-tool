@@ -88,7 +88,7 @@ func test_absorb_on_dissipation_frame() -> void:
 	var power := wisp.absorb()
 	await t.physics_frames(2)
 	t.eq(exits[0], 1, "enemy died exactly once")
-	t.ok(power == &"flash" or power == &"", "power is granted or nothing, never garbage")
+	t.eq(power, &"", "a wisp that dissipated this step grants nothing")
 	room.queue_free()
 
 

@@ -84,7 +84,6 @@ z = 1
 [node name="Lever" parent="." instance=ExtResource("lever")]
 position = Vector2(328, 214)
 target = NodePath("../DepthLamp")
-initial_direction = 1
 
 [node name="ShadowWorld" type="Node2D" parent="."]
 script = ExtResource("shadow_world")

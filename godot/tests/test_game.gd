@@ -73,3 +73,29 @@ func test_room_change_snaps_the_camera() -> void:
 	var camera: Camera2D = game.player.get_node("Camera2D")
 	t.near(camera.get_screen_center_position().x, 640.0 - 240.0, 1.0, "camera already at the right edge")
 	game.queue_free()
+
+
+func test_pause_freezes_the_game_and_says_so() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	Input.action_press(&"pause")
+	await t.physics_frames(2)
+	Input.action_release(&"pause")
+	await t.physics_frames(2)
+	var label: Label = game.get_node("Pause/Label")
+	t.ok(t.paused, "the tree is paused")
+	t.ok(label.visible and label.text == "Pause", "a Pause label shows")
+	var frozen_at: Vector2 = game.player.global_position
+	Input.action_press(&"move_right")
+	await t.physics_frames(10)
+	Input.action_release(&"move_right")
+	t.eq(game.player.global_position, frozen_at, "the player does not move while paused")
+	Input.action_press(&"pause")
+	await t.physics_frames(2)
+	Input.action_release(&"pause")
+	await t.physics_frames(2)
+	t.ok(not t.paused, "pressed again, it resumes")
+	t.ok(not label.visible, "and the label goes away")
+	t.paused = false
+	game.queue_free()
