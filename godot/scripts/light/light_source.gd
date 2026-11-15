@@ -5,6 +5,10 @@ signal changed
 
 ## Texture radius in pixels; PointLight2D.texture_scale maps it onto `radius`.
 const TEXTURE_RADIUS := 64
+## A PointLight2D only shows on what it lights, and the backdrop is not lit, so a
+## cone draws its beam itself or it is invisible crossing air.
+const BEAM_COLOR := Color(1.0, 0.92, 0.65, 0.22)
+const BEAM_SEGMENTS := 12
 
 @export var z := 2.0:
 	set(value):
@@ -15,24 +19,28 @@ const TEXTURE_RADIUS := 64
 		radius = value
 		if _light != null:
 			_light.texture_scale = radius / TEXTURE_RADIUS
+		queue_redraw()
 		changed.emit()
 @export var cone_half_angle := PI:
 	set(value):
 		cone_half_angle = value
 		if _light != null:
 			_light.texture = _texture()
+		queue_redraw()
 		changed.emit()
 @export var direction := Vector2.RIGHT:
 	set(value):
 		direction = value
 		if _light != null:
 			_light.rotation = direction.angle()
+		queue_redraw()
 		changed.emit()
 @export var enabled := true:
 	set(value):
 		enabled = value
 		if _light != null:
 			_light.enabled = enabled
+		queue_redraw()
 		changed.emit()
 
 var _light: PointLight2D
@@ -51,6 +59,23 @@ func _ready() -> void:
 	_light.enabled = enabled
 	add_child(_light)
 	set_notify_transform(true)
+
+
+## The lit sector in local coordinates, origin first; empty for a round or dark light.
+func beam_polygon() -> PackedVector2Array:
+	if not enabled or cone_half_angle >= PI:
+		return PackedVector2Array()
+	var sector := PackedVector2Array([Vector2.ZERO])
+	for i in BEAM_SEGMENTS + 1:
+		var angle := -cone_half_angle + 2.0 * cone_half_angle * i / BEAM_SEGMENTS
+		sector.append(direction.normalized().rotated(angle) * radius)
+	return sector
+
+
+func _draw() -> void:
+	var beam := beam_polygon()
+	if not beam.is_empty():
+		draw_colored_polygon(beam, BEAM_COLOR)
 
 
 func _notification(what: int) -> void:

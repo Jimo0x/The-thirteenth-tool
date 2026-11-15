@@ -400,6 +400,9 @@ func test_narrow_cone_projects_a_wide_caster_across_its_axis() -> void:
 	room.add_child(caster)
 	await t.physics_frames(2)
 	t.eq(room.get_node("ShadowWorld").shadow_polygons().size(), 1, "the beam crosses the bar though no corner is inside it")
+	lamp.radius = 40.0
+	await t.physics_frames(2)
+	t.eq(room.get_node("ShadowWorld").shadow_polygons().size(), 0, "a bar beyond the beam's reach casts nothing")
 	room.queue_free()
 
 
@@ -415,4 +418,22 @@ func test_cone_light_is_drawn_as_a_beam_along_its_direction() -> void:
 	t.ok(image.get_pixel(center + 20, center).a > 0.5, "lit along the axis")
 	t.near(image.get_pixel(center - 20, center).a, 0.0, 0.001, "dark behind the lamp")
 	t.near(image.get_pixel(center + 20, center + 20).a, 0.0, 0.001, "dark outside the cone")
+	room.queue_free()
+
+
+func test_cone_light_draws_its_beam_where_it_points() -> void:
+	var room := _room()
+	var lamp := _lamp(room, Vector2(100, 100))
+	lamp.radius = 80.0
+	lamp.cone_half_angle = 0.4
+	lamp.direction = Vector2.DOWN
+	var beam := lamp.beam_polygon()
+	t.ok(beam.size() > 3, "a cone light has a beam to draw")
+	var within := true
+	for point in beam.slice(1):
+		within = within and absf(point.angle_to(Vector2.DOWN)) <= 0.4001 and point.length() <= 80.001
+	t.ok(within, "every point of it lies inside the cone, down to the radius")
+	lamp.enabled = false
+	t.eq(lamp.beam_polygon().size(), 0, "a dark lamp draws no beam")
+	t.eq(_lamp(room, Vector2(50, 50)).beam_polygon().size(), 0, "a round light draws no beam")
 	room.queue_free()

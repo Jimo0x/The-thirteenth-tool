@@ -81,7 +81,7 @@ polygon = PackedVector2Array(-4, -24, 4, -24, 4, 24, -4, 24)
 z = 1
 
 [node name="ShutterNear" parent="." instance=ExtResource("shutter")]
-position = Vector2(165, 246)
+position = Vector2(210, 246)
 target = NodePath("../Floodlight")
 
 [node name="ShutterFar" parent="." instance=ExtResource("shutter")]

@@ -251,11 +251,13 @@ func test_sandbox_03_far_lantern_bridges_the_way_back_from_04() -> void:
 # --- sandbox_04: shutters and a mirror ----------------------------------------
 
 ## Crosses the hall with the floodlight off, turns it back on from the far side and
-## stops in front of the mirror, which still beams back into the hall.
+## stops under the mirror, which beams at the ceiling until struck.
 func _open_the_hall() -> void:
-	await run_to(150.0)
+	await run_to(210.0)
 	t.ok(game.player.is_lit(), "the near shutter stands in the floodlight")
 	await tap(&"move_up")  # the floodlight goes out, and the shadow wall with it
+	await t.physics_frames(2)
+	t.eq(game.room.get_node("Mirror/Light").beam_polygon().size(), 0, "with the floodlight out the mirror draws no beam")
 	await run_to(384.0)
 	await tap(&"move_up")  # back on: the mirror catches it, beaming up at the ceiling
 	await run_to(412.0)  # against the mirror's plinth
@@ -271,16 +273,30 @@ func test_sandbox_04_close_to_pass_then_reopen_for_the_stairs() -> void:
 	Input.action_release(&"move_up")
 	var beam: LightSource = game.room.get_node("Mirror/Light")
 	t.ok(beam.direction.is_equal_approx(Vector2.RIGHT), "the beam now points straight at the cage")
+	t.ok(_drawn_toward(beam, Vector2.RIGHT), "and is drawn that way")
 	await hop_until(_in_room(&"sandbox_05"))
 	t.eq(game.room.room_id, &"sandbox_05", "climbed the cage's shadow to the next room")
 	t.eq(deaths, 0, "without dying")
 	await _leave()
 
 
+## True when the light's drawn beam is a sector centred on `toward`.
+func _drawn_toward(light: LightSource, toward: Vector2) -> bool:
+	var beam := light.beam_polygon()
+	if beam.is_empty():
+		return false
+	var middle := Vector2.ZERO
+	for point in beam:
+		middle += point
+	return absf((middle / beam.size()).angle_to(toward)) < 0.05
+
+
 func test_sandbox_04_unturned_mirror_throws_no_stairs() -> void:
 	if not await _enter("sandbox_04"):
 		return
+	var beam: LightSource = game.room.get_node("Mirror/Light")
 	await _open_the_hall()
+	t.ok(_drawn_toward(beam, Vector2.UP), "lit, it is drawn beaming at the ceiling")
 	await hop_until(func() -> bool: return _x() >= 656.0, 300)
 	t.ok(_x() < 656.0, "the mirror beams at the ceiling: stuck at the ledge's foot (x %s)" % _x())
 	t.eq(game.room.room_id, &"sandbox_04", "still in the room")
@@ -298,7 +314,7 @@ func test_sandbox_04_shadow_wall_blocks_the_hall_while_lit() -> void:
 func test_sandbox_04_stairs_need_the_light_back_on() -> void:
 	if not await _enter("sandbox_04"):
 		return
-	await run_to(150.0)
+	await run_to(210.0)
 	await tap(&"move_up")
 	await hop_until(func() -> bool: return _x() >= 656.0, 420)
 	t.ok(_x() < 656.0, "no stairs while the floodlight is out: stuck at the ledge's foot (x %s)" % _x())
