@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Installs the latest stable Godot 4 editor into tools/godot/ and its export templates.
+# Installs the Godot editor the project is built with into tools/godot/, and its export templates.
 set -euo pipefail
 
-for tool in curl jq unzip python3; do
+for tool in curl unzip python3; do
   command -v "$tool" >/dev/null || { echo "fetch_godot: '$tool' is required but not installed" >&2; exit 1; }
 done
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-release_json="$(curl -fsSL https://api.github.com/repos/godotengine/godot/releases/latest)" \
-  || { echo "fetch_godot: cannot query the GitHub releases API" >&2; exit 1; }
-tag="$(jq -r .tag_name <<<"$release_json")"   # e.g. 4.4.1-stable
+tag="4.7.2-stable"   # pinned: must match config/features in godot/project.godot
 version="${tag%-stable}"
 base="https://github.com/godotengine/godot/releases/download/$tag"
 
@@ -17,7 +15,8 @@ editor_dir="$root/tools/godot"
 editor_bin="$editor_dir/Godot_v${tag}_linux.x86_64"
 if [[ ! -x "$editor_bin" ]]; then
   mkdir -p "$editor_dir"
-  curl -fL "$base/Godot_v${tag}_linux.x86_64.zip" -o "$editor_dir/editor.zip"
+  # -C - resumes a partial editor.zip left by an interrupted run.
+  curl -fL --http1.1 -C - "$base/Godot_v${tag}_linux.x86_64.zip" -o "$editor_dir/editor.zip"
   unzip -oq "$editor_dir/editor.zip" -d "$editor_dir"
   rm "$editor_dir/editor.zip"
   chmod +x "$editor_bin"

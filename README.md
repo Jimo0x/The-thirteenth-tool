@@ -133,10 +133,10 @@ les ombres portées sont solides, la lumière blesse et l'obscurité soigne, et
 l'ombre d'un ennemi vaincu se vole. Le design complet est dans
 `docs/superpowers/specs/`.
 
-Prérequis : Linux x86_64, `curl`, `jq`, `unzip`.
+Prérequis : Linux x86_64, `curl`, `unzip`, `python3`.
 
 ```bash
-tools/fetch_godot.sh    # installe Godot et les modèles d'export (1,2 Go, reprend si coupé)
+tools/fetch_godot.sh    # installe Godot 4.7.2 et le modèle d'export Linux (reprend si coupé)
 tools/godot/godot --path godot                                   # jouer
 tools/godot/godot --headless --path godot -s res://tests/run.gd  # tests
 tools/export.sh         # build Linux dans dist/linux/
@@ -150,18 +150,18 @@ contrat des feuilles de sprites est dans `godot/assets/sprites/README.md`.
 Les boutons de manette sont positionnels : la même disposition vaut pour toutes
 les manettes, seuls les noms changent. Les lettres du clavier sont liées à la
 position physique des touches et nommées ici en QWERTY (sur AZERTY : ZQSD pour
-se déplacer, W pour sauter) ; en jeu, les invites suivent votre clavier.
+se déplacer, W pour sauter).
 
 | Action | Clavier | Xbox | PlayStation (PS4/PS5) | Nintendo | Autre manette |
 | --- | --- | --- | --- | --- | --- |
-| Se déplacer | A / ← / D / → | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
-| Viser haut / interagir, poser la lanterne | W / ↑ | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
-| Viser bas / se soigner (maintenir, dans le noir) | S / ↓ | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix | Stick gauche / Croix |
+| Se déplacer | A / ← / D / → | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
+| Viser haut / interagir, poser la lanterne | W / ↑ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
+| Viser bas / se soigner (maintenir, dans le noir) | S / ↓ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
 | Sauter (hauteur variable) | Z / Espace | A | Croix | B | Bouton bas |
 | Attaquer | X / J | X | Carré | Y | Bouton gauche |
-| Dash | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Gâchette D |
+| Dash | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Bouton d'épaule D |
 | Voler une ombre | V / L | Y | Triangle | X | Bouton haut |
-| Pouvoir d'ombre volée | F / I | LB | L1 | L | Gâchette G |
+| Pouvoir d'ombre volée | F / I | LB | L1 | L | Bouton d'épaule G |
 | Pause | Échap | Menu | Options | + | Start |
 
 Ce tableau est produit par

@@ -4,6 +4,7 @@
 Usage: fetch_zip_member.py URL MEMBER OUTPUT
 The Godot export templates archive is 1.2 GB; the project only needs the templates it exports with.
 """
+import http.client
 import io
 import struct
 import sys
@@ -13,7 +14,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-ATTEMPTS = 50
+ATTEMPTS = 10
 
 
 def fetch_range(url: str, start: int, end: int):
@@ -65,10 +66,10 @@ def download(url: str, start: int, length: int, part: Path) -> None:
             with fetch_range(url, start + done, start + length - 1) as response, part.open("ab") as out:
                 while chunk := response.read(1 << 16):
                     out.write(chunk)
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             print(f"fetch_zip_member: interrupted at {done}/{length} bytes ({error}), attempt {attempt}/{ATTEMPTS}", file=sys.stderr)
             time.sleep(5)
-    if part.stat().st_size < length:
+    if not part.exists() or part.stat().st_size < length:
         sys.exit(f"fetch_zip_member: still incomplete after {ATTEMPTS} attempts; rerun to resume {part}")
 
 
