@@ -78,7 +78,7 @@ func test_room_change_snaps_the_camera() -> void:
 
 
 func test_rooms_are_linked_both_ways() -> void:
-	for path in ["res://scenes/rooms/douves_01.tscn", "res://scenes/rooms/douves_02.tscn", "res://scenes/rooms/douves_03.tscn"]:
+	for path in ["res://scenes/rooms/douves_01.tscn", "res://scenes/rooms/douves_02.tscn", "res://scenes/rooms/douves_03.tscn", "res://scenes/rooms/crypte_01.tscn", "res://scenes/rooms/crypte_02.tscn", "res://scenes/rooms/crypte_03.tscn"]:
 		var room: Room = load(path).instantiate()
 		t.root.add_child(room)
 		for exit: RoomExit in room.find_children("*", "RoomExit"):

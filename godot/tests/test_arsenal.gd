@@ -1,0 +1,47 @@
+extends RefCounted
+
+var t
+
+
+func test_starts_with_sword_and_lacot_and_swaps() -> void:
+	var arsenal := Arsenal.new()
+	t.eq(arsenal.weapon(), &"sword", "the sword is drawn")
+	arsenal.swap()
+	t.eq(arsenal.weapon(), &"lacot", "swap draws the Lacot")
+
+
+func test_equip_trades_places_and_refuses_unowned() -> void:
+	var arsenal := Arsenal.new()
+	t.expect_error("equip a weapon not owned")
+	t.ok(not arsenal.equip(&"bow", 0), "the bow is not owned yet")
+	arsenal.give_weapon(&"bow")
+	t.ok(arsenal.equip(&"bow", 1), "owned, it goes in hand")
+	t.eq(arsenal.slots, [&"sword", &"bow"] as Array[StringName], "replacing the Lacot")
+	arsenal.equip(&"bow", 0)
+	t.eq(arsenal.slots, [&"bow", &"sword"] as Array[StringName], "the same weapon in the other slot trades places")
+
+
+func test_upgrade_spends_bronze_up_to_level_five() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(not arsenal.upgrade(&"sword"), "too poor")
+	arsenal.bronze = 10000
+	for i in 4:
+		t.ok(arsenal.upgrade(&"sword"), "level %d" % (i + 2))
+	t.eq(arsenal.level(&"sword"), Weapons.MAX_LEVEL, "maxed")
+	t.eq(arsenal.bronze, 10000 - 60 - 140 - 260 - 420, "each level cost its price")
+	t.ok(not arsenal.upgrade(&"sword"), "no sixth level")
+	t.ok(Weapons.has_tech(&"sword", 5, &"toll_wave"), "level five rings the bell")
+	t.ok(not Weapons.has_tech(&"sword", 4, &"toll_wave"), "level four does not")
+
+
+func test_gigans_fit_the_notches() -> void:
+	var arsenal := Arsenal.new()
+	for id in [&"battant", &"empenne", &"riposte"]:
+		arsenal.give_gigan(id)
+	t.ok(arsenal.toggle_gigan(&"battant"), "1 notch")
+	t.ok(arsenal.toggle_gigan(&"empenne"), "3 notches")
+	t.ok(not arsenal.toggle_gigan(&"riposte"), "a fourth notch does not exist")
+	t.ok(arsenal.toggle_gigan(&"empenne"), "taken off")
+	t.ok(arsenal.toggle_gigan(&"riposte"), "then it fits")
+	t.near(arsenal.damage_multiplier(&"sword", 1.0), 1.15, 0.001, "the Battant strengthens the sword")
+	t.near(arsenal.damage_multiplier(&"lacot", 1.0), 1.0, 0.001, "and only the sword")

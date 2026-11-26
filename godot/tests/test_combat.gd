@@ -1,0 +1,190 @@
+extends RefCounted
+
+var t
+
+
+## A long floor with its top at y = 40 and the player standing on it at x = 0.
+func _world() -> Array:
+	var world := Node2D.new()
+	var floor_body := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(2000, 20)
+	floor_body.add_child(shape)
+	floor_body.position = Vector2(0, 50)
+	world.add_child(floor_body)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(0, 24)
+	world.add_child(player)
+	t.root.add_child(world)
+	return [world, player]
+
+
+func _hound(world: Node, x: float) -> Hound:
+	var hound: Hound = load("res://scenes/enemies/hound.tscn").instantiate()
+	hound.position = Vector2(x, 32)
+	world.add_child(hound)
+	return hound
+
+
+## Held two physics frames: a press made between frames is only seen on the second one.
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await t.physics_frames(2)
+	Input.action_release(action)
+
+
+func test_lacot_reaches_far() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.swap()
+	var hound := _hound(made[0], 80.0)
+	await t.physics_frames(2)
+	hound.stagger(5.0)
+	await _tap(&"attack")
+	await t.physics_frames(20)
+	t.ok(hound.health.hp < hound.max_hp, "the lash lands five tiles away")
+	made[0].queue_free()
+
+
+func test_lacot_grapples_a_ring() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.swap()
+	var ring := GrappleRing.new()
+	ring.position = Vector2(30, -40)
+	made[0].add_child(ring)
+	await t.physics_frames(5)
+	Input.action_press(&"move_up")
+	await _tap(&"attack")
+	Input.action_release(&"move_up")
+	await t.physics_frames(30)
+	t.ok(player.global_position.y < -20.0, "hauled up to the ring")
+	made[0].queue_free()
+
+
+func test_parry_reflects_a_fireball_and_primes_a_riposte() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(5)
+	var fireball := Projectile.shoot(made[0], player.global_position + Vector2(24, 0), Vector2(-200, 0), 10, Combat.PLAYER, Color.RED, Projectile.Look.FIREBALL)
+	await _tap(&"parry")
+	await t.physics_frames(6)
+	t.eq(player.health.hp, player.health.max_hp, "a parried blow costs nothing")
+	t.ok(is_instance_valid(fireball) and fireball.velocity.x > 0.0, "the fireball flies back")
+	t.eq(player.final_damage(&"sword", 10.0), 20, "the next blow is a riposte")
+	t.eq(player.final_damage(&"sword", 10.0), 10, "only the next one")
+	made[0].queue_free()
+
+
+func test_parry_staggers_a_hound_that_touches() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 30.0)
+	await t.physics_frames(2)
+	player._parry_left = 1.0
+	player.hurt(10, hound.global_position.x, hound)
+	t.ok(hound.is_stunned(), "the hound reels")
+	t.eq(player.health.hp, player.health.max_hp, "unhurt")
+	made[0].queue_free()
+
+
+func test_burn_and_bronze() -> void:
+	var made := _world()
+	var hound := _hound(made[0], 200.0)
+	await t.physics_frames(2)
+	hound.apply_effects({burn = true})
+	await t.physics_frames(70)
+	t.ok(hound.health.hp < hound.max_hp, "burning eats hp")
+	hound.take_hit(1000, 0.0)
+	await t.physics_frames(1)
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is BronzeCoin), "Bronze falls from it")
+	made[0].queue_free()
+
+
+func test_bronze_flies_to_the_player() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	BronzeCoin.scatter(made[0], Vector2(0, 0), 3)
+	await t.physics_frames(120)
+	t.eq(player.arsenal.bronze, 3, "picked up")
+	made[0].queue_free()
+
+
+func test_bow_shoots_and_gauntlets_uppercut() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.give_weapon(&"bow")
+	player.arsenal.equip(&"bow", 0)
+	await t.physics_frames(5)
+	await _tap(&"attack")
+	await t.physics_frames(2)
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "an arrow flies")
+	player.arsenal.give_weapon(&"gauntlets")
+	player.arsenal.levels[&"gauntlets"] = 3
+	player.arsenal.equip(&"gauntlets", 0)
+	await t.physics_frames(20)
+	Input.action_press(&"move_down")
+	await _tap(&"attack")
+	Input.action_release(&"move_down")
+	await t.physics_frames(3)
+	t.ok(player.velocity.y < 0.0, "level three gauntlets uppercut")
+	made[0].queue_free()
+
+
+func test_relic_and_forge() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var stand := Relic.new()
+	stand.weapon = &"bow"
+	stand.position = Vector2(4, 24)
+	made[0].add_child(stand)
+	var altar := Relic.new()
+	altar.position = Vector2(-4, 24)
+	made[0].add_child(altar)
+	await t.physics_frames(2)
+	t.ok(player.arsenal.levels.has(&"bow"), "the bow is taken")
+	t.eq(player.arsenal.gigans_owned.size(), 1, "and a Gigan")
+	var forge := Forge.new()
+	forge.position = Vector2(0, 32)
+	made[0].add_child(forge)
+	player.arsenal.bronze = 100
+	await t.physics_frames(2)
+	await _tap(&"move_up")
+	await t.physics_frames(1)
+	t.eq(player.arsenal.level(&"sword"), 2, "the forge raises the drawn weapon")
+	t.eq(player.arsenal.bronze, 40, "for its price")
+	made[0].queue_free()
+
+
+func test_beast_raises_fire_and_dies() -> void:
+	var made := _world()
+	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
+	beast.position = Vector2(120, 16)
+	made[0].add_child(beast)
+	var defeated := [false]
+	beast.defeated.connect(func() -> void: defeated[0] = true)
+	await t.physics_frames(int((HellBeast.REST + HellBeast.BREATH_WINDUP) * 60.0) + 10)
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "it breathes fire")
+	beast.take_hit(10000, 0.0)
+	t.ok(defeated[0], "defeated")
+	made[0].queue_free()
+
+
+func test_putting_the_bow_away_hides_it() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.give_weapon(&"bow")
+	player.arsenal.give_weapon(&"gauntlets")
+	player.arsenal.equip(&"bow", 0)
+	await t.physics_frames(5)
+	Input.action_press(&"attack")
+	await t.physics_frames(10)
+	player.arsenal.equip(&"gauntlets", 0)
+	Input.action_release(&"attack")
+	await t.physics_frames(2)
+	await _tap(&"attack")
+	await t.physics_frames(20)
+	var bows := player.find_children("*", "BowFx", false, false)
+	t.ok(bows.all(func(bow: BowFx) -> bool: return not bow.visible), "no bow left in hand")
+	made[0].queue_free()

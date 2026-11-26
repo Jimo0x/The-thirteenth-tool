@@ -5,9 +5,8 @@ signal died
 ## The death animation is over; Game respawns the player then.
 signal death_finished
 signal hit_enemy(enemy: Node)
+signal parried
 
-const HAZARD_LAYER := 1 << 5
-const WORLD_LAYER := 1
 const KNOCKBACK_TIME := 0.16
 const HURT_POP := -160.0
 ## Standing body; rolling and crouching use LOW_SIZE with the feet kept in place.
@@ -20,54 +19,65 @@ static var ANIMS := [
 	{name = &"run", texture = load(HERO + "run.png"), count = 12, fps = 18.0, loop = true},
 	{name = &"jump", texture = load(HERO + "jump.png"), count = 5, take = 3, fps = 12.0, loop = false, align = &"center"},
 	{name = &"fall", texture = load(HERO + "jump.png"), count = 5, first = 4, fps = 1.0, loop = true, align = &"center"},
-	{name = &"roll", texture = load(HERO + "jump.png"), count = 5, first = 2, take = 2, fps = 14.0, loop = true, align = &"center"},
+	{name = &"roll", texture = load(HERO + "jump.png"), count = 5, first = 3, take = 1, fps = 1.0, loop = true, align = &"center"},
 	{name = &"land", texture = load(HERO + "crouch.png"), count = 3, take = 2, fps = 18.0, loop = false},
 	{name = &"crouch", texture = load(HERO + "crouch.png"), count = 3, fps = 20.0, loop = false},
-	{name = &"attack_1", texture = load(HERO + "attack.png"), count = 6, fps = 20.0, loop = false},
-	{name = &"attack_2", texture = load(HERO + "attack.png"), count = 6, first = 1, fps = 20.0, loop = false},
-	{name = &"attack_3", texture = load(HERO + "jump-attack.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
-	{name = &"attack_air", texture = load(HERO + "jump-attack.png"), count = 6, fps = 18.0, loop = false, align = &"center"},
-	{name = &"attack_crouch", texture = load(HERO + "crouch-slash.png"), count = 4, fps = 18.0, loop = false},
 	{name = &"hurt", texture = load(HERO + "hurt.png"), count = 3, fps = 14.0, loop = false},
-	{name = &"death", texture = load(HERO + "hurt.png"), count = 3, fps = 5.0, loop = false},
+	{name = &"death", texture = load(HERO + "hurt.png"), count = 3, fps = 6.0, loop = false},
+	{name = &"parry", texture = load(HERO + "attack-bare.png"), count = 6, take = 2, fps = 14.0, loop = false},
+	{name = &"sword_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 20.0, loop = false},
+	{name = &"sword_2", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, fps = 20.0, loop = false},
+	{name = &"sword_3", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
+	{name = &"sword_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 18.0, loop = false, align = &"center"},
+	{name = &"sword_pogo", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 14.0, loop = false, align = &"center"},
+	{name = &"sword_crouch", texture = load(HERO + "crouch-slash-bare.png"), count = 4, fps = 18.0, loop = false},
+	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false},
+	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false},
+	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false},
+	{name = &"fist_1", texture = load(HERO + "attack-bare.png"), count = 6, first = 2, take = 2, fps = 18.0, loop = false},
+	{name = &"fist_2", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 18.0, loop = false},
+	{name = &"fist_uppercut", texture = load(HERO + "jump-attack-bare.png"), count = 6, take = 4, fps = 14.0, loop = false, align = &"center"},
+	{name = &"fist_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center"},
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
 const ONE_SHOTS: Array[StringName] = [&"land"]
-## Hitbox (size, centre offset for a hero facing right) per swing.
-const SWINGS := {
-	&"attack_1": [Vector2(36, 30), Vector2(22, -4)],
-	&"attack_2": [Vector2(36, 30), Vector2(22, -4)],
-	&"attack_3": [Vector2(48, 40), Vector2(24, -6)],
-	&"attack_air": [Vector2(44, 40), Vector2(18, -4)],
-	&"attack_pogo": [Vector2(26, 28), Vector2(0, 24)],
-	&"attack_crouch": [Vector2(40, 14), Vector2(24, 8)],
-}
-const FINISHER_HOP := Vector2(90.0, -150.0)
+static var MOVESETS := {&"sword": SwordMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"gauntlets": GauntletMoves}
+const BASE_MAX_HP := 100
+const PALE_DAWN_HP := 25
+const PARRY_WINDOW := 0.18
+const PARRY_RECOVERY := 0.35
+const PARRY_STAGGER := 1.2
+const RIPOSTE := 2.0
+const STRONG_RIPOSTE := 3.0
+const PARRY_COLOR := Color(1.4, 2.0, 2.4)
+const ZIP_SPEED := 420.0
+const ZIP_ARRIVAL := 12.0
+const ZIP_RELEASE := Vector2(0.4, -230.0)
+const KILL_HEAL := 4
 const LAND_SQUASH := Vector2(1.15, 0.85)
 const SQUASH_RECOVERY := 2.5
 const RUN_DUST_INTERVAL := 0.2
 const AFTERIMAGE_INTERVAL := 0.035
-const DEATH_FADE := 0.6
+const DEATH_BURN := 1.1
 const LOOK_AHEAD := 28.0
 const LOOK_AHEAD_SPEED := 3.0
+const DISSOLVE_SHADER := "shader_type canvas_item;\nuniform float burn = 0.0;\nfloat hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = hash(UV / TEXTURE_PIXEL_SIZE * 0.5) * 0.7 + (1.0 - UV.y) * 0.3;\n\tif (n < burn) { discard; }\n\tfloat edge = smoothstep(burn + 0.12, burn, n);\n\tCOLOR = vec4(mix(c.rgb, vec3(2.4, 0.9, 0.3), edge), c.a);\n}\n"
 
 var health := Health.new()
 var motor := PlayerMotor.new()
+var arsenal := Arsenal.new()
 var room: Room
 
 var _dead := false
 var _knockback_x := 0.0
 var _knockback_time := 0.0
-## Current swing: an entry of SWINGS, or &"" when not attacking.
-var _swing := &""
-var _swing_left := 0.0
-var _swing_length := 0.0
-var _swing_damage := 0
-var _swing_hits: Array[Node] = []
-var _combo_index := 0
-var _combo_queued := false
-var _combo_grace := 0.0
-var _bouncing := false
+var _movesets := {}
+## Set by a launch or a bounce so the variable-jump cut does not eat the upward speed.
+var _launched := false
+var _parry_left := 0.0
+var _parry_cooldown := 0.0
+var _riposte := 1.0
+var _zip_target := Vector2.INF
 var _was_on_floor := true
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
@@ -75,22 +85,17 @@ var _afterimage_time := 0.0
 @onready var _camera: Camera2D = $Camera2D
 @onready var _shape: CollisionShape2D = $Shape
 @onready var _sprite: AnimatedSprite2D = $Sprite
-@onready var _hitbox: Area2D = $AttackHitbox
-@onready var _hitbox_shape: CollisionShape2D = $AttackHitbox/Shape
 
 
 func _ready() -> void:
 	$Glow.texture = Ambience.light_texture()
-	_hitbox.monitoring = false
 	_sprite.sprite_frames = SpriteSheet.build(ANIMS, BODY_SIZE.y)
-	_sprite.position = Vector2(0, BODY_SIZE.y / 2.0)
-	_sprite.offset = -Vector2(SpriteSheet.ANCHOR)
+	_place_sprite(false)
 	_sprite.play(&"idle")
 	_sprite.animation_finished.connect(func() -> void:
 		if _dead and _sprite.animation == &"death":
-			var fade := create_tween()
-			fade.tween_property(_sprite, "modulate:a", 0.0, DEATH_FADE)
-			fade.finished.connect(death_finished.emit))
+			_burn_away())
+	arsenal.changed.connect(_on_arsenal_changed)
 
 
 func _process(delta: float) -> void:
@@ -117,14 +122,31 @@ func is_dead() -> bool:
 	return _dead
 
 
-func hurt(amount: int, from_x: float) -> void:
-	if _dead or motor.roll_invulnerable or not health.damage(amount):
+func is_parrying() -> bool:
+	return _parry_left > 0.0
+
+
+func moveset() -> Moveset:
+	var id := arsenal.weapon()
+	if not _movesets.has(id):
+		_movesets[id] = MOVESETS[id].new(self, id)
+	return _movesets[id]
+
+
+## `source` is what dealt the blow (an Enemy or a Projectile); a parry turns it back on it.
+func hurt(amount: int, from_x: float, source: Node = null) -> void:
+	if _dead or motor.roll_invulnerable:
+		return
+	if is_parrying():
+		_parry(source)
+		return
+	if not health.damage(amount):
 		return
 	var away := signf(global_position.x - from_x)
 	_knockback_x = (away if away != 0.0 else -motor.facing) * Tuning.COMBAT.knockback
 	_knockback_time = KNOCKBACK_TIME
-	_end_swing()
-	_combo_index = 0
+	moveset().cancel()
+	_zip_target = Vector2.INF
 	motor.velocity.y = HURT_POP
 	velocity = motor.velocity + Vector2(_knockback_x, 0.0)
 	GameFeel.shake(4.0, 0.2)
@@ -133,32 +155,153 @@ func hurt(amount: int, from_x: float) -> void:
 		_die()
 
 
+func _parry(source: Node) -> void:
+	_parry_left = 0.0
+	_parry_cooldown = 0.0
+	_riposte = STRONG_RIPOSTE if arsenal.wears(&"riposte") else RIPOSTE
+	if source is Projectile:
+		source.reflect()
+	elif source != null and source.has_method(&"stagger"):
+		source.stagger(PARRY_STAGGER)
+	ImpactFx.spawn(get_parent(), global_position + Vector2(motor.facing * 10, -4), PARRY_COLOR, 22.0)
+	GameFeel.hit_stop(0.14)
+	GameFeel.shake(3.0, 0.15)
+	parried.emit()
+
+
+## Damage after Gigans and a pending riposte (which the hit uses up).
+func final_damage(weapon_id: StringName, raw: float) -> int:
+	var total := raw * arsenal.damage_multiplier(weapon_id, float(health.hp) / health.max_hp) * _riposte
+	_riposte = 1.0
+	return maxi(1, roundi(total))
+
+
+## Strikes everything in a box given for a hero facing right. Returns true if anything was hit.
+func hit_box(size: Vector2, centre: Vector2, damage: int, effects: Dictionary, already_hit: Array[Node], tint: Color) -> bool:
+	var at := global_position + Vector2(centre.x * motor.facing, centre.y)
+	return hit_rect(Rect2(at - size / 2.0, size), damage, effects, already_hit, tint)
+
+
+## Strikes everything in a global rectangle once per swing (`already_hit` remembers whom).
+func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[Node], tint: Color) -> bool:
+	var landed := false
+	for target in Combat.overlapping(self, rect, Combat.ENEMY | Combat.HAZARD):
+		if target in already_hit:
+			continue
+		already_hit.append(target)
+		if Combat.strike(target, damage, global_position.x, effects):
+			landed = true
+			hit_enemy.emit(target)
+			ImpactFx.spawn(get_parent(), target.global_position if target is Node2D else rect.get_center(), tint)
+			GameFeel.hit_stop(0.05)
+			GameFeel.shake(2.0, 0.1)
+			if target.has_method(&"is_dead") and target.is_dead() and arsenal.wears(&"sang_bronze"):
+				health.heal(KILL_HEAL)
+		elif Combat.is_hazard(target):
+			landed = true
+	return landed
+
+
+## Sets the body's velocity outright (finisher hop, uppercut, slam, bounce).
+func launch(new_velocity: Vector2) -> void:
+	motor.velocity = new_velocity
+	velocity = new_velocity
+	_launched = true
+
+
+## A down-strike that landed: spring back up.
+func bounce() -> void:
+	launch(Vector2(velocity.x, -Tuning.PHYS.jumpSpeed * 0.85))
+
+
+func zip_to(point: Vector2) -> void:
+	_zip_target = point
+
+
+func is_zipping() -> bool:
+	return _zip_target != Vector2.INF
+
+
 ## The body stays where it fell, deaf to input and damage, until death_finished.
 func _die() -> void:
 	_dead = true
-	_end_swing()
+	moveset().cancel()
 	_knockback_time = 0.0
+	_zip_target = Vector2.INF
 	motor.velocity = Vector2.ZERO
 	velocity = Vector2.ZERO
 	_sprite.scale = Vector2.ONE
+	_sprite.rotation = 0.0
 	_sprite.visible = true
 	_sprite.play(&"death")
 	died.emit()
 
 
+## Ysolde crumbles into embers from the head down, then the room starts over.
+func _burn_away() -> void:
+	var dissolve := ShaderMaterial.new()
+	dissolve.shader = Shader.new()
+	dissolve.shader.code = DISSOLVE_SHADER
+	_sprite.material = dissolve
+	var embers := CPUParticles2D.new()
+	embers.amount = 40
+	embers.lifetime = 1.2
+	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	embers.emission_rect_extents = BODY_SIZE / 2.0
+	embers.direction = Vector2.UP
+	embers.spread = 30.0
+	embers.gravity = Vector2(0, -50)
+	embers.initial_velocity_min = 10.0
+	embers.initial_velocity_max = 30.0
+	embers.color = Color(2.2, 0.8, 0.3)
+	embers.color_ramp = Gradient.new()
+	embers.color_ramp.set_color(0, Color.WHITE)
+	embers.color_ramp.set_color(1, Color(1, 1, 1, 0))
+	embers.material = Combat.additive()
+	add_child(embers)
+	var burn := create_tween()
+	burn.tween_method(func(amount: float) -> void: dissolve.set_shader_parameter(&"burn", amount), 0.0, 1.0, DEATH_BURN)
+	burn.tween_callback(embers.queue_free)
+	burn.finished.connect(death_finished.emit)
+
+
 func respawn_at(pos: Vector2) -> void:
-	health = Health.new()
+	var keep_wall_jump := motor.wall_jump_unlocked
 	motor = PlayerMotor.new()
+	motor.wall_jump_unlocked = keep_wall_jump
+	health = Health.new()
+	_apply_gigans()
+	health.hp = health.max_hp
 	velocity = Vector2.ZERO
 	_knockback_time = 0.0
-	_bouncing = false
-	_end_swing()
-	_combo_index = 0
+	_launched = false
+	_parry_left = 0.0
+	_riposte = 1.0
+	_zip_target = Vector2.INF
+	moveset().cancel()
 	_dead = false
+	_sprite.material = null
 	_sprite.modulate.a = 1.0
 	_set_low(false)
 	global_position = pos
 	snap_camera()
+
+
+## A weapon put away mid-swing must not keep swinging.
+func _on_arsenal_changed() -> void:
+	for id in _movesets:
+		if id != arsenal.weapon():
+			_movesets[id].cancel()
+	_apply_gigans()
+
+
+func _apply_gigans() -> void:
+	var wanted := BASE_MAX_HP + (PALE_DAWN_HP if arsenal.wears(&"aube_pale") else 0)
+	if health.max_hp != wanted:
+		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
+		health.max_hp = wanted
+	motor.run_multiplier = 1.1 if arsenal.wears(&"pelerin") else 1.0
+	motor.roll_cooldown_multiplier = 0.6 if arsenal.wears(&"roulade") else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -166,15 +309,28 @@ func _physics_process(delta: float) -> void:
 		return
 	health.tick(delta)
 	_sprite.visible = health.iframes <= 0.0 or int(health.iframes * 20.0) % 2 == 0
+	_parry_left = maxf(0.0, _parry_left - delta)
+	_parry_cooldown = maxf(0.0, _parry_cooldown - delta)
 
+	if Input.is_action_just_pressed(&"swap_weapon") and not moveset().busy():
+		arsenal.swap()
 	var wall_dir := -int(signf(get_wall_normal().x)) if is_on_wall() else 0
 	var facing_before_hurt := motor.facing
 	var state_before := motor.state
 	var input := _read_input()
-	motor.rooted = is_on_floor() and _swing in [&"attack_1", &"attack_2", &"attack_crouch"]
-	motor.step(input, is_on_floor(), wall_dir, delta)
+	if Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
+		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0)
+		_parry_cooldown = PARRY_RECOVERY
+		_sprite.play(&"parry")
+		_sprite.frame = 0
+
+	if is_zipping():
+		_step_zip()
+	else:
+		motor.rooted = moveset().rooted() or (is_parrying() and is_on_floor())
+		motor.step(input, is_on_floor(), wall_dir, delta)
 	if motor.state == &"roll":
-		_end_swing()
+		moveset().cancel()
 	_set_low(motor.is_low())
 	# Knockback is added on top of the motor velocity, like the JS version.
 	var knockback := 0.0
@@ -187,11 +343,31 @@ func _physics_process(delta: float) -> void:
 	motor.velocity = velocity
 	if not is_on_wall():
 		motor.velocity.x -= knockback
-	# After the move so the bounce set here is not altered by this frame's gravity.
-	_tick_attack(input, delta)
+	# After the move so a bounce set here is not altered by this frame's gravity.
+	var pressed := Input.is_action_just_pressed(&"attack")
+	var moves := moveset()
+	var started := false
+	if pressed and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
+		moves.start(input)
+		started = true
+		if moves.animation() != &"":
+			_sprite.play(moves.animation())
+			_sprite.frame = 0  # a repeated swing restarts its animation
+	moves.tick(delta, input, pressed and not started, Input.is_action_pressed(&"attack"), Input.is_action_just_released(&"attack"))
 	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
+
+
+## Hauled along the Lacot to a ring; let go with a little hop once there.
+func _step_zip() -> void:
+	var to_target := _zip_target - global_position
+	if to_target.length() <= ZIP_ARRIVAL or is_on_ceiling():
+		_zip_target = Vector2.INF
+		motor.velocity = Vector2(motor.velocity.x * ZIP_RELEASE.x, ZIP_RELEASE.y)
+		return
+	motor.velocity = to_target.normalized() * ZIP_SPEED
+	motor.state = &"jump"
 
 
 func _read_input() -> MotorInput:
@@ -201,8 +377,8 @@ func _read_input() -> MotorInput:
 	input.up = Input.is_action_pressed(&"move_up")
 	input.down = Input.is_action_pressed(&"move_down")
 	input.jump_pressed = Input.is_action_just_pressed(&"jump")
-	_bouncing = _bouncing and motor.velocity.y < 0.0
-	input.jump_held = Input.is_action_pressed(&"jump") or _bouncing
+	_launched = _launched and motor.velocity.y < 0.0
+	input.jump_held = Input.is_action_pressed(&"jump") or _launched
 	input.roll_pressed = Input.is_action_just_pressed(&"dash")
 	input.blocked_above = motor.is_low() and not _has_headroom()
 	return input
@@ -214,7 +390,7 @@ func _has_headroom() -> bool:
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = probe
 	query.transform = Transform2D(0.0, global_position)
-	query.collision_mask = WORLD_LAYER
+	query.collision_mask = Combat.WORLD
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
@@ -225,6 +401,17 @@ func _set_low(low: bool) -> void:
 		return
 	_shape.shape.size = size
 	_shape.position.y = (BODY_SIZE.y - size.y) / 2.0
+
+
+## Rolling spins the sprite about the middle of the low body; otherwise it stands on the feet.
+func _place_sprite(rolling: bool) -> void:
+	if rolling:
+		_sprite.position = Vector2(0, (BODY_SIZE.y - LOW_SIZE.y) / 2.0)
+		_sprite.offset = -Vector2(SpriteSheet.ANCHOR) + Vector2(0, BODY_SIZE.y / 2.0)
+		return
+	_sprite.position = Vector2(0, BODY_SIZE.y / 2.0)
+	_sprite.offset = -Vector2(SpriteSheet.ANCHOR)
+	_sprite.rotation = 0.0
 
 
 func _tick_effects(state_before: StringName, delta: float) -> void:
@@ -246,7 +433,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 	else:
 		_run_dust_time = 0.0
 
-	if motor.state == &"roll":
+	if motor.state == &"roll" or is_zipping():
 		_afterimage_time -= delta
 		if _afterimage_time <= 0.0:
 			Afterimage.spawn(get_parent(), _sprite)
@@ -257,6 +444,10 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 
 func _animate() -> void:
 	_sprite.flip_h = motor.facing < 0
+	var rolling := motor.state == &"roll"
+	_place_sprite(rolling)
+	if rolling:
+		_sprite.rotation = motor.roll_progress() * TAU * motor.facing
 	var animation := _current_animation()
 	if _sprite.animation != animation:
 		_sprite.play(animation)
@@ -278,8 +469,10 @@ func _current_animation() -> StringName:
 func _overriding_animation() -> StringName:
 	if _knockback_time > 0.0:
 		return &"hurt"
-	if _swing != &"":
-		return &"attack_air" if _swing == &"attack_pogo" else _swing
+	if moveset().busy() and moveset().animation() != &"":
+		return moveset().animation()
+	if is_parrying() or (_sprite.animation == &"parry" and _sprite.is_playing()):
+		return &"parry"
 	if motor.state == &"roll":
 		return &"roll"
 	return &""
@@ -290,95 +483,3 @@ func _play_once(animation: StringName) -> void:
 		return
 	_sprite.play(animation)
 	_sprite.frame = 0
-
-
-func _tick_attack(input: MotorInput, delta: float) -> void:
-	var pressed := Input.is_action_just_pressed(&"attack")
-	if _swing == &"":
-		_combo_grace = maxf(0.0, _combo_grace - delta)
-		if _combo_grace <= 0.0:
-			_combo_index = 0
-		if pressed and motor.state != &"roll" and _knockback_time <= 0.0:
-			_start_swing(input)
-		return
-
-	_swing_left -= delta
-	if pressed and _swing_left <= Tuning.COMBAT.comboBuffer:
-		_combo_queued = true
-	var progress := 1.0 - _swing_left / _swing_length
-	_hitbox.monitoring = progress >= Tuning.COMBAT.activeFrom and progress <= Tuning.COMBAT.activeTo
-	if _hitbox.monitoring:
-		_resolve_swing()
-	if _swing_left > 0.0:
-		return
-	var queued := _combo_queued
-	_end_swing()
-	if queued:
-		_start_swing(input)
-
-
-func _start_swing(input: MotorInput) -> void:
-	var combat := Tuning.COMBAT
-	_combo_queued = false
-	_swing_hits.clear()
-	if not is_on_floor():
-		_swing = &"attack_pogo" if input.down else &"attack_air"
-		_swing_length = combat.airTime
-		_swing_damage = combat.airDamage
-	elif motor.state == &"crouch":
-		_swing = &"attack_crouch"
-		_swing_length = combat.crouchTime
-		_swing_damage = combat.crouchDamage
-	else:
-		_swing = [&"attack_1", &"attack_2", &"attack_3"][_combo_index]
-		_swing_length = combat.comboTime[_combo_index]
-		_swing_damage = combat.comboDamage[_combo_index]
-		_combo_index = (_combo_index + 1) % 3
-		_combo_grace = combat.comboGrace
-		if _swing == &"attack_3":
-			motor.velocity = Vector2(motor.facing * FINISHER_HOP.x, FINISHER_HOP.y)
-			velocity = motor.velocity
-	_swing_left = _swing_length
-	var box: Array = SWINGS[_swing]
-	_hitbox_shape.shape.size = box[0]
-	_hitbox_shape.position = Vector2(box[1].x * motor.facing, box[1].y)
-	_sprite.play(_overriding_animation())
-	_sprite.frame = 0  # a repeated swing restarts its animation
-
-
-func _end_swing() -> void:
-	_swing = &""
-	_swing_left = 0.0
-	_combo_queued = false
-	_hitbox.set_deferred(&"monitoring", false)
-
-
-func _resolve_swing() -> void:
-	for target in _hitbox.get_overlapping_bodies() + _hitbox.get_overlapping_areas():
-		if target in _swing_hits:
-			continue
-		_swing_hits.append(target)
-		if target.has_method(&"take_hit"):
-			target.take_hit(_swing_damage, global_position.x)
-			if target.is_in_group(&"enemy"):
-				hit_enemy.emit(target)
-				GameFeel.hit_stop(0.09 if _swing == &"attack_3" else 0.05)
-				GameFeel.shake(2.0 if _swing != &"attack_3" else 4.0, 0.12)
-		elif not _is_hazard(target):
-			continue
-		if _swing == &"attack_pogo":
-			motor.velocity.y = -Tuning.PHYS.jumpSpeed * 0.85
-			velocity.y = motor.velocity.y
-			_bouncing = true  # keeps the variable-jump cut from eating the bounce
-
-
-func _is_hazard(target: Node) -> bool:
-	if target is TileMapLayer:
-		var tile_set: TileSet = target.tile_set
-		if tile_set == null:
-			return false
-		for layer in tile_set.get_physics_layers_count():
-			if tile_set.get_physics_layer_collision_layer(layer) & HAZARD_LAYER:
-				return true
-		return false
-	return target.collision_layer & HAZARD_LAYER != 0

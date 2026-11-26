@@ -8,6 +8,8 @@ const ROWS := [
 	["Sauter (hauteur variable)", [&"jump"]],
 	["Attaquer", [&"attack"]],
 	["Roulade", [&"dash"]],
+	["Parade", [&"parry"]],
+	["Changer d'arme", [&"swap_weapon"]],
 	["Pause", [&"pause"]],
 ]
 const FAMILIES := [

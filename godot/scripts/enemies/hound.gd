@@ -64,6 +64,10 @@ func _walk_velocity() -> float:
 	return 0.0
 
 
+func _on_stagger() -> void:
+	_enter(&"recover", RECOVER)
+
+
 func _enter(next: StringName, seconds: float) -> void:
 	state = next
 	_state_left = seconds

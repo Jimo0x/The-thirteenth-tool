@@ -1,22 +1,33 @@
 class_name Enemy
 extends CharacterBody2D
-## A Redite: takes hits with a white flash and a shove, hurts the player on contact, and bursts
-## into sparks at zero hp.
+## A Redite: takes hits with a white flash and a shove, hurts the player on contact, burns, can be
+## stunned, pulled and launched by the weapons, and bursts into sparks and Bronze at zero hp.
 
 const FLASH_TIME := 0.1
 const HIT_SHOVE := 90.0
 const SHOVE_DECAY := 600.0
-const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb, vec3(1.6), flash), c.a);\n}\n"
+const BURN_TICK := 0.5
+const BURN_TIME := 3.0
+const BURN_DAMAGE := 3
+const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.6), flash), c.a);\n}\n"
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
+const BURN_TINT := Color(1.6, 0.8, 0.5)
+const STUN_TINT := Color(0.8, 0.9, 1.5)
 
 static var _flash_shader: Shader
 
 @export var max_hp := 30
 @export var contact_damage := 12
+@export var bronze := 6
+## Heavy Redites (mini-bosses) shrug off pulls and launches.
+@export var heavy := false
 
 var health := Health.new()
 var _shove := 0.0
 var _flash_left := 0.0
+var _stun_left := 0.0
+var _burn_left := 0.0
+var _burn_tick := 0.0
 var _dead := false
 
 @onready var _contact: Area2D = $Contact
@@ -48,10 +59,37 @@ func take_hit(damage: int, from_x: float) -> void:
 	# Not Health.damage(): its invulnerability frames would swallow a combo.
 	health.hp = maxi(0, health.hp - damage)
 	_flash_left = FLASH_TIME
-	_shove = signf(global_position.x - from_x) * HIT_SHOVE
+	if not heavy:
+		_shove = signf(global_position.x - from_x) * HIT_SHOVE
 	_on_hit()
 	if health.is_dead():
 		_die()
+
+
+func apply_effects(effects: Dictionary) -> void:
+	if _dead:
+		return
+	if effects.get("burn", false):
+		_burn_left = BURN_TIME
+	if effects.has("stun"):
+		stagger(effects.stun)
+	if heavy:
+		return
+	if effects.has("pull"):
+		_shove = signf(effects.pull - global_position.x) * effects.get("pull_strength", 200.0)
+	if effects.has("launch"):
+		velocity.y = effects.launch
+		stagger(0.5)
+
+
+## Off balance: it stops thinking and attacking for a while (a parry, a stunning blow).
+func stagger(seconds: float) -> void:
+	_stun_left = maxf(_stun_left, seconds)
+	_on_stagger()
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
 
 
 func is_dead() -> bool:
@@ -60,16 +98,41 @@ func is_dead() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_flash_left = maxf(0.0, _flash_left - delta)
+	_stun_left = maxf(0.0, _stun_left - delta)
+	_tick_burn(delta)
+	if _dead:
+		return
+	var tint := Color.WHITE
+	if _burn_left > 0.0:
+		tint = BURN_TINT
+	elif is_stunned():
+		tint = STUN_TINT
+	_sprite.material.set_shader_parameter(&"tint", tint)
 	_sprite.material.set_shader_parameter(&"flash", 1.0 if _flash_left > 0.0 else 0.0)
 	_shove = move_toward(_shove, 0.0, SHOVE_DECAY * delta)
-	_think(delta)
-	velocity.x = _walk_velocity() + _shove
-	velocity.y += Tuning.PHYS.gravity * delta
+	if not is_stunned():
+		_think(delta)
+	velocity.x = (0.0 if is_stunned() else _walk_velocity()) + _shove
+	if _uses_gravity():
+		velocity.y += Tuning.PHYS.gravity * delta
 	move_and_slide()
-	_hurt_overlapping_player()
+	if not is_stunned():
+		_hurt_overlapping_player()
 
 
-## Per-frame decisions of a subclass.
+func _tick_burn(delta: float) -> void:
+	if _burn_left <= 0.0 or _dead:
+		return
+	_burn_left -= delta
+	_burn_tick -= delta
+	if _burn_tick > 0.0:
+		return
+	_burn_tick = BURN_TICK
+	ImpactFx.spawn(get_parent(), global_position + Vector2(randf_range(-6, 6), randf_range(-8, 4)), Color(2.4, 0.9, 0.3), 4.0)
+	take_hit(BURN_DAMAGE, global_position.x)
+
+
+## Per-frame decisions of a subclass (skipped while stunned).
 func _think(_delta: float) -> void:
 	pass
 
@@ -79,7 +142,17 @@ func _walk_velocity() -> float:
 	return 0.0
 
 
+## Flyers override this to float.
+func _uses_gravity() -> bool:
+	return true
+
+
 func _on_hit() -> void:
+	pass
+
+
+## A subclass drops whatever attack it was winding up.
+func _on_stagger() -> void:
 	pass
 
 
@@ -90,15 +163,17 @@ func _die() -> void:
 	burst.hframes = 7
 	burst.scale = Vector2(2, 2)
 	burst.modulate = Color(1.6, 1.3, 1.0)
+	burst.material = Combat.additive()
 	burst.global_position = global_position
 	get_parent().add_child(burst)
 	var tween := burst.create_tween()
 	tween.tween_property(burst, "frame", 6, 0.3)
 	tween.tween_callback(burst.queue_free)
+	BronzeCoin.scatter(get_parent(), global_position, bronze)
 	queue_free()
 
 
 func _hurt_overlapping_player() -> void:
 	for body in _contact.get_overlapping_bodies():
 		if body is Player:
-			body.hurt(contact_damage, global_position.x)
+			body.hurt(contact_damage, global_position.x, self)

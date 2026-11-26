@@ -9,6 +9,9 @@ var wall_jump_unlocked := false
 var roll_invulnerable := false
 ## Set by the body while a swing locks the feet (ground combo, crouch slash).
 var rooted := false
+## Set from the worn Gigans.
+var run_multiplier := 1.0
+var roll_cooldown_multiplier := 1.0
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -25,6 +28,11 @@ func step(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
 		_step_normal(input, on_floor, wall_dir, dt)
 
 
+## 0 at the start of a roll, 1 at its end.
+func roll_progress() -> float:
+	return clampf(1.0 - _roll_time / Tuning.PHYS.rollTime, 0.0, 1.0)
+
+
 ## True while the body must use its short collision shape.
 func is_low() -> bool:
 	return state == &"roll" or state == &"crouch"
@@ -39,7 +47,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		facing = turn
 
 	var accel: float = (phys.runAccel if want != 0 else phys.runDecel) if on_floor else phys.airAccel
-	velocity.x = move_toward(velocity.x, want * phys.runSpeed, accel * dt)
+	velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
 	velocity.y = minf(velocity.y + phys.gravity * dt, phys.maxFall)
 
 	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
@@ -84,7 +92,7 @@ func _start_roll(input: MotorInput) -> void:
 	if want != 0:
 		facing = want
 	_roll_time = phys.rollTime
-	_roll_cooldown = phys.rollCooldown
+	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
 	velocity = Vector2(facing * phys.rollSpeed, maxf(velocity.y, 0.0))

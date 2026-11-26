@@ -1,0 +1,98 @@
+class_name LacotMoves
+extends Moveset
+## The Lacot: a long lash straight ahead (up: aimed up and forward). From the air, or aiming up,
+## it catches the nearest grapple ring in reach and hauls Ysolde to it.
+
+const LASH_TIME := 0.36
+const OUT_PHASE := 0.4
+const HAND := Vector2(8, -6)
+const CORD_HEIGHT := 12.0
+const UP_ANGLE := -0.6
+const DOUBLE_LASH_DELAY := 0.12
+const PULL_STRENGTH := 220.0
+const STUN_TIME := 0.8
+
+var _cord: CordFx
+var _hits: Array[Node] = []
+var _ring: GrappleRing
+var _angle := 0.0
+var _second_lash := false
+
+
+func rooted() -> bool:
+	return busy() and player.is_on_floor()
+
+
+func reach() -> float:
+	return data().reach * (1.3 if player.arsenal.wears(&"corde_longue") else 1.0)
+
+
+func start(input: MotorInput) -> void:
+	_ensure_cord()
+	_hits.clear()
+	_second_lash = false
+	_angle = UP_ANGLE if input.up else 0.0
+	_ring = null
+	if has(&"grapple") and (input.up or not player.is_on_floor()):
+		_ring = GrappleRing.nearest(player, reach())
+	_animation = &"lacot_lash"
+	_busy_left = LASH_TIME
+	_cord.color = color()
+	_cord.thickness = 1.5 * data().scale
+	_cord.reach = reach()
+
+
+func cancel() -> void:
+	super()
+	if _cord != null:
+		_cord.extent = 0.0
+
+
+func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _released: bool) -> void:
+	if not busy():
+		return
+	_busy_left -= delta
+	var progress := 1.0 - _busy_left / LASH_TIME
+	_cord.extent = minf(progress / OUT_PHASE, 1.0) if progress < OUT_PHASE else maxf(0.0, 1.0 - (progress - OUT_PHASE) / (1.0 - OUT_PHASE))
+	_cord.position = Vector2(HAND.x * player.motor.facing, HAND.y)
+	if _ring != null and is_instance_valid(_ring):
+		_cord.target = _ring.global_position - player.global_position - _cord.position
+		_cord.scale.x = 1.0
+		if progress >= OUT_PHASE and not player.is_zipping():
+			player.zip_to(_ring.global_position)
+			_busy_left = 0.0
+	else:
+		_cord.target = Vector2.INF
+		_cord.scale.x = player.motor.facing
+		_cord.rotation = _angle * player.motor.facing
+		if _cord.extent > 0.6:
+			_lash_hits()
+	if _busy_left > 0.0:
+		return
+	_cord.extent = 0.0
+	if has(&"double_lash") and not _second_lash and _ring == null:
+		_second_lash = true
+		_hits.clear()
+		_busy_left = LASH_TIME - DOUBLE_LASH_DELAY
+		return
+	_animation = &""
+
+
+func _lash_hits() -> void:
+	var tip := _cord.global_transform * _cord.tip()
+	var hand := _cord.global_position
+	var rect := Rect2(hand, Vector2.ZERO).expand(tip).grow_individual(0, CORD_HEIGHT / 2.0, 0, CORD_HEIGHT / 2.0)
+	var extra := effects()
+	if has(&"pull"):
+		extra.pull = player.global_position.x
+		extra.pull_strength = PULL_STRENGTH
+	if has(&"stun"):
+		extra.stun = STUN_TIME
+	player.hit_rect(rect, damage(), extra, _hits, color())
+
+
+func _ensure_cord() -> void:
+	if _cord != null and is_instance_valid(_cord):
+		return
+	_cord = CordFx.new()
+	player.add_child(_cord)

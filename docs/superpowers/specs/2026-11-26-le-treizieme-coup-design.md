@@ -180,3 +180,71 @@ en l'état jusqu'à ce que la refonte la dépasse.
 | **R7+** | biomes 3 à 6, boss restants, fins, audio, menus, options, exports | jeu complet |
 
 Le plan détaillé de R1 est `docs/superpowers/plans/2026-11-26-r1-nouvelle-peau.md`.
+
+---
+
+## 8. Ajouts du 2026-11-26 (demande du porteur)
+
+### 8.1 Arsenal — deux armes équipées, bascule instantanée
+
+Ysolde porte **deux armes** à la fois (emplacements A et B, bouton **Changer d'arme**). Quatre
+armes, chacune **améliorable sur 5 niveaux à la Forge** (contre du Bronze). À chaque niveau,
+l'arme change d'apparence (couleur, taille, lueur et traînée de ses effets, icône) et gagne
+une technique.
+
+| Arme | Jeu | N1 | N2 | N3 | N4 | N5 |
+|---|---|---|---|---|---|---|
+| **Épée** (acier) | combo 3 coups | acier pâle | +dégâts, lame d'argent | le coup final lance une **lame d'air** | traînée de **flammes**, brûlure | **Glas** : le coup final sonne une onde de choc |
+| **Lacot** (corde-fouet de sonneuse) | fouet longue portée ; **attrape** les ennemis ; s'accroche aux **anneaux** | chanvre | +portée, maillons de fer | **tire** l'ennemi vers soi | double coup de fouet | maillons de bronze : l'impact **étourdit** |
+| **Arc** | tir, maintenir pour charger (flèche perçante) | bois | +dégâts | **3 flèches** en éventail | flèches **enflammées** | flèche chargée qui **explose** |
+| **Gantelets** | 4 coups très rapides, courte portée | cuir | +vitesse | **uppercut** (bas+attaque au sol) qui projette | coups **électrisés** (rebondissent) | **frappe au sol** en l'air (bas+attaque) |
+
+Aucun sprite d'arme n'existant pour l'arc, le Lacot et les gantelets, les armes sont des
+**effets dessinés par le moteur** (traînées en polygones, cordes en lignes, flèches,
+impacts), posés sur des bandes du héros **sans lame** (`tools/assets/bare_hero.py` efface
+l'arc de lame des bandes d'attaque).
+
+### 8.2 Parade, roulade, mort
+
+- **Parade** (bouton dédié) : fenêtre de 0,18 s. Un coup ou un projectile paré est annulé,
+  l'ennemi est **déséquilibré** 1,2 s, les projectiles sont **renvoyés**, et le coup suivant
+  est une **riposte** à dégâts doublés. Ralenti bref, éclair, anneau de cloche.
+- **Roulade** : le personnage ramassé **tourne sur lui-même** pendant la roulade.
+- **Mort** : Ysolde s'effondre, puis se **consume en braises** (shader de dissolution).
+
+### 8.3 Gigans — charmes
+
+Les **Gigans** sont des charmes fondus dans le bronze de la Veuve. Chacun coûte 1 à 3
+**crans** ; Ysolde a 3 crans au départ (jusqu'à 8 plus tard). On les équipe dans le menu
+**Arsenal** (pause). Ils se trouvent dans les salles, sur les mini-boss et en récompense
+de quêtes.
+
+### 8.4 Bestiaire et boss (objectif du jeu complet)
+
+- **Redites (mobs)** : chien de ronde, spectre, crâne de feu, goule brûlante, mage de la
+  chapelle, ange déchu, chien des marais, épouvantail, sonneur pendu, gargouille…
+  (≥ 12 types).
+- **Mini-boss** (un ou deux par biome) : la Bête de Cierge (bête infernale), le Spectre
+  Hurleur, le Démon Gardien, la Matrone des Douves…
+- **Boss** : le Cocher (cheval cauchemar), le Sacristain (démon), le Prieur Ailé, plus un boss
+  par nouveau biome.
+
+### 8.5 Monde et quêtes
+
+- **Grande carte** : 6 biomes principaux et des zones secrètes, chaque biome construit à
+  partir de 10 à 20 salles faites à la main, avec une carte consultable.
+- **Quêtes secondaires** données par les habitants du hub et des PNJ perdus dans la nuit :
+  retrouver la poupée d'Aubin, sonner les quatre cloches mineures, nourrir le chien du
+  fondeur, les dettes du sacristain… Chacune rapporte un Gigan, de la Cire ou un Souvenir.
+
+### 8.6 Jalon R2 révisé — « L'Arsenal »
+
+R2 = arsenal 4 armes × 5 niveaux, bascule, parade, roulade et mort animées, Gigans + menu
+Arsenal, Bronze et Forge, spectre et crâne de feu, premier mini-boss (Bête de Cierge),
+salles supplémentaires. Les boss, les quêtes, la carte et les nouveaux biomes suivent en
+R3 et au-delà.
+
+État au 2026-11-27 : R2 livré. Salles `crypte_01` (Forge, arc, autel, anneaux), `crypte_02`
+(gouffre de pointes franchi au Lacot, spectres, crânes de feu, gantelets, autel) et `crypte_03`
+(arène de la Bête de Cierge). Glyphes de salle : `*hgsBofamc` (voir `RoomLayout`). Reste à faire
+en R3 : sauvegarde de l'Arsenal entre parties, autel qui ouvre un cran, son.

@@ -10,6 +10,7 @@ var assertions := 0
 
 
 func _initialize() -> void:
+	root.get_node(^"GameFeel").hit_stop_time_scale = 1.0
 	_run_all()
 
 
@@ -32,8 +33,15 @@ func _run_all() -> void:
 			await suite.call(method.name)
 			if assertions == 0:
 				_report(false, "no assertions - test errored or asserts nothing")
+			await _settle()
 	print("%d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)
+
+
+## Between tests: the last test's queue_free()d nodes leave the tree before the next one looks
+## for "the" player.
+func _settle() -> void:
+	await process_frame
 
 
 ## Awaitable: lets the physics server step `count` times (test nodes must be under `root`).

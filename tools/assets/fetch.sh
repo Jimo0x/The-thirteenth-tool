@@ -43,3 +43,4 @@ for line in manifest.read_text().splitlines():
         target.write_bytes(z.read(member))
     print(dest)
 EOF
+python3 -I "$root/tools/assets/bare_hero.py" "$root/godot/assets/gothicvania/hero"

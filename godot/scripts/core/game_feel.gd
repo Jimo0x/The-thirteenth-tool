@@ -1,7 +1,9 @@
 extends Node
 # Hit-stop and screen shake. Cameras add `shake_offset` to their own offset.
 
-const HIT_STOP_TIME_SCALE := 0.05
+## The test runner sets 1.0: a wall-clock slow-down would make frame-counted tests depend on
+## how fast the machine runs.
+var hit_stop_time_scale := 0.05
 
 var shake_offset := Vector2.ZERO
 var _shake_strength := 0.0
@@ -16,7 +18,7 @@ func hit_stop(duration := 0.06) -> void:
 	_hit_stop_end = maxi(_hit_stop_end, now + int(duration * 1000.0))
 	if running:
 		return
-	Engine.time_scale = HIT_STOP_TIME_SCALE
+	Engine.time_scale = hit_stop_time_scale
 	# Wall-clock end time: a scaled timer would last 20x longer.
 	while Time.get_ticks_msec() < _hit_stop_end:
 		await get_tree().process_frame

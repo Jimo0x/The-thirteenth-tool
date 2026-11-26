@@ -1,0 +1,86 @@
+class_name BowMoves
+extends Moveset
+## Hold to draw, release to loose. A full draw shoots a faster arrow that pierces. Up aims high.
+
+const FULL_DRAW := 0.6
+const RECOVERY := 0.2
+const SPEED := 420.0
+const CHARGED_SPEED := 640.0
+const DROP := 90.0
+const SPREAD := 0.12
+const UP_ANGLE := -0.75
+const BLAST_RADIUS := 44.0
+
+var _drawing := false
+var _draw_time := 0.0
+var _bow: BowFx
+
+
+func rooted() -> bool:
+	return _drawing and player.is_on_floor()
+
+
+func busy() -> bool:
+	return _drawing or _busy_left > 0.0
+
+
+func start(_input: MotorInput) -> void:
+	_ensure_bow()
+	_drawing = true
+	_draw_time = 0.0
+	_animation = &"bow_draw"
+	_bow.color = color()
+	_bow.visible = true
+
+
+func cancel() -> void:
+	super()
+	_drawing = false
+	if _bow != null:
+		_bow.visible = false
+
+
+func tick(delta: float, input: MotorInput, _pressed: bool, held: bool, _released: bool) -> void:
+	if _drawing:
+		_draw_time += delta
+		_bow.draw_amount = minf(_draw_time / FULL_DRAW, 1.0)
+		_bow.scale.x = player.motor.facing
+		_bow.rotation = (UP_ANGLE if input.up else 0.0) * player.motor.facing
+		# In the air there is no time to draw: it looses at once.
+		if not held or not player.is_on_floor():
+			_loose(input)
+		return
+	if _busy_left > 0.0:
+		_busy_left -= delta
+		if _busy_left <= 0.0:
+			_animation = &""
+			_bow.visible = false
+
+
+func _loose(input: MotorInput) -> void:
+	_drawing = false
+	_busy_left = RECOVERY
+	_animation = &"bow_loose"
+	var charged := _draw_time >= FULL_DRAW
+	var count := 3 if has(&"spread") else 1
+	if player.arsenal.wears(&"empenne"):
+		count += 1
+	var aim := UP_ANGLE if input.up else 0.0
+	for i in count:
+		var angle := aim + (i - (count - 1) / 2.0) * SPREAD
+		var direction := Vector2.from_angle(angle) * Vector2(player.motor.facing, 1)
+		var arrow := Projectile.shoot(player.get_parent(), player.global_position + Vector2(player.motor.facing * 10, -6), direction * (CHARGED_SPEED if charged else SPEED), damage(1.5 if charged else 1.0), Combat.ENEMY, color())
+		arrow.gravity = 0.0 if charged else DROP
+		arrow.pierce = 2 if charged else 0
+		arrow.effects = effects()
+		if charged and has(&"blast"):
+			arrow.blast_radius = BLAST_RADIUS
+	_bow.draw_amount = 0.0
+
+
+func _ensure_bow() -> void:
+	if _bow != null and is_instance_valid(_bow):
+		return
+	_bow = BowFx.new()
+	_bow.position = Vector2(0, -6)
+	player.add_child(_bow)

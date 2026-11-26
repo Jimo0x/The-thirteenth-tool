@@ -10,7 +10,11 @@ const BACKDROP_Z := -10
 const DECO_Z := 1
 const ENTITIES := {
 	"h": preload("res://scenes/enemies/hound.tscn"),
+	"g": preload("res://scenes/enemies/ghost.tscn"),
+	"s": preload("res://scenes/enemies/fire_skull.tscn"),
+	"B": preload("res://scenes/enemies/hell_beast.tscn"),
 }
+const RELIC_WEAPONS := {"a": &"bow", "m": &"gauntlets"}
 ## The Old Dark Castle tileset. Tops and fills come in left/right pairs drawn to sit side by
 ## side; `deco` tiles are the mossy caps that overhang into the empty cell above a top.
 const CASTLE := {
@@ -214,6 +218,15 @@ func _place_entities() -> void:
 		var node: Node2D
 		if entity[0] == "*":
 			node = Torch.new()
+		elif entity[0] == "o":
+			node = GrappleRing.new()
+		elif entity[0] == "f":
+			node = Forge.new()
+		elif entity[0] == "c":
+			node = Relic.new()
+		elif RELIC_WEAPONS.has(entity[0]):
+			node = Relic.new()
+			node.weapon = RELIC_WEAPONS[entity[0]]
 		elif ENTITIES.has(entity[0]):
 			node = ENTITIES[entity[0]].instantiate()
 		else:
