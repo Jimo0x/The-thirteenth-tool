@@ -49,6 +49,7 @@ func start(input: MotorInput) -> void:
 		_combo = 0
 	_animation = PUNCHES[_combo]
 	_combo = (_combo + 1) % PUNCHES.size()
+	Sound.play(&"punch", 0.15, -4.0)
 	# The strips hold no gauntlet: a short bright smear shows the blow.
 	SlashFx.spawn(player.get_parent(), player.global_position + Vector2(player.motor.facing * 14.0, -4.0 + (_combo % 2) * 4.0), player.motor.facing, 10.0 * data().scale, -0.5, 0.5, color(), 3.0)
 	_grace = GRACE
@@ -66,6 +67,7 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 		if player.is_on_floor():
 			_slamming = false
 			_animation = &""
+			Sound.play(&"slam")
 			Shockwave.spawn(player.get_parent(), player.global_position + Vector2(0, 14), color(), SLAM_RADIUS * data().scale, damage(2.0), Combat.ENEMY, effects())
 		return
 	if not busy():

@@ -248,3 +248,17 @@ R3 et au-delà.
 (gouffre de pointes franchi au Lacot, spectres, crânes de feu, gantelets, autel) et `crypte_03`
 (arène de la Bête de Cierge). Glyphes de salle : `*hgsBofamc` (voir `RoomLayout`). Reste à faire
 en R3 : sauvegarde de l'Arsenal entre parties, autel qui ouvre un cran, son.
+
+### 8.7 Ajouts du 2026-11-27
+
+- **Titre anglais** : *The Thirteenth Toll* (nom de la fenêtre et de l'écran titre).
+- **Écran titre** : Jouer, Paramètres (volumes musique/effets, couleur du menu parmi six,
+  plein écran, revoir l'introduction), Crédits, Quitter. Préférences dans
+  `user://settings.cfg` (autoload `Settings`). La couleur choisie teinte aussi la pause.
+- **Introduction** au premier lancement : six tableaux qui racontent la ville, la Veuve,
+  la noyade d'Aubin et la boucle sans dire qui a sonné (Ysolde l'ignore encore).
+- **Enchaînements** : changer d'arme coupe le coup en cours ; chaque coup porté avec
+  l'autre arme dans les 1,2 s ajoute +15 % de dégâts (jusqu'à 4 maillons), annoncé
+  « Enchaînement ×N ». « Parade ! » et « Riposte ! » s'affichent au-dessus d'Ysolde.
+- **Double saut** : un saut en l'air, deux ailes de lumière s'ouvrent et perdent des plumes.
+- **Son** : autoload `Sound`, bus Music et Sfx ; musique par salle (`Room.music`).

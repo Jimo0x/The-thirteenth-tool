@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Downloads the CC0 Gothicvania packs (Ansimuz, OpenGameArt) and copies the files the game uses
-# into godot/assets/gothicvania/. The copies are committed; rerun only to add or refresh files.
+# Downloads the CC0 packs (art, sound, music; all on OpenGameArt) and copies the files the game
+# uses into godot/assets/. The copies are committed; rerun only to add or refresh files.
 # Licences and URLs: CREDITS.md. Manifest: tools/assets/manifest.tsv.
 set -euo pipefail
 
@@ -16,6 +16,13 @@ mkdir -p "$cache"
 archives=(
   "patreon.zip 081a88f814d1c38b57a97af3659723bb15ed655e00847fcba0d8c08f4b98757f https://opengameart.org/sites/default/files/%20gothicvania%20patreon%20collection.zip"
   "magic9.zip a69e64a0345832a6a68da88fbb34bbb0ba784c1173f8a88205041eb7721be18d https://opengameart.org/sites/default/files/magic_pack_9_files.zip"
+  "rpgsfx.zip 1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  "sfx100.zip a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706 https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip"
+  "swishes.zip 7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693 https://opengameart.org/sites/default/files/swishes.zip"
+  "shrine.ogg 9580618dc851f70c3a11b5ff87672867de44cd38b35dabf926d6befde20e78d0 https://opengameart.org/sites/default/files/qubodup-yd-DarkShrineLoop-OpenGameArt.ogg"
+  "dungeon.ogg 18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b https://opengameart.org/sites/default/files/dungeon002.ogg"
+  "castleboss.ogg 433f02dc7c4f8655e36de7391cb02d841411af642421c1df44f45499da877080 https://opengameart.org/sites/default/files/CastleBoss.ogg"
+  "darkmemories.ogg 514c8f2ae4b2ff057cc46fd13106128c21125a3398aba5998f07062543ac075d https://opengameart.org/sites/default/files/Dark%20Memories.ogg"
 )
 
 for entry in "${archives[@]}"; do
@@ -28,7 +35,7 @@ for entry in "${archives[@]}"; do
   fi
 done
 
-python3 -I - "$cache" "$root/tools/assets/manifest.tsv" "$root/godot/assets/gothicvania" <<'EOF'
+python3 -I - "$cache" "$root/tools/assets/manifest.tsv" "$root/godot/assets" <<'EOF'
 import sys, zipfile
 from pathlib import Path
 
@@ -39,8 +46,11 @@ for line in manifest.read_text().splitlines():
     archive, member, dest = line.split("\t")
     target = out / dest
     target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(cache / archive) as z:
-        target.write_bytes(z.read(member))
+    if member == "-":  # a single downloaded file, not an archive
+        target.write_bytes((cache / archive).read_bytes())
+    else:
+        with zipfile.ZipFile(cache / archive) as z:
+            target.write_bytes(z.read(member))
     print(dest)
 EOF
 python3 -I "$root/tools/assets/bare_hero.py" "$root/godot/assets/gothicvania/hero"

@@ -50,6 +50,7 @@ func _think(delta: float) -> void:
 	if _fire_left <= 0.0:
 		_fire_left = FIRE_EVERY
 		var aim := (player.global_position - global_position).normalized()
+		Sound.play(&"fire", 0.1, -6.0)
 		Projectile.shoot(get_parent(), global_position, aim * FIREBALL_SPEED, FIREBALL_DAMAGE, Combat.PLAYER, FIRE_COLOR, Projectile.Look.FIREBALL)
 
 

@@ -78,6 +78,7 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 
 func _smear() -> void:
 	_smeared = true
+	Sound.play(&"swing_heavy" if _animation == &"sword_3" else &"swing")
 	var swing: Array = SWINGS[_animation]
 	var arc: Array = swing[2]
 	var look := data()

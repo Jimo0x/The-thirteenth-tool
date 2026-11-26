@@ -54,6 +54,12 @@ const ZIP_SPEED := 420.0
 const ZIP_ARRIVAL := 12.0
 const ZIP_RELEASE := Vector2(0.4, -230.0)
 const KILL_HEAL := 4
+## Hits with the other weapon within CHAIN_WINDOW of the last one build a chain; each link adds
+## CHAIN_BONUS to the damage, up to CHAIN_MAX links.
+const CHAIN_WINDOW := 1.2
+const CHAIN_BONUS := 0.15
+const CHAIN_MAX := 4
+const CHAIN_COLOR := Color(2.2, 1.6, 0.7)
 const LAND_SQUASH := Vector2(1.15, 0.85)
 const SQUASH_RECOVERY := 2.5
 const RUN_DUST_INTERVAL := 0.2
@@ -78,6 +84,9 @@ var _parry_left := 0.0
 var _parry_cooldown := 0.0
 var _riposte := 1.0
 var _zip_target := Vector2.INF
+var _chain := 0
+var _chain_weapon := &""
+var _chain_left := 0.0
 var _was_on_floor := true
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
@@ -151,8 +160,13 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 	velocity = motor.velocity + Vector2(_knockback_x, 0.0)
 	GameFeel.shake(4.0, 0.2)
 	GameFeel.hit_stop(0.05)
+	Sound.play(&"hurt")
 	if health.is_dead():
 		_die()
+
+
+func chain() -> int:
+	return _chain
 
 
 func _parry(source: Node) -> void:
@@ -164,15 +178,17 @@ func _parry(source: Node) -> void:
 	elif source != null and source.has_method(&"stagger"):
 		source.stagger(PARRY_STAGGER)
 	ImpactFx.spawn(get_parent(), global_position + Vector2(motor.facing * 10, -4), PARRY_COLOR, 22.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Parade !", PARRY_COLOR, 12)
+	Sound.play(&"parry", 0.05)
 	GameFeel.hit_stop(0.14)
 	GameFeel.shake(3.0, 0.15)
 	parried.emit()
 
 
-## Damage after Gigans and a pending riposte (which the hit uses up).
+## Damage after Gigans, the chain and a pending riposte (the next blow that lands uses it up).
 func final_damage(weapon_id: StringName, raw: float) -> int:
 	var total := raw * arsenal.damage_multiplier(weapon_id, float(health.hp) / health.max_hp) * _riposte
-	_riposte = 1.0
+	total *= 1.0 + CHAIN_BONUS * _chain
 	return maxi(1, roundi(total))
 
 
@@ -191,15 +207,30 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 		already_hit.append(target)
 		if Combat.strike(target, damage, global_position.x, effects):
 			landed = true
-			hit_enemy.emit(target)
+			landed_hit(target)
 			ImpactFx.spawn(get_parent(), target.global_position if target is Node2D else rect.get_center(), tint)
 			GameFeel.hit_stop(0.05)
 			GameFeel.shake(2.0, 0.1)
-			if target.has_method(&"is_dead") and target.is_dead() and arsenal.wears(&"sang_bronze"):
-				health.heal(KILL_HEAL)
 		elif Combat.is_hazard(target):
 			landed = true
 	return landed
+
+
+## Every blow of the drawn weapon that struck an enemy, melee or arrow: riposte, chain, Gigans.
+func landed_hit(target: Node) -> void:
+	hit_enemy.emit(target)
+	Sound.play(&"hit")
+	if _riposte > 1.0:
+		_riposte = 1.0
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 12)
+	var weapon := arsenal.weapon()
+	if _chain_left > 0.0 and weapon != _chain_weapon:
+		_chain = mini(_chain + 1, CHAIN_MAX)
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -30), "Enchaînement ×%d" % (_chain + 1), CHAIN_COLOR, 10 + _chain)
+	_chain_weapon = weapon
+	_chain_left = CHAIN_WINDOW
+	if target.has_method(&"is_dead") and target.is_dead() and arsenal.wears(&"sang_bronze"):
+		health.heal(KILL_HEAL)
 
 
 ## Sets the body's velocity outright (finisher hop, uppercut, slam, bounce).
@@ -234,6 +265,7 @@ func _die() -> void:
 	_sprite.rotation = 0.0
 	_sprite.visible = true
 	_sprite.play(&"death")
+	Sound.play(&"bell", 0.0)
 	died.emit()
 
 
@@ -277,6 +309,8 @@ func respawn_at(pos: Vector2) -> void:
 	_launched = false
 	_parry_left = 0.0
 	_riposte = 1.0
+	_chain = 0
+	_chain_left = 0.0
 	_zip_target = Vector2.INF
 	moveset().cancel()
 	_dead = false
@@ -312,8 +346,13 @@ func _physics_process(delta: float) -> void:
 	_parry_left = maxf(0.0, _parry_left - delta)
 	_parry_cooldown = maxf(0.0, _parry_cooldown - delta)
 
-	if Input.is_action_just_pressed(&"swap_weapon") and not moveset().busy():
+	_chain_left = maxf(0.0, _chain_left - delta)
+	if _chain_left <= 0.0:
+		_chain = 0
+	# Swapping cuts the current move short: that is how weapons chain into each other.
+	if Input.is_action_just_pressed(&"swap_weapon") and not is_zipping():
 		arsenal.swap()
+		Afterimage.spawn(get_parent(), _sprite)
 	var wall_dir := -int(signf(get_wall_normal().x)) if is_on_wall() else 0
 	var facing_before_hurt := motor.facing
 	var state_before := motor.state
@@ -329,6 +368,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		motor.rooted = moveset().rooted() or (is_parrying() and is_on_floor())
 		motor.step(input, is_on_floor(), wall_dir, delta)
+	if motor.air_jumped:
+		motor.air_jumped = false
+		_launched = false
+		WingsFx.spawn(self)
+		Sound.play(&"wings")
 	if motor.state == &"roll":
 		moveset().cancel()
 	_set_low(motor.is_low())

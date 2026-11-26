@@ -53,7 +53,10 @@ func test_coyote_jump() -> void:
 	_step(outside, input, false, 0, 8)
 	input.jump_pressed = true
 	_step(outside, input, false)
-	t.ok(outside.velocity.y > 0.0, "no jump after coyote time")
+	t.eq(outside.velocity.y, -P.doubleJumpSpeed, "after coyote time the press is the double jump")
+	t.eq(outside.air_jumps_left, 0, "which spends the wings")
+	_step(outside, input, false)
+	t.ok(outside.velocity.y > -P.doubleJumpSpeed, "no third jump")
 
 
 func test_jump_buffer() -> void:

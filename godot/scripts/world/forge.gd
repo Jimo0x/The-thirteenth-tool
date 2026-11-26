@@ -41,6 +41,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"move_up") and arsenal.upgrade(weapon):
 		ImpactFx.spawn(get_parent(), global_position + Vector2(0, -8), Weapons.level_data(weapon, arsenal.level(weapon)).color, 30.0)
 		GameFeel.shake(3.0, 0.2)
+		Sound.play(&"forge")
 		GameFeel.hit_stop(0.1)
 
 

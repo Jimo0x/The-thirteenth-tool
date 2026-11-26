@@ -7,10 +7,19 @@ var failures := 0
 var passes := 0
 var current := ""
 var assertions := 0
+## Joypad bindings answer only this device during tests, so a real controller plugged into the
+## machine (or its drifting stick) cannot press actions behind the tests' backs. Tests that
+## simulate a joypad send their events from this device.
+const JOYPAD_DEVICE := 8
 
 
 func _initialize() -> void:
 	root.get_node(^"GameFeel").hit_stop_time_scale = 1.0
+	root.get_node(^"Settings").persist = false
+	for action in InputMap.get_actions():
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				event.device = JOYPAD_DEVICE
 	_run_all()
 
 

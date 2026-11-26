@@ -8,5 +8,12 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Gothicvania Patreon's Collection (Gothic Hero, Old Dark Castle tileset, Hell Hound, Ghost, Fire Skull, Hell Beast) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-patreons-collection | `godot/assets/gothicvania/{hero,castle,hound,ghost,fire_skull,hell_beast}, fx/fire_ball.png` |
 | Gothicvania Magic Pack 9 (spark, dark bolt) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-magic-pack-9 | `godot/assets/gothicvania/fx` |
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 (`godot/assets/fonts/OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/pixelifysans | `godot/assets/fonts/PixelifySans.ttf` |
+| Dark Shrine Loop (musique du titre) | qubodup, yd | CC0 1.0 | https://opengameart.org/content/dark-shrine-loop | `godot/assets/audio/music/title.ogg` |
+| Dark Memories (musique de l'introduction) | sirolf2009 | CC0 1.0 | https://opengameart.org/content/dark-memories | `godot/assets/audio/music/story.ogg` |
+| Dungeon Ambience (musique d'exploration) | yd | CC0 1.0 | https://opengameart.org/content/dungeon-ambience | `godot/assets/audio/music/explore.ogg` |
+| Castle Boss (musique de boss) | madameberry | CC0 1.0 | https://opengameart.org/content/patreon-songs-castle-boss-and-solemn-tide | `godot/assets/audio/music/boss.ogg` |
+| 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
+| 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
+| Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |
 
 CC0 requires no attribution; it is given anyway.

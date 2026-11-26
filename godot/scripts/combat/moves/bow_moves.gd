@@ -62,6 +62,7 @@ func _loose(input: MotorInput) -> void:
 	_busy_left = RECOVERY
 	_animation = &"bow_loose"
 	var charged := _draw_time >= FULL_DRAW
+	Sound.play(&"bow")
 	var count := 3 if has(&"spread") else 1
 	if player.arsenal.wears(&"empenne"):
 		count += 1
@@ -73,6 +74,7 @@ func _loose(input: MotorInput) -> void:
 		arrow.gravity = 0.0 if charged else DROP
 		arrow.pierce = 2 if charged else 0
 		arrow.effects = effects()
+		arrow.shooter = player
 		if charged and has(&"blast"):
 			arrow.blast_radius = BLAST_RADIUS
 	_bow.draw_amount = 0.0

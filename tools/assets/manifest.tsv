@@ -1,27 +1,52 @@
 # archive	member in archive	destination under godot/assets/gothicvania/
-patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-attack.png	hero/attack.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-idle.png	hero/idle.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-jump.png	hero/jump.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-run.png	hero/run.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch.png	hero/crouch.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch-slash.png	hero/crouch-slash.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-hurt.png	hero/hurt.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-attack.png	hero/jump-attack.png
-patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-climb.png	hero/jump-climb.png
-patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-tileset.png	castle/tileset.png
-patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png	castle/background.png
-patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-idle.png	hound/idle.png
-patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-walk.png	hound/walk.png
-patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-run.png	hound/run.png
-patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-jump.png	hound/jump.png
-patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-appears.png	ghost/appears.png
-patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-idle.png	ghost/idle.png
-patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-shriek.png	ghost/shriek.png
-patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-vanish.png	ghost/vanish.png
-patreon.zip	 gothicvania patreon collection/Fire-Skull-Files/PNG/fire-skull.png	fire_skull/fly.png
-magic9.zip	Magic Pack 9 files/spritesheets/spark.png	fx/spark.png
-magic9.zip	Magic Pack 9 files/spritesheets/Dark-Bolt.png	fx/dark_bolt.png
-patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-idle.png	hell_beast/idle.png
-patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-breath.png	hell_beast/breath.png
-patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-burn.png	hell_beast/burn.png
-patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/fire-ball.png	fx/fire_ball.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-attack.png	gothicvania/hero/attack.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-idle.png	gothicvania/hero/idle.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-jump.png	gothicvania/hero/jump.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-run.png	gothicvania/hero/run.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch.png	gothicvania/hero/crouch.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch-slash.png	gothicvania/hero/crouch-slash.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-hurt.png	gothicvania/hero/hurt.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-attack.png	gothicvania/hero/jump-attack.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-climb.png	gothicvania/hero/jump-climb.png
+patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-tileset.png	gothicvania/castle/tileset.png
+patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png	gothicvania/castle/background.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-idle.png	gothicvania/hound/idle.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-walk.png	gothicvania/hound/walk.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-run.png	gothicvania/hound/run.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-jump.png	gothicvania/hound/jump.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-appears.png	gothicvania/ghost/appears.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-idle.png	gothicvania/ghost/idle.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-shriek.png	gothicvania/ghost/shriek.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-vanish.png	gothicvania/ghost/vanish.png
+patreon.zip	 gothicvania patreon collection/Fire-Skull-Files/PNG/fire-skull.png	gothicvania/fire_skull/fly.png
+magic9.zip	Magic Pack 9 files/spritesheets/spark.png	gothicvania/fx/spark.png
+magic9.zip	Magic Pack 9 files/spritesheets/Dark-Bolt.png	gothicvania/fx/dark_bolt.png
+patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-idle.png	gothicvania/hell_beast/idle.png
+patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-breath.png	gothicvania/hell_beast/breath.png
+patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-burn.png	gothicvania/hell_beast/burn.png
+patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/fire-ball.png	gothicvania/fx/fire_ball.png
+
+# archive	member ('-' = the downloaded file itself)	destination under godot/assets/
+shrine.ogg	-	audio/music/title.ogg
+darkmemories.ogg	-	audio/music/story.ogg
+dungeon.ogg	-	audio/music/explore.ogg
+castleboss.ogg	-	audio/music/boss.ogg
+swishes.zip	swishes/swish-4.wav	audio/sfx/swing.wav
+swishes.zip	swishes/swish-10.wav	audio/sfx/swing_heavy.wav
+swishes.zip	swishes/swish-12.wav	audio/sfx/bow.wav
+swishes.zip	swishes/swish-7.wav	audio/sfx/wings.wav
+rpgsfx.zip	chain_01.ogg	audio/sfx/lash.ogg
+rpgsfx.zip	blade_01.ogg	audio/sfx/hit.ogg
+rpgsfx.zip	creature_hurt_01.ogg	audio/sfx/hurt.ogg
+rpgsfx.zip	creature_die_01.ogg	audio/sfx/enemy_die.ogg
+rpgsfx.zip	creature_roar_01.ogg	audio/sfx/roar.ogg
+rpgsfx.zip	metal_03.ogg	audio/sfx/parry.ogg
+rpgsfx.zip	item_coins_01.ogg	audio/sfx/coin.ogg
+rpgsfx.zip	item_gem_01.ogg	audio/sfx/gigan.ogg
+rpgsfx.zip	spell_fire_02.ogg	audio/sfx/fire.ogg
+rpgsfx.zip	item_misc_01.ogg	audio/sfx/pickup.ogg
+sfx100.zip	bell_01.ogg	audio/sfx/bell.ogg
+sfx100.zip	metal_05.ogg	audio/sfx/forge.ogg
+sfx100.zip	switch_01.ogg	audio/sfx/menu_move.ogg
+sfx100.zip	slam_02.ogg	audio/sfx/slam.ogg
+sfx100.zip	hit_02.ogg	audio/sfx/punch.ogg

@@ -34,6 +34,7 @@ func test_no_binding_shared_between_actions() -> void:
 
 func _tilt_stick(value: float) -> void:
 	var motion := InputEventJoypadMotion.new()
+	motion.device = t.JOYPAD_DEVICE
 	motion.axis = JOY_AXIS_LEFT_Y
 	motion.axis_value = value
 	Input.parse_input_event(motion)

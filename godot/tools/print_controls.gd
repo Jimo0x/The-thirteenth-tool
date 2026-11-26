@@ -3,13 +3,13 @@ extends SceneTree
 
 const ROWS := [
 	["Se déplacer", [&"move_left", &"move_right"]],
-	["Viser haut / interagir, poser la lanterne", [&"move_up"]],
-	["Viser bas / se soigner (maintenir, dans le noir)", [&"move_down"]],
-	["Sauter (hauteur variable)", [&"jump"]],
+	["Viser haut / forger, grappin du Lacot", [&"move_up"]],
+	["Viser bas / s'accroupir, coup plongeant", [&"move_down"]],
+	["Sauter (en l'air : double saut)", [&"jump"]],
 	["Attaquer", [&"attack"]],
 	["Roulade", [&"dash"]],
 	["Parade", [&"parry"]],
-	["Changer d'arme", [&"swap_weapon"]],
+	["Changer d'arme (en plein coup : enchaînement)", [&"swap_weapon"]],
 	["Pause", [&"pause"]],
 ]
 const FAMILIES := [

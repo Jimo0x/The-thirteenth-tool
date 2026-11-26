@@ -26,6 +26,7 @@ layout = "##############################
 ##############################
 ##############################"
 room_id = &"crypte_03"
+music = &"boss"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(24, 224)

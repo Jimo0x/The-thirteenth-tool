@@ -37,6 +37,7 @@ func start(input: MotorInput) -> void:
 		_ring = GrappleRing.nearest(player, reach())
 	_animation = &"lacot_lash"
 	_busy_left = LASH_TIME
+	Sound.play(&"lash")
 	_cord.color = color()
 	_cord.thickness = 1.5 * data().scale
 	_cord.reach = reach()
@@ -74,6 +75,7 @@ func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _releas
 		_second_lash = true
 		_hits.clear()
 		_busy_left = LASH_TIME - DOUBLE_LASH_DELAY
+		Sound.play(&"lash")
 		return
 	_animation = &""
 

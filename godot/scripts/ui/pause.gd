@@ -9,7 +9,7 @@ const FONT_SIZE := 10
 const INK := Color("#e9d9b8")
 const DIM := Color("#8a7d68")
 const BACK := Color(0.06, 0.03, 0.05, 0.88)
-const ACCENT := Color("#d4a24a")
+const TITLE := "res://scenes/title.tscn"
 const GIGAN_COLOR := Color("#b48ce0")
 
 var _cursor := 0
@@ -36,15 +36,25 @@ func _process(_delta: float) -> void:
 	var arsenal := _arsenal()
 	if arsenal == null:
 		return
-	var rows := Arsenal.SLOTS + arsenal.gigans_owned.size()
-	if Input.is_action_just_pressed(&"move_down"):
+	# Weapon slots, then the owned Gigans, then "back to the title".
+	var quit_row := Arsenal.SLOTS + arsenal.gigans_owned.size()
+	var rows := quit_row + 1
+	if MenuInput.down():
 		_cursor = (_cursor + 1) % rows
-	elif Input.is_action_just_pressed(&"move_up"):
+		Sound.play(&"menu_move", 0.05, -6.0)
+	elif MenuInput.up():
 		_cursor = (_cursor + rows - 1) % rows
-	elif _cursor < Arsenal.SLOTS and (Input.is_action_just_pressed(&"move_right") or Input.is_action_just_pressed(&"move_left")):
-		_cycle_weapon(arsenal, _cursor, 1 if Input.is_action_just_pressed(&"move_right") else -1)
+		Sound.play(&"menu_move", 0.05, -6.0)
+	elif _cursor < Arsenal.SLOTS and MenuInput.sideways() != 0:
+		_cycle_weapon(arsenal, _cursor, MenuInput.sideways())
+		Sound.play(&"menu_move", 0.0, -4.0)
+	elif _cursor == quit_row and Input.is_action_just_pressed(&"jump"):
+		get_tree().paused = false
+		get_tree().change_scene_to_file(TITLE)
+		return
 	elif _cursor >= Arsenal.SLOTS and Input.is_action_just_pressed(&"jump"):
-		arsenal.toggle_gigan(arsenal.gigans_owned[_cursor - Arsenal.SLOTS])
+		if arsenal.toggle_gigan(arsenal.gigans_owned[_cursor - Arsenal.SLOTS]):
+			Sound.play(&"gigan", 0.0, -6.0)
 	_menu.queue_redraw()
 
 
@@ -67,7 +77,7 @@ func _draw_menu() -> void:
 	_menu.draw_rect(PANEL, BACK)
 	_menu.draw_rect(PANEL, Color(INK, 0.4), false, 1.0)
 	var at := PANEL.position + Vector2(12, 30)
-	_text(font, at, "Arsenal", ACCENT)
+	_text(font, at, "Arsenal", Settings.accent_color())
 	at.y += ROW_HEIGHT + 2
 	for slot in Arsenal.SLOTS:
 		var weapon := arsenal.slots[slot]
@@ -78,7 +88,7 @@ func _draw_menu() -> void:
 		_text(font, at + Vector2(18, 0), "%s  %s  · niv. %d" % ["< " + "AB"[slot] + " >" if selected else "  " + "AB"[slot] + "  ", data.title, level], INK if selected else DIM)
 		at.y += ROW_HEIGHT
 	at.y += 6
-	_text(font, at, "Gigans  %d / %d crans" % [arsenal.notches_used(), arsenal.notches], ACCENT)
+	_text(font, at, "Gigans  %d / %d crans" % [arsenal.notches_used(), arsenal.notches], Settings.accent_color())
 	at.y += ROW_HEIGHT + 2
 	if arsenal.gigans_owned.is_empty():
 		_text(font, at, "Aucun pour l'instant : cherche les autels.", DIM)
@@ -90,10 +100,14 @@ func _draw_menu() -> void:
 		_menu.draw_circle(at + Vector2(6, -3), 3.0, GIGAN_COLOR if worn else Color(GIGAN_COLOR, 0.25))
 		_text(font, at + Vector2(18, 0), "%s%s  (%d)" % ["> " if selected else "", gigan.name, gigan.cost], INK if selected else DIM)
 		at.y += ROW_HEIGHT
+	var quit_selected := _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size()
+	_text(font, Vector2(PANEL.end.x - 110, PANEL.position.y + 30), "> Retour au titre" if quit_selected else "  Retour au titre", Settings.accent_color() if quit_selected else DIM)
 	_text(font, Vector2(PANEL.position.x + 12, PANEL.end.y - 8), _description(arsenal), INK)
 
 
 func _description(arsenal: Arsenal) -> String:
+	if _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size():
+		return "La nuit recommencera depuis les douves."
 	if _cursor < Arsenal.SLOTS:
 		return Weapons.ALL[arsenal.slots[_cursor]].blurb
 	return Gigans.ALL[arsenal.gigans_owned[_cursor - Arsenal.SLOTS]].text

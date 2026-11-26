@@ -73,7 +73,11 @@ func test_parry_reflects_a_fireball_and_primes_a_riposte() -> void:
 	t.eq(player.health.hp, player.health.max_hp, "a parried blow costs nothing")
 	t.ok(is_instance_valid(fireball) and fireball.velocity.x > 0.0, "the fireball flies back")
 	t.eq(player.final_damage(&"sword", 10.0), 20, "the next blow is a riposte")
-	t.eq(player.final_damage(&"sword", 10.0), 10, "only the next one")
+	t.eq(player.final_damage(&"sword", 10.0), 20, "still primed while nothing has landed")
+	var target := Node.new()
+	player.landed_hit(target)
+	target.free()
+	t.eq(player.final_damage(&"sword", 10.0), 10, "a blow that lands uses it up")
 	made[0].queue_free()
 
 
@@ -187,4 +191,42 @@ func test_putting_the_bow_away_hides_it() -> void:
 	await t.physics_frames(20)
 	var bows := player.find_children("*", "BowFx", false, false)
 	t.ok(bows.all(func(bow: BowFx) -> bool: return not bow.visible), "no bow left in hand")
+	made[0].queue_free()
+
+
+func test_switching_weapons_mid_combo_builds_a_chain() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 30.0)
+	hound.max_hp = 10000
+	hound.health.max_hp = 10000
+	hound.health.hp = 10000
+	await t.physics_frames(2)
+	hound.stagger(10.0)
+	await _tap(&"attack")
+	await t.physics_frames(8)
+	t.eq(player.chain(), 0, "one weapon alone is no chain")
+	await _tap(&"swap_weapon")
+	await _tap(&"attack")
+	await t.physics_frames(14)
+	t.eq(player.chain(), 1, "the Lacot following the sword links")
+	t.near(player.final_damage(&"sword", 10.0), 12.0, 0.6, "and hits harder")
+	await t.physics_frames(int(Player.CHAIN_WINDOW * 60.0) + 5)
+	t.eq(player.chain(), 0, "the chain breaks after a pause")
+	made[0].queue_free()
+
+
+func test_double_jump_spreads_wings() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(3)
+	Input.action_press(&"jump")
+	await t.physics_frames(12)
+	Input.action_release(&"jump")
+	await t.physics_frames(2)
+	t.ok(not player.is_on_floor(), "high in the air")
+	await _tap(&"jump")
+	t.ok(player.velocity.y < -200.0, "a second jump in the air")
+	t.eq(player.motor.air_jumps_left, 0, "spends the wings")
+	t.eq(player.find_children("*", "WingsFx", false, false).size(), 1, "with wings")
 	made[0].queue_free()

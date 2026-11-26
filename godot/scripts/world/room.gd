@@ -43,6 +43,8 @@ const DECO_ROW_OFFSET := Vector2i(0, -1)
 
 @export_multiline var layout := ""
 @export var room_id: StringName
+## The track Sound plays while Ysolde is in the room.
+@export var music := &"explore"
 
 var bounds := Rect2i()
 var _layout: RoomLayout

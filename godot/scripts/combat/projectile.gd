@@ -19,6 +19,8 @@ var radius := 3.0
 ## Targets it can pass through before stopping.
 var pierce := 0
 var effects := {}
+## The Player who loosed it, told of each enemy it strikes (riposte, chain).
+var shooter: Player
 ## Bursts into a shockwave of this radius where it stops (0 = no burst).
 var blast_radius := 0.0
 var _age := 0.0
@@ -80,7 +82,8 @@ func _physics_process(delta: float) -> void:
 			if mask == Combat.ENEMY:
 				return  # parried: it turned around and flies on
 		else:
-			Combat.strike(target, damage, to.x - signf(velocity.x), effects)
+			if Combat.strike(target, damage, to.x - signf(velocity.x), effects) and shooter != null and is_instance_valid(shooter):
+				shooter.landed_hit(target)
 		if _hit.size() > pierce:
 			_stop()
 			return

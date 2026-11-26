@@ -125,13 +125,17 @@ The foundation is built to grow into a real game:
 - **Content** — pickups, save rooms, dialogue, a charm/relic system, a map.
 - **Art/audio** — swap the procedural primitives for a sprite sheet and tracks.
 
-## Version Godot (jalon 1)
+## The Thirteenth Toll (Godot)
 
-Le jeu est en cours de portage vers **Godot 4** dans `godot/`. Le jalon 1 est un
-bac à sable de cinq salles qui enseignent les trois mécaniques propres au jeu :
-les ombres portées sont solides, la lumière blesse et l'obscurité soigne, et
-l'ombre d'un ennemi vaincu se vole. Le design complet est dans
-`docs/superpowers/specs/`.
+Le jeu est en cours de refonte dans `godot/` sous le titre **The Thirteenth Toll**
+(*Le Treizième Coup*) : chaque nuit à minuit, la cloche de Sainte-Vesprée recommence la
+même soirée, et Ysolde, la sonneuse, est la seule à s'en souvenir. Le design de
+référence est `docs/superpowers/specs/2026-11-26-le-treizieme-coup-design.md`.
+
+On y trouve un écran titre (paramètres : volumes, couleur du menu, plein écran), une
+introduction racontée au premier lancement, quatre armes à cinq niveaux (épée, Lacot,
+arc, gantelets) que l'on enchaîne en changeant d'arme en plein coup, la parade, la
+roulade, le double saut, douze Gigans, la Forge et la Bête de Cierge.
 
 Prérequis : Linux x86_64, `curl`, `unzip`, `python3`.
 
@@ -140,28 +144,30 @@ tools/fetch_godot.sh    # installe Godot 4.7.2 et le modèle d'export Linux (rep
 tools/godot/godot --path godot                                   # jouer
 tools/godot/godot --headless --path godot -s res://tests/run.gd  # tests
 tools/export.sh         # build Linux dans dist/linux/
+tools/assets/fetch.sh   # retélécharge les assets libres (images, sons, musiques)
 ```
 
-Les sprites sont générés par `tools/art/generate.py` (Python + Pillow) ; le
-contrat des feuilles de sprites est dans `godot/assets/sprites/README.md`.
+Tous les assets tiers sont libres pour un usage commercial ; la liste et les licences
+sont dans `CREDITS.md`, les fichiers dans `tools/assets/manifest.tsv`.
 
 ### Contrôles
 
 Les boutons de manette sont positionnels : la même disposition vaut pour toutes
 les manettes, seuls les noms changent. Les lettres du clavier sont liées à la
 position physique des touches et nommées ici en QWERTY (sur AZERTY : ZQSD pour
-se déplacer, W pour sauter).
+se déplacer, W pour sauter). Dans les menus, Sauter ou Entrée valide, Roulade ou
+Échap revient en arrière.
 
 | Action | Clavier | Xbox | PlayStation (PS4/PS5) | Nintendo | Autre manette |
 | --- | --- | --- | --- | --- | --- |
 | Se déplacer | A / ← / D / → | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
-| Viser haut / interagir, poser la lanterne | W / ↑ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
-| Viser bas / se soigner (maintenir, dans le noir) | S / ↓ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
-| Sauter (hauteur variable) | Z / Espace | A | Croix | B | Bouton bas |
+| Viser haut / forger, grappin du Lacot | W / ↑ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
+| Viser bas / s'accroupir, coup plongeant | S / ↓ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
+| Sauter (en l'air : double saut) | Z / Espace | A | Croix | B | Bouton bas |
 | Attaquer | X / J | X | Carré | Y | Bouton gauche |
-| Dash | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Bouton d'épaule D |
-| Voler une ombre | V / L | Y | Triangle | X | Bouton haut |
-| Pouvoir d'ombre volée | F / I | LB | L1 | L | Bouton d'épaule G |
+| Roulade | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Bouton d'épaule D |
+| Parade | V / L | Y | Triangle | X | Bouton haut |
+| Changer d'arme (en plein coup : enchaînement) | F / I | LB | L1 | L | Bouton d'épaule G |
 | Pause | Échap | Menu | Options | + | Start |
 
 Ce tableau est produit par

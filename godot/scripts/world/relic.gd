@@ -69,6 +69,7 @@ func _process(delta: float) -> void:
 		player.arsenal.give_gigan(_gigan)
 	ImpactFx.spawn(get_parent(), global_position, GIGAN_COLOR if weapon == &"" else Weapons.level_data(weapon, 1).color, 24.0)
 	GameFeel.hit_stop(0.08)
+	Sound.play(&"pickup" if weapon != &"" else &"gigan")
 	queue_free()
 
 

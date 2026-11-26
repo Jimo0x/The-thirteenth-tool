@@ -12,6 +12,12 @@ var rooted := false
 ## Set from the worn Gigans.
 var run_multiplier := 1.0
 var roll_cooldown_multiplier := 1.0
+## Jumps left before touching the floor or a wall again (the wings).
+var air_jumps_left := 0
+## Set on the frame of a jump in mid-air, for the body's wings; the body clears it.
+var air_jumped := false
+
+const AIR_JUMPS := 1
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -55,6 +61,8 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		velocity.y = minf(velocity.y, phys.wallSlideSpeed)
 
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
+	if on_floor or on_wall:
+		air_jumps_left = AIR_JUMPS
 	_jump_buffer = phys.jumpBuffer if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
 
 	var wall_sliding := on_wall and velocity.y > 0.0
@@ -68,6 +76,11 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		facing = -wall_dir
 		_jump_buffer = 0.0
 		wall_sliding = false
+	elif input.jump_pressed and air_jumps_left > 0 and not on_floor and not wall_sliding:
+		velocity.y = -phys.doubleJumpSpeed
+		air_jumps_left -= 1
+		air_jumped = true
+		_jump_buffer = 0.0
 
 	if not input.jump_held and velocity.y < 0.0:
 		velocity.y *= phys.jumpCutMul

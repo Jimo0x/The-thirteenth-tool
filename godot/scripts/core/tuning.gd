@@ -9,6 +9,7 @@ const PHYS := {
 	runDecel = 1900.0,
 	airAccel = 1000.0,
 	jumpSpeed = 380.0,
+	doubleJumpSpeed = 330.0,
 	jumpCutMul = 0.45,
 	coyoteTime = 0.09,
 	jumpBuffer = 0.10,

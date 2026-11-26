@@ -38,6 +38,7 @@ func _ready() -> void:
 	_sprite.position = Vector2(0, BODY_HEIGHT / 2.0)
 	_sprite.offset = -Vector2(SpriteSheet.ANCHOR)
 	_sprite.play(&"idle")
+	Sound.play(&"roar", 0.0)
 
 
 func title() -> String:
@@ -73,6 +74,7 @@ func _think(delta: float) -> void:
 			if _state_left <= 0.0:
 				var mouth := global_position + Vector2(toward * 22.0, -14.0)
 				var aim := (player.global_position - mouth).normalized()
+				Sound.play(&"fire")
 				for i in 3:
 					Projectile.shoot(get_parent(), mouth, aim.rotated((i - 1) * BREATH_SPREAD) * FIREBALL_SPEED, FIREBALL_DAMAGE, Combat.PLAYER, FIRE_COLOR, Projectile.Look.FIREBALL)
 				_rest()

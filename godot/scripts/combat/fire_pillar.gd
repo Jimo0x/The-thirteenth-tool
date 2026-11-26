@@ -61,6 +61,7 @@ func _physics_process(delta: float) -> void:
 		_glow.energy = 2.0
 		_glow.texture_scale = 0.8
 		GameFeel.shake(3.0, 0.2)
+		Sound.play(&"fire", 0.15, -3.0)
 		queue_redraw()
 	_pillar.frame = 4 + int(_age * 12.0) % 2
 	if _hit:

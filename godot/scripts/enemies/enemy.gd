@@ -170,6 +170,7 @@ func _die() -> void:
 	tween.tween_property(burst, "frame", 6, 0.3)
 	tween.tween_callback(burst.queue_free)
 	BronzeCoin.scatter(get_parent(), global_position, bronze)
+	Sound.play(&"enemy_die")
 	queue_free()
 
 

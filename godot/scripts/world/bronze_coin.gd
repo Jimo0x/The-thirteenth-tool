@@ -33,6 +33,7 @@ func _physics_process(delta: float) -> void:
 		var to_player := player.global_position - global_position
 		if to_player.length() <= PICKUP_RANGE:
 			player.arsenal.bronze += VALUE
+			Sound.play(&"coin", 0.15, -10.0)
 			player.arsenal.changed.emit()
 			queue_free()
 			return
