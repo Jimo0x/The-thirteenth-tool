@@ -21,7 +21,7 @@ func test_player_lands_on_floor() -> void:
 	t.ok(player.is_on_floor(), "player rests on the floor")
 	t.ok(player.is_in_group("player"), "player is in group player")
 	t.eq(player.collision_layer, 2, "player on layer 2")
-	t.eq(player.collision_mask, 5, "player collides with layers 1 and 3")
+	t.eq(player.collision_mask, 1, "player collides with the world only")
 	world.queue_free()
 
 
@@ -34,10 +34,10 @@ func test_hurt_knocks_back_and_kills() -> void:
 	player.died.connect(func(): died[0] = true)
 
 	player.hurt(1, player.global_position.x - 10.0)
-	t.eq(player.health.hp, 4, "hurt costs hp")
+	t.eq(player.health.hp, player.health.max_hp - 1, "hurt costs hp")
 	t.ok(player.velocity.x > 0.0, "knocked away from the source")
 	player.health.tick(Tuning.COMBAT.hurtIFrames)
-	player.hurt(10, player.global_position.x - 10.0)
+	player.hurt(1000, player.global_position.x - 10.0)
 	t.ok(died[0], "died emitted at zero hp")
 	world.queue_free()
 
@@ -65,8 +65,9 @@ func test_attack_hits_enemy_in_front() -> void:
 	player.hit_enemy.connect(func(node): hits.append(node))
 
 	Input.action_press(&"attack")
-	await t.physics_frames(6)
+	await t.physics_frames(2)
 	Input.action_release(&"attack")
+	await t.physics_frames(16)
 	t.eq(enemy.hits, 1, "enemy hit exactly once per swing")
 	t.eq(hits, [enemy], "hit_enemy emitted")
 	world.queue_free()

@@ -1,7 +1,7 @@
 class_name Game
 extends Node
 
-const START_ROOM := "res://scenes/rooms/sandbox_01.tscn"
+const START_ROOM := "res://scenes/rooms/douves_01.tscn"
 
 var room: Room
 
@@ -13,8 +13,8 @@ func _ready() -> void:
 	load_room(START_ROOM, &"start")
 
 
-## Until sundials exist, dying replays the room from its scene: props, enemies and
-## lights are back as they were.
+## Until the hub exists, dying replays the room from its scene: enemies are back as
+## they were.
 func _respawn() -> void:
 	load_room(room.scene_file_path, &"start")
 	player.respawn_at(room.spawn_position(&"start"))

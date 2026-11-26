@@ -1,18 +1,41 @@
 class_name Room
 extends Node2D
+## A room drawn as text (see RoomLayout), dressed with a biome's tileset, backdrop, lights and
+## particles.
 
 const TILE := 16
-const TILES_TEXTURE := preload("res://assets/sprites/tiles.png")
 const WORLD_LAYER := 1
 const HAZARD_LAYER := 1 << 5
-const ATLAS := {RoomLayout.SOLID: 0, RoomLayout.ONE_WAY: 1, RoomLayout.HAZARD: 2}
-## Back to front, with how far each layer follows the camera horizontally.
-const BACKDROP := [
-	[preload("res://assets/sprites/bg_reliquary_far.png"), 0.15],
-	[preload("res://assets/sprites/bg_reliquary_mid.png"), 0.35],
-	[preload("res://assets/sprites/bg_reliquary_near.png"), 0.6],
-]
 const BACKDROP_Z := -10
+const DECO_Z := 1
+const ENTITIES := {
+	"h": preload("res://scenes/enemies/hound.tscn"),
+}
+## The Old Dark Castle tileset. Tops and fills come in left/right pairs drawn to sit side by
+## side; `deco` tiles are the mossy caps that overhang into the empty cell above a top.
+const CASTLE := {
+	texture = preload("res://assets/gothicvania/castle/tileset.png"),
+	backdrop = preload("res://assets/gothicvania/castle/background.png"),
+	sky = Color("#0f2027"),
+	ambient = Color(0.8, 0.86, 0.92),
+	## The far wall is dimmed so the walkable stone in front reads at a glance.
+	backdrop_tint = Color(0.42, 0.5, 0.55),
+	top = [[Vector2i(41, 10), Vector2i(42, 10)], [Vector2i(26, 10), Vector2i(27, 10)]],
+	fill = [[Vector2i(41, 12), Vector2i(42, 12)], [Vector2i(44, 12), Vector2i(45, 12)], [Vector2i(41, 13), Vector2i(42, 13)], [Vector2i(32, 12), Vector2i(33, 12)]],
+	top_left = Vector2i(20, 10),
+	top_right = Vector2i(21, 10),
+	fill_left = Vector2i(20, 12),
+	fill_right = Vector2i(21, 12),
+	one_way = [Vector2i(29, 10), Vector2i(30, 10)],
+	blank = Vector2i(1, 1),
+	## Brightens the tiles above the dimmed backdrop.
+	tile_tint = Color(1.45, 1.5, 1.4),
+	## Thin rim on the stone faces that have no mossy cap (sides and undersides).
+	rim = Color("#6f8f6a"),
+	spike = Color("#d9e2d4"),
+	spike_shadow = Color("#6b7c76"),
+}
+const DECO_ROW_OFFSET := Vector2i(0, -1)
 
 @export_multiline var layout := ""
 @export var room_id: StringName
@@ -25,8 +48,11 @@ var _spawns := {}
 func _ready() -> void:
 	_layout = RoomLayout.parse(layout)
 	bounds = Rect2i(0, 0, _layout.width * TILE, _layout.height * TILE)
-	_build_backdrop()
+	_build_atmosphere()
 	_build_tiles()
+	_build_rims()
+	_build_spikes()
+	_place_entities()
 	for marker in find_children("*", "Marker2D", false):
 		if marker.is_in_group(&"spawn"):
 			_spawns[marker.name] = marker.global_position
@@ -51,6 +77,32 @@ func solid_rects(area: Rect2) -> Array[Rect2]:
 	return rects
 
 
+## Atlas coordinates for the solid cell at (x, y), and the cap to draw above it (or -1, -1).
+static func pick_tile(room_layout: RoomLayout, x: int, y: int) -> Array[Vector2i]:
+	var open_up := not room_layout.is_solid(x, y - 1)
+	var open_left := not room_layout.is_solid(x - 1, y)
+	var open_right := not room_layout.is_solid(x + 1, y)
+	var none := Vector2i(-1, -1)
+	if open_up:
+		if open_left:
+			return [CASTLE.top_left, CASTLE.top_left + DECO_ROW_OFFSET]
+		if open_right:
+			return [CASTLE.top_right, CASTLE.top_right + DECO_ROW_OFFSET]
+		var top: Vector2i = _pair(CASTLE.top, x, y)
+		return [top, top + DECO_ROW_OFFSET]
+	if open_left:
+		return [CASTLE.fill_left, none]
+	if open_right:
+		return [CASTLE.fill_right, none]
+	return [_pair(CASTLE.fill, x, y), none]
+
+
+## Pairs are chosen per two columns so their halves stay side by side.
+static func _pair(pairs: Array, x: int, y: int) -> Vector2i:
+	var pair: Array = pairs[posmod(hash(Vector2i(floori(x / 2.0), y)), pairs.size())]
+	return pair[posmod(x, 2)]
+
+
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null:
@@ -61,58 +113,141 @@ func _physics_process(_delta: float) -> void:
 	for y in range(int(top_left.y), int(bottom_right.y) + 1):
 		for x in range(int(top_left.x), int(bottom_right.x) + 1):
 			if _layout.cell(x, y) == RoomLayout.HAZARD:
-				player.hurt(1, global_position.x + (x + 0.5) * TILE)
+				player.hurt(20, global_position.x + (x + 0.5) * TILE)
 				return
 
 
-func _build_backdrop() -> void:
-	for i in BACKDROP.size():
-		var texture: Texture2D = BACKDROP[i][0]
-		var parallax := Parallax2D.new()
-		parallax.name = "Backdrop%d" % i
-		# Vertically the layers are pinned to the screen, so they cover rooms of any height.
-		parallax.scroll_scale = Vector2(BACKDROP[i][1], 0.0)
-		parallax.repeat_size = Vector2(texture.get_width(), 0)
-		parallax.z_index = BACKDROP_Z + i
-		var sprite := Sprite2D.new()
-		sprite.texture = texture
-		sprite.centered = false
-		sprite.light_mask = 0  # lamps light the room, not the distant nave behind it
-		parallax.add_child(sprite)
-		add_child(parallax)
+func _build_atmosphere() -> void:
+	var tint := CanvasModulate.new()
+	tint.color = CASTLE.ambient
+	add_child(tint)
+
+	var sky := Parallax2D.new()
+	sky.name = "Sky"
+	sky.scroll_scale = Vector2.ZERO
+	sky.z_index = BACKDROP_Z - 1
+	var fill := ColorRect.new()
+	fill.color = CASTLE.sky
+	fill.size = Vector2(get_viewport_rect().size)
+	sky.add_child(fill)
+	add_child(sky)
+
+	var texture: Texture2D = CASTLE.backdrop
+	var backdrop := Parallax2D.new()
+	backdrop.name = "Backdrop"
+	# Pinned to the screen vertically so it covers rooms of any height; its floor sits on the
+	# bottom edge of the view.
+	backdrop.scroll_scale = Vector2(0.3, 0.0)
+	backdrop.repeat_size = Vector2(texture.get_width(), 0)
+	backdrop.z_index = BACKDROP_Z
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.position.y = get_viewport_rect().size.y - texture.get_height()
+	sprite.self_modulate = CASTLE.backdrop_tint
+	backdrop.add_child(sprite)
+	add_child(backdrop)
+
+	add_child(Ambience.dust(Vector2(bounds.size)))
 
 
 func _build_tiles() -> void:
-	var tiles := _make_layer(&"Tiles", WORLD_LAYER, [RoomLayout.SOLID, RoomLayout.ONE_WAY])
-	var hazards := _make_layer(&"Hazards", HAZARD_LAYER, [RoomLayout.HAZARD])
+	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
+	tiles.self_modulate = CASTLE.tile_tint
+	# Invisible blocks under the drawn spikes, so a down-swing can bounce on them.
+	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
+	var deco := _make_layer(&"Deco", 0)
+	deco.z_index = DECO_Z
+	deco.self_modulate = CASTLE.tile_tint
 	for y in _layout.height:
 		for x in _layout.width:
-			var kind := _layout.cell(x, y)
-			if kind == RoomLayout.EMPTY:
+			match _layout.cell(x, y):
+				RoomLayout.SOLID:
+					var picked := pick_tile(_layout, x, y)
+					tiles.set_cell(Vector2i(x, y), 0, picked[0])
+					if picked[1].x >= 0:
+						deco.set_cell(Vector2i(x, y - 1), 0, picked[1])
+				RoomLayout.HAZARD:
+					hazards.set_cell(Vector2i(x, y), 0, CASTLE.blank)
+				RoomLayout.ONE_WAY:
+					var plank: Vector2i = CASTLE.one_way[posmod(x, 2)]
+					tiles.set_cell(Vector2i(x, y), 0, plank)
+					deco.set_cell(Vector2i(x, y - 1), 0, plank + DECO_ROW_OFFSET)
+
+
+func _build_rims() -> void:
+	var rims := Node2D.new()
+	rims.name = "Rims"
+	rims.z_index = DECO_Z
+	rims.draw.connect(func() -> void:
+		for y in _layout.height:
+			for x in _layout.width:
+				if _layout.cell(x, y) != RoomLayout.SOLID:
+					continue
+				var cell := Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE))
+				if not _layout.is_solid(x - 1, y):
+					rims.draw_rect(Rect2(cell.position, Vector2(1, TILE)), CASTLE.rim)
+				if not _layout.is_solid(x + 1, y):
+					rims.draw_rect(Rect2(cell.position + Vector2(TILE - 1, 0), Vector2(1, TILE)), CASTLE.rim)
+				if not _layout.is_solid(x, y + 1):
+					rims.draw_rect(Rect2(cell.position + Vector2(0, TILE - 1), Vector2(TILE, 1)), CASTLE.rim))
+	add_child(rims)
+
+
+## Spikes are drawn, not tiled: the castle tileset has none. One row of teeth per hazard cell.
+func _build_spikes() -> void:
+	for y in _layout.height:
+		for x in _layout.width:
+			if _layout.cell(x, y) != RoomLayout.HAZARD:
 				continue
-			var target := hazards if kind == RoomLayout.HAZARD else tiles
-			target.set_cell(Vector2i(x, y), 0, Vector2i(ATLAS[kind], 0))
+			var base := Vector2(x, y + 1) * TILE
+			for i in 4:
+				var tooth := Polygon2D.new()
+				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -12), base + Vector2(i * 4 + 4, 0)])
+				tooth.color = CASTLE.spike if i % 2 == 0 else CASTLE.spike_shadow
+				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
+				add_child(tooth)
 
 
-## Hazards live in their own layer so only they carry the hazard physics bit.
-func _make_layer(layer_name: StringName, collision_layer: int, kinds: Array) -> TileMapLayer:
+func _place_entities() -> void:
+	for entity: Array in _layout.entities:
+		var node: Node2D
+		if entity[0] == "*":
+			node = Torch.new()
+		elif ENTITIES.has(entity[0]):
+			node = ENTITIES[entity[0]].instantiate()
+		else:
+			push_error("Room %s: no scene for glyph \"%s\" yet. Add it to Room.ENTITIES." % [room_id, entity[0]])
+			continue
+		node.position = (Vector2(entity[1]) + Vector2(0.5, 0.5)) * TILE
+		add_child(node)
+
+
+## Every tile collides as a full square; one-way planks only from above.
+func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
-	tile_set.add_physics_layer()
-	tile_set.set_physics_layer_collision_layer(0, collision_layer)
-	tile_set.set_physics_layer_collision_mask(0, 0)
+	if collision_layer != 0:
+		tile_set.add_physics_layer()
+		tile_set.set_physics_layer_collision_layer(0, collision_layer)
+		tile_set.set_physics_layer_collision_mask(0, 0)
 	var source := TileSetAtlasSource.new()
-	source.texture = TILES_TEXTURE
+	source.texture = CASTLE.texture
 	source.texture_region_size = Vector2i(TILE, TILE)
 	tile_set.add_source(source)  # before create_tile so tiles get the physics layer
+	var grid := Vector2i(CASTLE.texture.get_size()) / TILE
 	var half := TILE / 2.0
-	for kind in kinds:
-		var index: int = ATLAS[kind]
-		source.create_tile(Vector2i(index, 0))
-		var data := source.get_tile_data(Vector2i(index, 0), 0)
-		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]))
-		data.set_collision_polygon_one_way(0, 0, kind == RoomLayout.ONE_WAY)
+	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
+	for y in grid.y:
+		for x in grid.x:
+			var coords := Vector2i(x, y)
+			source.create_tile(coords)
+			if collision_layer == 0:
+				continue
+			var data := source.get_tile_data(coords, 0)
+			data.add_collision_polygon(0)
+			data.set_collision_polygon_points(0, 0, square)
+			data.set_collision_polygon_one_way(0, 0, coords in CASTLE.one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

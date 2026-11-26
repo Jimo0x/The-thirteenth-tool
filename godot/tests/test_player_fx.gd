@@ -4,7 +4,7 @@ var t
 
 
 ## A floor whose top is at y = 40, with the player standing (or dropped) above it.
-func _world(player_y: float = 33.0) -> Array:
+func _world(player_y: float = 24.0) -> Array:
 	var world := Node2D.new()
 	var floor_body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
@@ -60,7 +60,7 @@ func test_running_raises_dust_on_the_floor() -> void:
 	world.queue_free()
 
 
-func test_dash_leaves_afterimages_that_fade_quickly() -> void:
+func test_roll_leaves_afterimages_that_fade_quickly() -> void:
 	var made: Array = _world()
 	var world: Node2D = made[0]
 	await t.physics_frames(10)
@@ -73,36 +73,9 @@ func test_dash_leaves_afterimages_that_fade_quickly() -> void:
 				lifetimes.append(Engine.get_physics_frames() - first_seen[node])))
 	await _tap(&"dash")
 	await t.physics_frames(38)
-	t.ok(first_seen.size() >= 3, "a dash leaves at least three afterimages (got %d)" % first_seen.size())
+	t.ok(first_seen.size() >= 3, "a roll leaves at least three afterimages (got %d)" % first_seen.size())
 	t.eq(lifetimes.size(), first_seen.size(), "all of them are gone")
 	t.ok(lifetimes.all(func(frames: int) -> bool: return frames < 24), "each within 0.4 s (%s frames)" % [lifetimes])
-	world.queue_free()
-
-
-func test_stealing_plays_steal() -> void:
-	var made: Array = _world()
-	var world: Node2D = made[0]
-	var player: Player = made[1]
-	await t.physics_frames(10)
-	var wisp: ShadowWisp = load("res://scenes/combat/shadow_wisp.tscn").instantiate()
-	wisp.power = &"flash"
-	wisp.position = player.position
-	world.add_child(wisp)
-	await _tap(&"steal")
-	t.ok(player.stolen != null, "the shadow was stolen")
-	t.eq(player.get_node("Sprite").animation, &"steal", "and the steal animation plays")
-	world.queue_free()
-
-
-func test_shadow_power_plays_its_animation() -> void:
-	var made: Array = _world()
-	var world: Node2D = made[0]
-	var player: Player = made[1]
-	await t.physics_frames(10)
-	player.stolen = StolenShadow.of(&"flash")
-	await _tap(&"shadow_power")
-	t.eq(player.stolen.charges, 2, "the power went off")
-	t.eq(player.get_node("Sprite").animation, &"shadow_power", "and its animation plays")
 	world.queue_free()
 
 
@@ -110,7 +83,7 @@ func test_effects_have_no_collision() -> void:
 	var world := Node2D.new()
 	t.root.add_child(world)
 	var sprite := AnimatedSprite2D.new()
-	sprite.sprite_frames = SpriteSheet.build(Player.SHEET, Player.FRAME, Player.ANIMS)
+	sprite.sprite_frames = SpriteSheet.build(Player.ANIMS, Player.BODY_SIZE.y)
 	sprite.play(&"run")
 	world.add_child(sprite)
 	var effects: Array[Node] = [Afterimage.spawn(world, sprite)]

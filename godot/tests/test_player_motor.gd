@@ -10,7 +10,7 @@ func _step(motor: PlayerMotor, input: MotorInput, on_floor: bool, wall_dir := 0,
 	for i in count:
 		motor.step(input, on_floor, wall_dir, DT)
 		input.jump_pressed = false
-		input.dash_pressed = false
+		input.roll_pressed = false
 
 
 func test_gravity_accelerates_fall() -> void:
@@ -78,16 +78,53 @@ func test_variable_jump_cut() -> void:
 	t.near(motor.velocity.y, -P.jumpSpeed * P.jumpCutMul, 20.0, "cut on release")
 
 
-func test_dash_speed_and_invulnerability() -> void:
+func test_roll_speed_and_invulnerability() -> void:
 	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
-	input.dash_pressed = true
+	input.roll_pressed = true
 	_step(motor, input, true)
-	t.eq(motor.velocity.x, motor.facing * P.dashSpeed, "dash speed")
-	t.ok(motor.dash_invulnerable, "invulnerable while dashing")
-	t.eq(motor.state, &"dash", "dash state")
+	t.eq(motor.velocity.x, motor.facing * P.rollSpeed, "roll speed")
+	t.ok(motor.roll_invulnerable, "invulnerable at the start of a roll")
+	t.eq(motor.state, &"roll", "roll state")
+	t.ok(motor.is_low(), "a roll is low")
+	_step(motor, input, true, 0, int(P.rollTime / DT) + 1)
+	t.ok(not motor.roll_invulnerable, "invulnerability ends with the roll")
+	t.ok(motor.state != &"roll", "the roll ends")
+
+
+func test_roll_continues_under_a_low_ceiling() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.roll_pressed = true
+	_step(motor, input, true)
+	input.blocked_above = true
+	_step(motor, input, true, 0, int(P.rollTime / DT) + 10)
+	t.eq(motor.state, &"roll", "no room to stand: still rolling")
+	input.blocked_above = false
+	_step(motor, input, true, 0, 2)
+	t.ok(motor.state != &"roll", "stands up once there is headroom")
+
+
+func test_crouch_stops_and_turns_without_moving() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.down = true
+	input.left = true
+	_step(motor, input, true, 0, 30)
+	t.eq(motor.state, &"crouch", "down on the floor crouches")
+	t.eq(motor.velocity.x, 0.0, "no walking while crouched")
+	t.eq(motor.facing, -1, "but turns")
+
+
+func test_rooted_swing_holds_the_feet() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.right = true
+	motor.rooted = true
+	input.jump_pressed = true
 	_step(motor, input, true, 0, 10)
-	t.ok(not motor.dash_invulnerable, "invulnerability ends with dash")
+	t.eq(motor.velocity.x, 0.0, "no run while rooted")
+	t.ok(motor.velocity.y >= 0.0, "no jump while rooted")
 
 
 func test_wall_slide_caps_fall() -> void:

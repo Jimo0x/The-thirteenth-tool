@@ -7,4 +7,6 @@ var up := false
 var down := false
 var jump_pressed := false
 var jump_held := false
-var dash_pressed := false
+var roll_pressed := false
+## A crouching or rolling body has no room to stand up.
+var blocked_above := false

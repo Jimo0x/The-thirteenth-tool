@@ -34,8 +34,31 @@ func test_unknown_glyph_is_rejected() -> void:
 	t.eq(layout.width, 0, "unknown glyph gives an empty layout")
 
 
+const TEST_LAYOUT := "##########\n#........#\n#........#\n..........\n..........\n#####^^###\n##########"
+
+
 func _instantiate_test_room() -> Room:
-	var room: Room = load("res://scenes/rooms/test_room.tscn").instantiate()
+	var room := Room.new()
+	room.room_id = &"test"
+	room.layout = TEST_LAYOUT
+	for spawn in [[&"start", Vector2(40, 64)], [&"hazard", Vector2(88, 72)]]:
+		var marker := Marker2D.new()
+		marker.name = spawn[0]
+		marker.position = spawn[1]
+		marker.add_to_group(&"spawn")
+		room.add_child(marker)
+		marker.owner = room  # Room only reads markers saved with it, like a scene's
+	var exit := RoomExit.new()
+	exit.name = "Exit"
+	exit.collision_layer = 0
+	exit.collision_mask = 2
+	exit.target_room = "res://scenes/rooms/douves_02.tscn"
+	exit.position = Vector2(152, 64)
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(16, 32)
+	exit.add_child(shape)
+	room.add_child(exit)
 	t.root.add_child(room)
 	return room
 
@@ -57,10 +80,9 @@ func test_tile_layers_collide_on_the_right_physics_layers() -> void:
 	var room := _instantiate_test_room()
 	var main_set: TileSet = room.get_node("Tiles").tile_set
 	var hazard_set: TileSet = room.get_node("Hazards").tile_set
-	t.eq(main_set.get_physics_layers_count(), 1, "one physics layer on tiles")
 	t.eq(main_set.get_physics_layer_collision_layer(0), 1, "tiles on world layer only")
-	t.eq(hazard_set.get_physics_layers_count(), 1, "one physics layer on hazards")
 	t.eq(hazard_set.get_physics_layer_collision_layer(0), 1 << 5, "hazards on hazard layer only")
+	t.eq(room.get_node("Deco").tile_set.get_physics_layers_count(), 0, "caps do not collide")
 	room.queue_free()
 
 
@@ -70,16 +92,16 @@ func test_hazard_tile_hurts_player() -> void:
 	room.add_child(player)
 	player.global_position = room.spawn_position(&"start")
 	await t.physics_frames(2)
-	t.eq(player.health.hp, 5, "safe on start")
+	t.eq(player.health.hp, 100, "safe on start")
 	player.global_position = room.spawn_position(&"hazard")
 	await t.physics_frames(2)
-	t.eq(player.health.hp, 4, "hazard costs one hp")
+	t.eq(player.health.hp, 80, "spikes cost 20")
 	room.queue_free()
 
 
 func test_exit_emits_target() -> void:
 	var room := _instantiate_test_room()
-	var exit: RoomExit = room.get_node("ExitToSandbox")
+	var exit: RoomExit = room.get_node("Exit")
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	room.add_child(player)
 	player.global_position = exit.global_position
@@ -88,6 +110,29 @@ func test_exit_emits_target() -> void:
 	await t.physics_frames(3)
 	t.eq(received, [[exit.target_room, exit.target_spawn]], "exit fires once with its target")
 	room.queue_free()
+
+
+func test_entity_glyphs_are_listed_and_left_empty() -> void:
+	var layout := RoomLayout.parse("*h.\n###")
+	t.eq(layout.entities, [["*", Vector2i(0, 0)], ["h", Vector2i(1, 0)]], "entities in reading order")
+	t.eq(layout.cell(1, 0), RoomLayout.EMPTY, "an entity cell is empty")
+
+
+func test_outside_counts_as_solid_for_tiling() -> void:
+	var layout := RoomLayout.parse("...\n###")
+	t.ok(layout.is_solid(-1, 1), "past the left edge")
+	t.ok(not layout.is_solid(0, 0), "an empty cell")
+
+
+func test_tiles_follow_their_neighbours() -> void:
+	var layout := RoomLayout.parse("......\n.####.\n.####.\n######")
+	var none := Vector2i(-1, -1)
+	t.eq(Room.pick_tile(layout, 1, 1)[0], Room.CASTLE.top_left, "top-left corner")
+	t.eq(Room.pick_tile(layout, 4, 1)[0], Room.CASTLE.top_right, "top-right corner")
+	t.ok(Room.pick_tile(layout, 2, 1)[0] in Room.CASTLE.top.reduce(func(all, pair): return all + pair, []), "a top in the middle")
+	t.eq(Room.pick_tile(layout, 2, 1)[1], Room.pick_tile(layout, 2, 1)[0] + Vector2i(0, -1), "and its cap above")
+	t.eq(Room.pick_tile(layout, 1, 2), [Room.CASTLE.fill_left, none], "a left wall face")
+	t.eq(Room.pick_tile(layout, 2, 3)[1], none, "buried tiles have no cap")
 
 
 func _one_way_room() -> Room:
@@ -103,7 +148,7 @@ func _body_at(room: Room, position: Vector2) -> CharacterBody2D:
 	body.collision_mask = 1
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
-	shape.shape.size = Vector2(10, 14)
+	shape.shape.size = Vector2(12, 32)
 	body.add_child(shape)
 	body.position = position
 	room.add_child(body)
@@ -112,7 +157,7 @@ func _body_at(room: Room, position: Vector2) -> CharacterBody2D:
 
 func test_one_way_tile_lets_a_body_through_from_below() -> void:
 	var room := _one_way_room()
-	var body := _body_at(room, Vector2(40, 100))  # below the tile (row 3 is y 48..64)
+	var body := _body_at(room, Vector2(40, 90))  # below the tile (row 3 is y 48..64)
 	for i in 30:
 		body.velocity = Vector2(0, -200)
 		body.move_and_slide()
@@ -129,5 +174,5 @@ func test_one_way_tile_catches_a_falling_body() -> void:
 		body.move_and_slide()
 		await t.physics_frames(1)
 	t.ok(body.is_on_floor(), "body lands on the one-way tile")
-	t.near(body.position.y, 48.0 - 7.0, 1.0, "body rests on top of the tile")
+	t.near(body.position.y, 48.0 - 16.0, 1.0, "body rests on top of the tile")
 	room.queue_free()

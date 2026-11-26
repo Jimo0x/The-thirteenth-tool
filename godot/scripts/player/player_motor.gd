@@ -6,28 +6,37 @@ var velocity := Vector2.ZERO
 var facing := 1
 var state := &"fall"
 var wall_jump_unlocked := false
-var dash_invulnerable := false
+var roll_invulnerable := false
+## Set by the body while a swing locks the feet (ground combo, crouch slash).
+var rooted := false
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
-var _dash_time := 0.0
-var _dash_cooldown := 0.0
+var _roll_time := 0.0
+var _roll_cooldown := 0.0
 
 
 ## wall_dir: -1 / 0 / 1 = side of the wall being touched.
 func step(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
-	_dash_cooldown = maxf(0.0, _dash_cooldown - dt)
-	if _dash_time > 0.0:
-		_step_dash(dt)
+	_roll_cooldown = maxf(0.0, _roll_cooldown - dt)
+	if _roll_time > 0.0:
+		_step_roll(input, on_floor, dt)
 	else:
 		_step_normal(input, on_floor, wall_dir, dt)
 
 
+## True while the body must use its short collision shape.
+func is_low() -> bool:
+	return state == &"roll" or state == &"crouch"
+
+
 func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
 	var phys := Tuning.PHYS
-	var want := int(input.right) - int(input.left)
-	if want != 0:
-		facing = want
+	var crouching := on_floor and (input.down or input.blocked_above)
+	var turn := int(input.right) - int(input.left)
+	var want := 0 if crouching or rooted else turn
+	if turn != 0 and not rooted:
+		facing = turn
 
 	var accel: float = (phys.runAccel if want != 0 else phys.runDecel) if on_floor else phys.airAccel
 	velocity.x = move_toward(velocity.x, want * phys.runSpeed, accel * dt)
@@ -41,10 +50,11 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	_jump_buffer = phys.jumpBuffer if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
 
 	var wall_sliding := on_wall and velocity.y > 0.0
-	if _jump_buffer > 0.0 and _coyote > 0.0:
+	if _jump_buffer > 0.0 and _coyote > 0.0 and not input.blocked_above and not rooted:
 		velocity.y = -phys.jumpSpeed
 		_jump_buffer = 0.0
 		_coyote = 0.0
+		crouching = false
 	elif _jump_buffer > 0.0 and wall_sliding and wall_jump_unlocked:
 		velocity = Vector2(-wall_dir * phys.wallJumpX, -phys.wallJumpY)
 		facing = -wall_dir
@@ -54,27 +64,45 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	if not input.jump_held and velocity.y < 0.0:
 		velocity.y *= phys.jumpCutMul
 
-	if input.dash_pressed and _dash_cooldown <= 0.0:
-		_dash_time = phys.dashTime
-		_dash_cooldown = phys.dashCooldown
-		dash_invulnerable = true
-		velocity = Vector2(facing * phys.dashSpeed, 0.0)
-		state = &"dash"
+	if input.roll_pressed and _roll_cooldown <= 0.0:
+		_start_roll(input)
 		return
 
 	if wall_sliding:
 		state = &"wall"
 	elif not on_floor:
 		state = &"jump" if velocity.y < 0.0 else &"fall"
+	elif crouching:
+		state = &"crouch"
 	else:
 		state = &"run" if want != 0 else &"idle"
 
 
-func _step_dash(dt: float) -> void:
-	_dash_time -= dt
-	velocity = Vector2(facing * Tuning.PHYS.dashSpeed, 0.0)
-	if _dash_time > 0.0:
+func _start_roll(input: MotorInput) -> void:
+	var phys := Tuning.PHYS
+	var want := int(input.right) - int(input.left)
+	if want != 0:
+		facing = want
+	_roll_time = phys.rollTime
+	_roll_cooldown = phys.rollCooldown
+	roll_invulnerable = true
+	rooted = false
+	velocity = Vector2(facing * phys.rollSpeed, maxf(velocity.y, 0.0))
+	state = &"roll"
+
+
+## A roll keeps falling (it never floats) and only ends where there is room to stand.
+func _step_roll(input: MotorInput, on_floor: bool, dt: float) -> void:
+	var phys := Tuning.PHYS
+	_roll_time -= dt
+	velocity.x = facing * phys.rollSpeed
+	velocity.y = 0.0 if on_floor else minf(velocity.y + phys.gravity * dt, phys.maxFall)
+	roll_invulnerable = _roll_time > phys.rollTime - phys.rollIFrames
+	if _roll_time > 0.0:
 		return
-	dash_invulnerable = false
+	if input.blocked_above and on_floor:
+		_roll_time = dt  # tunnel through: keep rolling until there is headroom
+		return
+	roll_invulnerable = false
 	velocity.x *= 0.4
 	state = &"fall"

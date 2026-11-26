@@ -1,0 +1,23 @@
+# archive	member in archive	destination under godot/assets/gothicvania/
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-attack.png	hero/attack.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-idle.png	hero/idle.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-jump.png	hero/jump.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-run.png	hero/run.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch.png	hero/crouch.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch-slash.png	hero/crouch-slash.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-hurt.png	hero/hurt.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-attack.png	hero/jump-attack.png
+patreon.zip	 gothicvania patreon collection/Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-climb.png	hero/jump-climb.png
+patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-tileset.png	castle/tileset.png
+patreon.zip	 gothicvania patreon collection/Old-dark-Castle-tileset-Files/PNG/old-dark-castle-interior-background.png	castle/background.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-idle.png	hound/idle.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-walk.png	hound/walk.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-run.png	hound/run.png
+patreon.zip	 gothicvania patreon collection/Hell-Hound-Files/PNG/hell-hound-jump.png	hound/jump.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-appears.png	ghost/appears.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-idle.png	ghost/idle.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-shriek.png	ghost/shriek.png
+patreon.zip	 gothicvania patreon collection/Ghost-Files/PNG/ghost-vanish.png	ghost/vanish.png
+patreon.zip	 gothicvania patreon collection/Fire-Skull-Files/PNG/fire-skull.png	fire_skull/fly.png
+magic9.zip	Magic Pack 9 files/spritesheets/spark.png	fx/spark.png
+magic9.zip	Magic Pack 9 files/spritesheets/Dark-Bolt.png	fx/dark_bolt.png

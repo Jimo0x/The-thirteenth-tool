@@ -6,12 +6,12 @@ var t
 func test_damage_then_iframes() -> void:
 	var health := Health.new()
 	t.ok(health.damage(1), "first hit accepted")
-	t.eq(health.hp, 4, "hp after first hit")
+	t.eq(health.hp, health.max_hp - 1, "hp after first hit")
 	t.ok(not health.damage(1), "second hit ignored during i-frames")
-	t.eq(health.hp, 4, "hp unchanged")
+	t.eq(health.hp, health.max_hp - 1, "hp unchanged")
 	health.tick(Tuning.COMBAT.hurtIFrames)
 	t.ok(health.damage(1), "hit accepted after i-frames")
-	t.eq(health.hp, 3, "hp after third hit")
+	t.eq(health.hp, health.max_hp - 2, "hp after third hit")
 
 
 func test_heal_caps_at_max() -> void:

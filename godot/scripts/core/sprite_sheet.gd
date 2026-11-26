@@ -1,24 +1,51 @@
 class_name SpriteSheet
 extends RefCounted
-## Slices a sheet with one animation per row (layout documented in assets/sprites/README.md).
+## Builds SpriteFrames from strips: one texture per animation, frames side by side.
+##
+## Every frame is placed on a common CANVAS so that the anchor point of the character sits at
+## ANCHOR, whatever the strip's frame size. The sprite then only needs `offset = -ANCHOR`.
+## - `align = &"feet"`: the strip draws the feet on its bottom row, horizontally centred.
+## - `align = &"center"`: the strip moves the character inside its frames (jumps, flips);
+##   each frame's visible content is centred on the body, `body_height` above the feet.
+
+const CANVAS := Vector2i(160, 128)
+const ANCHOR := Vector2i(80, 112)
 
 
-## `anims` is [[name: StringName, count: int, fps: float, loop: bool], ...] in row order.
-static func build(texture: Texture2D, frame: Vector2i, anims: Array) -> SpriteFrames:
+## `anims`: [{name, texture, count, fps, loop, first = 0, take = count, align = &"feet"}, ...]
+static func build(anims: Array, body_height: float) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for row in anims.size():
-		var anim: StringName = anims[row][0]
-		var count: int = anims[row][1]
-		if (row + 1) * frame.y > texture.get_height() or count * frame.x > texture.get_width():
-			push_error("Sprite sheet %s is too small for '%s' (row %d, %d frames of %s). Regenerate it with tools/art/generate.py or fix the animation table." % [texture.resource_path, anim, row, count, frame])
+	for anim: Dictionary in anims:
+		var texture: Texture2D = anim.texture
+		var count: int = anim.count
+		if texture.get_width() % count != 0:
+			push_error("Strip %s is %d px wide, not a multiple of %d frames for '%s'. Fix the count in the animation table." % [texture.resource_path, texture.get_width(), count, anim.name])
 			continue
-		frames.add_animation(anim)
-		frames.set_animation_speed(anim, anims[row][2])
-		frames.set_animation_loop(anim, anims[row][3])
-		for column in count:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = texture
-			atlas.region = Rect2(Vector2(column * frame.x, row * frame.y), frame)
-			frames.add_frame(anim, atlas)
+		var frame_size := Vector2i(texture.get_width() / count, texture.get_height())
+		var image := texture.get_image()
+		frames.add_animation(anim.name)
+		frames.set_animation_speed(anim.name, anim.fps)
+		frames.set_animation_loop(anim.name, anim.loop)
+		var first: int = anim.get("first", 0)
+		for column in range(first, first + anim.get("take", count - first)):
+			var cell := Rect2i(Vector2i(column * frame_size.x, 0), frame_size)
+			frames.add_frame(anim.name, _placed(texture, image, cell, anim.get("align", &"feet"), body_height))
 	return frames
+
+
+static func _placed(texture: Texture2D, image: Image, cell: Rect2i, align: StringName, body_height: float) -> AtlasTexture:
+	var used := image.get_region(cell).get_used_rect()
+	used.position += cell.position
+	var at: Vector2
+	if align == &"center":
+		at = Vector2(ANCHOR) - Vector2(0, body_height / 2.0) - Vector2(used.size) / 2.0
+	else:
+		var feet := Vector2(cell.position) + Vector2(cell.size.x / 2.0, cell.size.y)
+		at = Vector2(ANCHOR) + Vector2(used.position) - feet
+	at = at.round()
+	var atlas := AtlasTexture.new()
+	atlas.atlas = texture
+	atlas.region = Rect2(used)
+	atlas.margin = Rect2(at, Vector2(CANVAS) - Vector2(used.size))
+	return atlas

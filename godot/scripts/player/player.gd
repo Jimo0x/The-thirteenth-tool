@@ -7,75 +7,101 @@ signal death_finished
 signal hit_enemy(enemy: Node)
 
 const HAZARD_LAYER := 1 << 5
+const WORLD_LAYER := 1
 const KNOCKBACK_TIME := 0.16
-const HURT_POP := -140.0
-const BODY_SIZE := Vector2(10, 14)
-const SHADOW_LAYER := 1 << 2
-const HEAL_MAX_SPEED := 6.0
-const SHEET := preload("res://assets/sprites/player.png")
-const FRAME := Vector2i(32, 32)
-## Row order of player.png; see assets/sprites/README.md.
-const ANIMS := [
-	[&"idle", 6, 6.0, true], [&"run", 8, 14.0, true], [&"jump", 3, 12.0, false], [&"fall", 3, 10.0, true],
-	[&"land", 3, 16.0, false], [&"attack_side", 5, 20.0, false], [&"attack_up", 5, 20.0, false],
-	[&"attack_down", 5, 20.0, false], [&"dash", 4, 20.0, false], [&"hurt", 3, 12.0, false],
-	[&"heal", 6, 8.0, true], [&"steal", 4, 12.0, false], [&"shadow_power", 4, 14.0, false],
-	[&"death", 8, 10.0, false],
+const HURT_POP := -160.0
+## Standing body; rolling and crouching use LOW_SIZE with the feet kept in place.
+const BODY_SIZE := Vector2(12, 32)
+const LOW_SIZE := Vector2(12, 14)
+const HERO := "res://assets/gothicvania/hero/"
+## One strip per animation; see assets/gothicvania/README.md.
+static var ANIMS := [
+	{name = &"idle", texture = load(HERO + "idle.png"), count = 4, fps = 6.0, loop = true},
+	{name = &"run", texture = load(HERO + "run.png"), count = 12, fps = 18.0, loop = true},
+	{name = &"jump", texture = load(HERO + "jump.png"), count = 5, take = 3, fps = 12.0, loop = false, align = &"center"},
+	{name = &"fall", texture = load(HERO + "jump.png"), count = 5, first = 4, fps = 1.0, loop = true, align = &"center"},
+	{name = &"roll", texture = load(HERO + "jump.png"), count = 5, first = 2, take = 2, fps = 14.0, loop = true, align = &"center"},
+	{name = &"land", texture = load(HERO + "crouch.png"), count = 3, take = 2, fps = 18.0, loop = false},
+	{name = &"crouch", texture = load(HERO + "crouch.png"), count = 3, fps = 20.0, loop = false},
+	{name = &"attack_1", texture = load(HERO + "attack.png"), count = 6, fps = 20.0, loop = false},
+	{name = &"attack_2", texture = load(HERO + "attack.png"), count = 6, first = 1, fps = 20.0, loop = false},
+	{name = &"attack_3", texture = load(HERO + "jump-attack.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
+	{name = &"attack_air", texture = load(HERO + "jump-attack.png"), count = 6, fps = 18.0, loop = false, align = &"center"},
+	{name = &"attack_crouch", texture = load(HERO + "crouch-slash.png"), count = 4, fps = 18.0, loop = false},
+	{name = &"hurt", texture = load(HERO + "hurt.png"), count = 3, fps = 14.0, loop = false},
+	{name = &"death", texture = load(HERO + "hurt.png"), count = 3, fps = 5.0, loop = false},
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
-const ONE_SHOTS: Array[StringName] = [&"land", &"attack_side", &"attack_up", &"attack_down", &"steal", &"shadow_power"]
-const LAND_SQUASH := Vector2(1.25, 0.75)
+const ONE_SHOTS: Array[StringName] = [&"land"]
+## Hitbox (size, centre offset for a hero facing right) per swing.
+const SWINGS := {
+	&"attack_1": [Vector2(36, 30), Vector2(22, -4)],
+	&"attack_2": [Vector2(36, 30), Vector2(22, -4)],
+	&"attack_3": [Vector2(48, 40), Vector2(24, -6)],
+	&"attack_air": [Vector2(44, 40), Vector2(18, -4)],
+	&"attack_pogo": [Vector2(26, 28), Vector2(0, 24)],
+	&"attack_crouch": [Vector2(40, 14), Vector2(24, 8)],
+}
+const FINISHER_HOP := Vector2(90.0, -150.0)
+const LAND_SQUASH := Vector2(1.15, 0.85)
 const SQUASH_RECOVERY := 2.5
-const RUN_DUST_INTERVAL := 0.18
-const AFTERIMAGE_INTERVAL := 0.03
+const RUN_DUST_INTERVAL := 0.2
+const AFTERIMAGE_INTERVAL := 0.035
+const DEATH_FADE := 0.6
+const LOOK_AHEAD := 28.0
+const LOOK_AHEAD_SPEED := 3.0
 
 var health := Health.new()
 var motor := PlayerMotor.new()
-var darkness := DarknessGauge.new()
-## Set by Game; the room whose lights and walls decide whether the player is lit.
 var room: Room
-var stolen: StolenShadow
 
 var _dead := false
 var _knockback_x := 0.0
 var _knockback_time := 0.0
-var _attack_time := 0.0
-var _attack_cooldown := 0.0
-var _attack_down := false
+## Current swing: an entry of SWINGS, or &"" when not attacking.
+var _swing := &""
+var _swing_left := 0.0
+var _swing_length := 0.0
+var _swing_damage := 0
 var _swing_hits: Array[Node] = []
+var _combo_index := 0
+var _combo_queued := false
+var _combo_grace := 0.0
 var _bouncing := false
-var _lit := false
-var _heal_progress := 0.0
-var _attack_animation := &"attack_side"
 var _was_on_floor := true
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
 
 @onready var _camera: Camera2D = $Camera2D
+@onready var _shape: CollisionShape2D = $Shape
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _hitbox: Area2D = $AttackHitbox
 @onready var _hitbox_shape: CollisionShape2D = $AttackHitbox/Shape
-@onready var _slash: Sprite2D = $AttackHitbox/Slash
-@onready var _smoke: CPUParticles2D = $Smoke
 
 
 func _ready() -> void:
+	$Glow.texture = Ambience.light_texture()
 	_hitbox.monitoring = false
-	_slash.visible = false
-	_sprite.sprite_frames = SpriteSheet.build(SHEET, FRAME, ANIMS)
+	_sprite.sprite_frames = SpriteSheet.build(ANIMS, BODY_SIZE.y)
+	_sprite.position = Vector2(0, BODY_SIZE.y / 2.0)
+	_sprite.offset = -Vector2(SpriteSheet.ANCHOR)
 	_sprite.play(&"idle")
 	_sprite.animation_finished.connect(func() -> void:
 		if _dead and _sprite.animation == &"death":
-			death_finished.emit())
+			var fade := create_tween()
+			fade.tween_property(_sprite, "modulate:a", 0.0, DEATH_FADE)
+			fade.finished.connect(death_finished.emit))
 
 
 func _process(delta: float) -> void:
 	_camera.offset = GameFeel.shake_offset
+	_camera.position.x = move_toward(_camera.position.x, motor.facing * LOOK_AHEAD, LOOK_AHEAD * LOOK_AHEAD_SPEED * delta)
 	_sprite.scale = _sprite.scale.move_toward(Vector2.ONE, SQUASH_RECOVERY * delta)
 
 
 ## Skips the camera glide after a teleport.
 func snap_camera() -> void:
+	_camera.position.x = motor.facing * LOOK_AHEAD
 	_camera.reset_smoothing()
 
 
@@ -87,41 +113,22 @@ func set_camera_limits(bounds: Rect2i) -> void:
 	_camera.limit_bottom = bounds.end.y
 
 
-## False when no light reaches the player or they are pressed against a projected shadow.
-func is_lit() -> bool:
-	if room == null or _touches_shadow():
-		return false
-	var shadow_world: ShadowWorld = room.get_node_or_null("ShadowWorld")
-	if shadow_world == null:
-		return false
-	var lights: Array[Dictionary] = []
-	var reach := Rect2(global_position, Vector2.ZERO)
-	for light in shadow_world.lights():
-		lights.append(LightExposure.from_node(light))
-		reach = reach.expand(light.global_position)
-	return LightExposure.is_lit(global_position, lights, LightExposure.occluders(room, reach))
-
-
-func _touches_shadow() -> bool:
-	var contact := KinematicCollision2D.new()
-	for direction in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		if not test_move(global_transform, direction, contact):
-			continue
-		var collider := contact.get_collider()
-		if collider is CollisionObject2D and collider.collision_layer & SHADOW_LAYER:
-			return true
-	return false
+func is_dead() -> bool:
+	return _dead
 
 
 func hurt(amount: int, from_x: float) -> void:
-	if _dead or motor.dash_invulnerable or not health.damage(amount):
+	if _dead or motor.roll_invulnerable or not health.damage(amount):
 		return
 	var away := signf(global_position.x - from_x)
 	_knockback_x = (away if away != 0.0 else -motor.facing) * Tuning.COMBAT.knockback
 	_knockback_time = KNOCKBACK_TIME
+	_end_swing()
+	_combo_index = 0
 	motor.velocity.y = HURT_POP
 	velocity = motor.velocity + Vector2(_knockback_x, 0.0)
 	GameFeel.shake(4.0, 0.2)
+	GameFeel.hit_stop(0.05)
 	if health.is_dead():
 		_die()
 
@@ -129,11 +136,10 @@ func hurt(amount: int, from_x: float) -> void:
 ## The body stays where it fell, deaf to input and damage, until death_finished.
 func _die() -> void:
 	_dead = true
-	_end_attack()
+	_end_swing()
 	_knockback_time = 0.0
 	motor.velocity = Vector2.ZERO
 	velocity = Vector2.ZERO
-	_smoke.emitting = false
 	_sprite.scale = Vector2.ONE
 	_sprite.visible = true
 	_sprite.play(&"death")
@@ -141,19 +147,16 @@ func _die() -> void:
 
 
 func respawn_at(pos: Vector2) -> void:
-	# A carried prop belongs to the room it came from, not to the new life.
-	for carried in find_children("*", "Interactable", false, false):
-		carried.free()
 	health = Health.new()
-	darkness.reset()
-	stolen = null
-	_heal_progress = 0.0
-	motor.velocity = Vector2.ZERO
+	motor = PlayerMotor.new()
 	velocity = Vector2.ZERO
 	_knockback_time = 0.0
 	_bouncing = false
-	_end_attack()
+	_end_swing()
+	_combo_index = 0
 	_dead = false
+	_sprite.modulate.a = 1.0
+	_set_low(false)
 	global_position = pos
 	snap_camera()
 
@@ -162,24 +165,17 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	health.tick(delta)
-	if Input.is_action_just_pressed(&"move_up"):
-		_interact_with_nearest()
-	if Input.is_action_just_pressed(&"steal"):
-		_steal_nearest_wisp()
-	if Input.is_action_just_pressed(&"shadow_power"):
-		_use_shadow_power()
-	_lit = is_lit()
-	_smoke.emitting = _lit
-	if _take_light_damage(delta):
-		return
 	_sprite.visible = health.iframes <= 0.0 or int(health.iframes * 20.0) % 2 == 0
 
 	var wall_dir := -int(signf(get_wall_normal().x)) if is_on_wall() else 0
 	var facing_before_hurt := motor.facing
 	var state_before := motor.state
 	var input := _read_input()
-	_tick_heal(input, delta)
+	motor.rooted = is_on_floor() and _swing in [&"attack_1", &"attack_2", &"attack_crouch"]
 	motor.step(input, is_on_floor(), wall_dir, delta)
+	if motor.state == &"roll":
+		_end_swing()
+	_set_low(motor.is_low())
 	# Knockback is added on top of the motor velocity, like the JS version.
 	var knockback := 0.0
 	if _knockback_time > 0.0:
@@ -192,10 +188,43 @@ func _physics_process(delta: float) -> void:
 	if not is_on_wall():
 		motor.velocity.x -= knockback
 	# After the move so the bounce set here is not altered by this frame's gravity.
-	_tick_attack(delta)
+	_tick_attack(input, delta)
 	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
+
+
+func _read_input() -> MotorInput:
+	var input := MotorInput.new()
+	input.left = Input.is_action_pressed(&"move_left")
+	input.right = Input.is_action_pressed(&"move_right")
+	input.up = Input.is_action_pressed(&"move_up")
+	input.down = Input.is_action_pressed(&"move_down")
+	input.jump_pressed = Input.is_action_just_pressed(&"jump")
+	_bouncing = _bouncing and motor.velocity.y < 0.0
+	input.jump_held = Input.is_action_pressed(&"jump") or _bouncing
+	input.roll_pressed = Input.is_action_just_pressed(&"dash")
+	input.blocked_above = motor.is_low() and not _has_headroom()
+	return input
+
+
+func _has_headroom() -> bool:
+	var probe := RectangleShape2D.new()
+	probe.size = BODY_SIZE - Vector2(2, 2)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = probe
+	query.transform = Transform2D(0.0, global_position)
+	query.collision_mask = WORLD_LAYER
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _set_low(low: bool) -> void:
+	var size := LOW_SIZE if low else BODY_SIZE
+	if _shape.shape.size == size:
+		return
+	_shape.shape.size = size
+	_shape.position.y = (BODY_SIZE.y - size.y) / 2.0
 
 
 func _tick_effects(state_before: StringName, delta: float) -> void:
@@ -206,7 +235,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 		_play_once(&"land")
 	elif _was_on_floor and not is_on_floor() and velocity.y < 0.0:
 		Dust.spawn(get_parent(), feet, &"jump")
-	if motor.state == &"dash" and state_before != &"dash" and _was_on_floor:
+	if motor.state == &"roll" and state_before != &"roll" and _was_on_floor:
 		Dust.spawn(get_parent(), feet, &"dash")
 
 	if is_on_floor() and motor.state == &"run":
@@ -217,7 +246,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 	else:
 		_run_dust_time = 0.0
 
-	if motor.state == &"dash":
+	if motor.state == &"roll":
 		_afterimage_time -= delta
 		if _afterimage_time <= 0.0:
 			Afterimage.spawn(get_parent(), _sprite)
@@ -237,24 +266,22 @@ func _current_animation() -> StringName:
 	var overriding := _overriding_animation()
 	if overriding != &"":
 		return overriding
-	# Moving off cuts a landing short; the other one-shots are deliberate and play out.
+	# Moving off cuts a landing short.
 	if _sprite.is_playing() and _sprite.animation in ONE_SHOTS:
-		if _sprite.animation != &"land" or (is_on_floor() and motor.state != &"run"):
+		if is_on_floor() and motor.state != &"run":
 			return _sprite.animation
 	if motor.state == &"wall":
-		return &"fall"  # the sheet has no wall-slide row
+		return &"fall"  # the hero strips have no wall slide
 	return motor.state
 
 
 func _overriding_animation() -> StringName:
 	if _knockback_time > 0.0:
 		return &"hurt"
-	if _attack_time > 0.0:
-		return _attack_animation
-	if _heal_progress > 0.0:
-		return &"heal"
-	if motor.state == &"dash":
-		return &"dash"
+	if _swing != &"":
+		return &"attack_air" if _swing == &"attack_pogo" else _swing
+	if motor.state == &"roll":
+		return &"roll"
 	return &""
 
 
@@ -265,144 +292,65 @@ func _play_once(animation: StringName) -> void:
 	_sprite.frame = 0
 
 
-## A carried prop (a child of the player) is always the one used, so it can be put down anywhere.
-func _interact_with_nearest() -> void:
-	var carried := find_children("*", "Interactable", false, false)
-	if not carried.is_empty():
-		carried[0].interacted.emit(self)
+func _tick_attack(input: MotorInput, delta: float) -> void:
+	var pressed := Input.is_action_just_pressed(&"attack")
+	if _swing == &"":
+		_combo_grace = maxf(0.0, _combo_grace - delta)
+		if _combo_grace <= 0.0:
+			_combo_index = 0
+		if pressed and motor.state != &"roll" and _knockback_time <= 0.0:
+			_start_swing(input)
 		return
-	var nearest: Interactable
-	for interactable: Interactable in get_tree().get_nodes_in_group(&"interactable"):
-		if not interactable.overlaps_body(self):
-			continue
-		if nearest == null or interactable.global_position.distance_to(global_position) < nearest.global_position.distance_to(global_position):
-			nearest = interactable
-	if nearest != null:
-		nearest.interacted.emit(self)
 
-
-func _steal_nearest_wisp() -> void:
-	var nearest: ShadowWisp
-	for wisp: ShadowWisp in get_tree().get_nodes_in_group(&"shadow_wisp"):
-		if not wisp.overlaps_body(self):
-			continue
-		if nearest == null or wisp.global_position.distance_to(global_position) < nearest.global_position.distance_to(global_position):
-			nearest = wisp
-	if nearest == null:
+	_swing_left -= delta
+	if pressed and _swing_left <= Tuning.COMBAT.comboBuffer:
+		_combo_queued = true
+	var progress := 1.0 - _swing_left / _swing_length
+	_hitbox.monitoring = progress >= Tuning.COMBAT.activeFrom and progress <= Tuning.COMBAT.activeTo
+	if _hitbox.monitoring:
+		_resolve_swing()
+	if _swing_left > 0.0:
 		return
-	var power := nearest.absorb()
-	if power != &"":
-		stolen = StolenShadow.of(power)
-		_play_once(&"steal")
+	var queued := _combo_queued
+	_end_swing()
+	if queued:
+		_start_swing(input)
 
 
-func _use_shadow_power() -> void:
-	if stolen == null or not stolen.use():
-		return
-	_play_once(&"shadow_power")
-	match stolen.power:
-		&"flash":
-			_flash()
-		_:
-			push_error("Unknown shadow power '%s'. Add it to Player._use_shadow_power()." % stolen.power)
-
-
-func _flash() -> void:
-	add_child(FlashRing.new())
-	for enemy in get_tree().get_nodes_in_group(&"enemy"):
-		if enemy is Enemy and enemy.global_position.distance_to(global_position) <= Tuning.STEAL.flash_radius:
-			enemy.stun(Tuning.STEAL.flash_stun)
-
-
-## Light burns without knockback; returns true when it killed the player.
-func _take_light_damage(delta: float) -> bool:
-	var burn := darkness.tick(delta, _lit)
-	if burn == 0 or not health.damage(burn):
-		return false
-	if health.is_dead():
-		_die()
-	return health.is_dead()
-
-
-## Holding down on the ground in the dark heals; the player stays put while doing it.
-func _tick_heal(input: MotorInput, delta: float) -> void:
-	var holding: bool = input.down and not input.jump_pressed and not input.dash_pressed \
-		and is_on_floor() and absf(motor.velocity.x) < HEAL_MAX_SPEED \
-		and health.hp < health.max_hp and darkness.can_heal(_lit)
-	if not holding:
-		_heal_progress = 0.0
-		return
-	input.left = false
-	input.right = false
-	_heal_progress += delta
-	if _heal_progress < Tuning.DARKNESS.heal_time:
-		return
-	_heal_progress = 0.0
-	darkness.spend_heal()
-	health.heal(Tuning.DARKNESS.heal_amount)
-
-
-func _read_input() -> MotorInput:
-	var input := MotorInput.new()
-	input.left = Input.is_action_pressed(&"move_left")
-	input.right = Input.is_action_pressed(&"move_right")
-	input.up = Input.is_action_pressed(&"move_up")
-	input.down = Input.is_action_pressed(&"move_down")
-	input.jump_pressed = Input.is_action_just_pressed(&"jump")
-	_bouncing = _bouncing and motor.velocity.y < 0.0
-	input.jump_held = Input.is_action_pressed(&"jump") or _bouncing
-	input.dash_pressed = Input.is_action_just_pressed(&"dash")
-	return input
-
-
-func _tick_attack(delta: float) -> void:
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-	if _attack_time > 0.0:
-		_attack_time -= delta
-		if _attack_time <= 0.0:
-			_end_attack()
-		else:
-			var progress: float = 1.0 - _attack_time / Tuning.COMBAT.playerAttackTime
-			_slash.frame = mini(int(progress * _slash.hframes), _slash.hframes - 1)
-			_resolve_swing()
-	elif Input.is_action_just_pressed(&"attack") and _attack_cooldown <= 0.0:
-		_start_attack()
-
-
-func _start_attack() -> void:
+func _start_swing(input: MotorInput) -> void:
 	var combat := Tuning.COMBAT
-	_attack_time = combat.playerAttackTime
-	_attack_cooldown = combat.playerAttackCooldown
+	_combo_queued = false
 	_swing_hits.clear()
-
-	var vertical := int(Input.is_action_pressed(&"move_down") and not is_on_floor()) - int(Input.is_action_pressed(&"move_up"))
-	_attack_down = vertical > 0
-	_attack_animation = [&"attack_up", &"attack_side", &"attack_down"][vertical + 1]
-	_sprite.play(_attack_animation)
+	if not is_on_floor():
+		_swing = &"attack_pogo" if input.down else &"attack_air"
+		_swing_length = combat.airTime
+		_swing_damage = combat.airDamage
+	elif motor.state == &"crouch":
+		_swing = &"attack_crouch"
+		_swing_length = combat.crouchTime
+		_swing_damage = combat.crouchDamage
+	else:
+		_swing = [&"attack_1", &"attack_2", &"attack_3"][_combo_index]
+		_swing_length = combat.comboTime[_combo_index]
+		_swing_damage = combat.comboDamage[_combo_index]
+		_combo_index = (_combo_index + 1) % 3
+		_combo_grace = combat.comboGrace
+		if _swing == &"attack_3":
+			motor.velocity = Vector2(motor.facing * FINISHER_HOP.x, FINISHER_HOP.y)
+			velocity = motor.velocity
+	_swing_left = _swing_length
+	var box: Array = SWINGS[_swing]
+	_hitbox_shape.shape.size = box[0]
+	_hitbox_shape.position = Vector2(box[1].x * motor.facing, box[1].y)
+	_sprite.play(_overriding_animation())
 	_sprite.frame = 0  # a repeated swing restarts its animation
-	var reach: float = combat.playerAttackReach
-	var width: float = combat.playerAttackWidth
-	var size := Vector2(reach, width)
-	var offset := Vector2(motor.facing * (BODY_SIZE.x + reach) / 2.0, 0.0)
-	if vertical != 0:
-		size = Vector2(width, reach)
-		offset = Vector2(0.0, vertical * (BODY_SIZE.y + reach) / 2.0)
-
-	_hitbox_shape.shape.size = size
-	_hitbox_shape.position = offset
-	# slash.png is drawn for a swing to the right; up and down swings turn it a quarter.
-	_slash.position = offset
-	_slash.rotation = vertical * PI / 2.0
-	_slash.flip_h = vertical == 0 and motor.facing < 0
-	_slash.frame = 0
-	_slash.visible = true
-	_hitbox.monitoring = true
 
 
-func _end_attack() -> void:
-	_attack_time = 0.0
+func _end_swing() -> void:
+	_swing = &""
+	_swing_left = 0.0
+	_combo_queued = false
 	_hitbox.set_deferred(&"monitoring", false)
-	_slash.visible = false
 
 
 func _resolve_swing() -> void:
@@ -411,14 +359,14 @@ func _resolve_swing() -> void:
 			continue
 		_swing_hits.append(target)
 		if target.has_method(&"take_hit"):
-			target.take_hit(Tuning.COMBAT.playerAttackDamage, global_position.x)
+			target.take_hit(_swing_damage, global_position.x)
 			if target.is_in_group(&"enemy"):
-				darkness.add_hit()
 				hit_enemy.emit(target)
-				GameFeel.hit_stop()
+				GameFeel.hit_stop(0.09 if _swing == &"attack_3" else 0.05)
+				GameFeel.shake(2.0 if _swing != &"attack_3" else 4.0, 0.12)
 		elif not _is_hazard(target):
 			continue
-		if _attack_down and not is_on_floor():
+		if _swing == &"attack_pogo":
 			motor.velocity.y = -Tuning.PHYS.jumpSpeed * 0.85
 			velocity.y = motor.velocity.y
 			_bouncing = true  # keeps the variable-jump cut from eating the bounce

@@ -7,9 +7,7 @@ const ROWS := [
 	["Viser bas / se soigner (maintenir, dans le noir)", [&"move_down"]],
 	["Sauter (hauteur variable)", [&"jump"]],
 	["Attaquer", [&"attack"]],
-	["Dash", [&"dash"]],
-	["Voler une ombre", [&"steal"]],
-	["Pouvoir d'ombre volée", [&"shadow_power"]],
+	["Roulade", [&"dash"]],
 	["Pause", [&"pause"]],
 ]
 const FAMILIES := [

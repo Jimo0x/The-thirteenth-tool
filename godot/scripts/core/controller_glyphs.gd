@@ -28,8 +28,6 @@ const PAD_TEMPLATES := {
 	jump = "{bottom}",
 	attack = "{left}",
 	dash = "{right} / {rb}",
-	steal = "{top}",
-	shadow_power = "{lb}",
 	pause = "{start}",
 }
 
