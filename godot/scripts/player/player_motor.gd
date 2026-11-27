@@ -56,7 +56,8 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 
 	var accel: float = (phys.runAccel if want != 0 else phys.runDecel) if on_floor else phys.airAccel
 	velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
-	velocity.y = minf(velocity.y + phys.gravity * dt, phys.maxFall)
+	var hanging: bool = not on_floor and input.jump_held and absf(velocity.y) < phys.apexSpeed
+	velocity.y = minf(velocity.y + phys.gravity * (phys.apexGravityMul if hanging else 1.0) * dt, phys.maxFall)
 
 	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
 	if on_wall and velocity.y > 0.0:

@@ -73,6 +73,10 @@ const CHAIN_BONUS := 0.15
 const CHAIN_MAX := 4
 const CHAIN_COLOR := Color(2.2, 1.6, 0.7)
 const LAND_SQUASH := Vector2(1.15, 0.85)
+const JUMP_STRETCH := Vector2(0.86, 1.16)
+const SKID_SQUASH := Vector2(1.1, 0.92)
+## Forward lean at full run, in radians.
+const RUN_LEAN := 0.07
 const SQUASH_RECOVERY := 2.5
 const RUN_DUST_INTERVAL := 0.2
 const AFTERIMAGE_INTERVAL := 0.035
@@ -86,7 +90,7 @@ const OUTFITS := [
 	{name = "Tenue de cendre", cape = Color(0.95, 0.45, 0.12), aura = Color(2.4, 1.0, 0.3)},
 	{name = "Tenue spectrale", cape = Color(0.35, 0.45, 1.0), aura = Color(0.6, 1.2, 2.6)},
 ]
-const OUTFIT_SHADER := "shader_type canvas_item;\nuniform vec4 cape : source_color = vec4(1.0, 0.0, 0.0, 1.0);\nuniform float amount = 0.0;\nvoid fragment() {\n\tvec4 c = COLOR;\n\tfloat red = c.r - max(c.g, c.b);\n\tif (red > 0.12 && max(c.g, c.b) < c.r * 0.5) {\n\t\tfloat light = c.r * 1.15;\n\t\tc.rgb = mix(c.rgb, cape.rgb * light + vec3(red * 0.15), amount);\n\t}\n\tCOLOR = c;\n}\n"
+const OUTFIT_SHADER := "shader_type canvas_item;\nuniform vec4 cape : source_color = vec4(1.0, 0.0, 0.0, 1.0);\nuniform float amount = 0.0;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nuniform vec4 rim : source_color = vec4(1.0, 0.85, 0.6, 0.35);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tfloat red = c.r - max(c.g, c.b);\n\t\tif (red > 0.12 && max(c.g, c.b) < c.r * 0.5) {\n\t\t\tc.rgb = mix(c.rgb, cape.rgb * c.r * 1.15 + vec3(red * 0.15), amount);\n\t\t}\n\t\tif (texture(TEXTURE, UV - vec2(0.0, px.y)).a < 0.1) {\n\t\t\tc.rgb = mix(c.rgb, rim.rgb, rim.a);\n\t\t}\n\t\tCOLOR = c * tint;\n\t}\n}\n"
 ## Corner correction: bumping the head on a ledge's corner slides her past it, this far at most.
 const CORNER_SLIDE := 6
 const DISSOLVE_SHADER := "shader_type canvas_item;\nuniform float burn = 0.0;\nfloat hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = hash(UV / TEXTURE_PIXEL_SIZE * 0.5) * 0.7 + (1.0 - UV.y) * 0.3;\n\tif (n < burn) { discard; }\n\tfloat edge = smoothstep(burn + 0.12, burn, n);\n\tCOLOR = vec4(mix(c.rgb, vec3(2.4, 0.9, 0.3), edge), c.a);\n}\n"
@@ -116,6 +120,7 @@ var _chain := 0
 var _chain_weapon := &""
 var _chain_left := 0.0
 var _was_on_floor := true
+var _facing_before := 1
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
 var outfit := 0
@@ -595,6 +600,12 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 		_play_once(&"land")
 	elif _was_on_floor and not is_on_floor() and velocity.y < 0.0:
 		Dust.spawn(get_parent(), feet, &"jump")
+		_sprite.scale = JUMP_STRETCH
+	# Turning on a run skids: a puff of dust and a squat.
+	if is_on_floor() and motor.facing != _facing_before and absf(velocity.x) > 60.0:
+		Dust.spawn(get_parent(), feet, &"dash")
+		_sprite.scale = SKID_SQUASH
+	_facing_before = motor.facing
 	if motor.state == &"roll" and state_before != &"roll" and _was_on_floor:
 		Dust.spawn(get_parent(), feet, &"dash")
 
@@ -621,6 +632,8 @@ func _animate() -> void:
 	_place_sprite(rolling)
 	if rolling:
 		_sprite.rotation = motor.roll_progress() * TAU * motor.facing
+	elif is_on_floor() and motor.state == &"run":
+		_sprite.rotation = RUN_LEAN * motor.facing * absf(velocity.x) / Tuning.PHYS.runSpeed
 	var animation := _current_animation()
 	if _sprite.animation != animation:
 		_sprite.play(animation)

@@ -11,6 +11,9 @@ const PHYS := {
 	jumpSpeed = 380.0,
 	doubleJumpSpeed = 330.0,
 	jumpCutMul = 0.45,
+	## Near the top of a held jump gravity eases off for a beat of hang time.
+	apexSpeed = 45.0,
+	apexGravityMul = 0.55,
 	coyoteTime = 0.09,
 	jumpBuffer = 0.10,
 	rollSpeed = 250.0,
