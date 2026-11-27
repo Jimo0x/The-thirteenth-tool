@@ -4,6 +4,7 @@ extends StaticBody2D
 ## rises. Once the boss is gone for good the room has no gates.
 
 const RISE := 0.8
+const DROP := 0.2
 
 var _open := false
 var _shape := CollisionShape2D.new()
@@ -14,6 +15,9 @@ func _ready() -> void:
 	_shape.shape = RectangleShape2D.new()
 	_shape.shape.size = Vector2(Room.TILE, Room.TILE)
 	add_child(_shape)
+	var drop := create_tween()
+	drop.tween_property(self, "position:y", position.y, DROP).from(position.y - Room.TILE * 2.0).set_ease(Tween.EASE_IN)
+	drop.parallel().tween_property(self, "modulate:a", 1.0, DROP).from(0.0)
 
 
 func _physics_process(_delta: float) -> void:

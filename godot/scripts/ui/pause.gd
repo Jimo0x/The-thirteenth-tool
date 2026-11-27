@@ -13,6 +13,8 @@ const TITLE := "res://scenes/title.tscn"
 const GIGAN_COLOR := Color("#b48ce0")
 
 var _cursor := 0
+## The first press on "Retour au titre" only asks; the second leaves.
+var _quit_asked := false
 
 @onready var _label: Label = $Label
 @onready var _menu: Control = $Menu
@@ -33,6 +35,7 @@ func _process(_delta: float) -> void:
 		_label.visible = get_tree().paused
 		_menu.visible = get_tree().paused
 		_cursor = 0
+		_quit_asked = false
 	# Paused by the Livre, this menu is hidden and must not read the Livre's keys.
 	if not _menu.visible:
 		return
@@ -42,6 +45,8 @@ func _process(_delta: float) -> void:
 	# Weapon slots, then the owned Gigans, then "back to the title".
 	var quit_row := Arsenal.SLOTS + arsenal.gigans_owned.size()
 	var rows := quit_row + 1
+	if MenuInput.down() or MenuInput.up():
+		_quit_asked = false
 	if MenuInput.down():
 		_cursor = (_cursor + 1) % rows
 		Sound.play(&"menu_move", 0.05, -6.0)
@@ -51,6 +56,9 @@ func _process(_delta: float) -> void:
 	elif _cursor < Arsenal.SLOTS and MenuInput.sideways() != 0:
 		_cycle_weapon(arsenal, _cursor, MenuInput.sideways())
 		Sound.play(&"menu_move", 0.0, -4.0)
+	elif _cursor == quit_row and Input.is_action_just_pressed(&"jump") and not _quit_asked:
+		_quit_asked = true
+		Sound.play(&"menu_move", 0.0, -2.0)
 	elif _cursor == quit_row and Input.is_action_just_pressed(&"jump"):
 		get_tree().paused = false
 		get_tree().change_scene_to_file(TITLE)
@@ -108,13 +116,14 @@ func _draw_menu() -> void:
 		_text(font, at + Vector2(18, 0), "%s%s  (%d)" % ["> " if selected else "", gigan.name, gigan.cost], INK if selected else DIM)
 		at.y += ROW_HEIGHT
 	var quit_selected := _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size()
-	_text(font, Vector2(PANEL.end.x - 110, PANEL.position.y + 30), "> Retour au titre" if quit_selected else "  Retour au titre", Settings.accent_color() if quit_selected else DIM)
+	var quit_label := "Vraiment ?" if _quit_asked else "Retour au titre"
+	_text(font, Vector2(PANEL.end.x - 110, PANEL.position.y + 30), ("> " if quit_selected else "  ") + quit_label, Settings.accent_color() if quit_selected else DIM)
 	_text(font, Vector2(PANEL.position.x + 12, PANEL.end.y - 8), _description(arsenal), INK)
 
 
 func _description(arsenal: Arsenal) -> String:
 	if _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size():
-		return "La nuit recommencera depuis les douves."
+		return "Appuie encore pour quitter : tu reprendras au dernier Cierge." if _quit_asked else "Retour à l'écran titre."
 	if _cursor < Arsenal.SLOTS:
 		var weapon := arsenal.slots[_cursor]
 		return "D'autres armes attendent sur leurs présentoirs." if weapon == Arsenal.NONE else Weapons.ALL[weapon].blurb

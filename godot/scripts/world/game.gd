@@ -83,8 +83,11 @@ func _on_rested() -> void:
 	_save()
 
 
-## Holds the boss and Ysolde still while the intro plays, then lets the fight begin.
+## The gates slam behind Ysolde; the boss and she hold still while the intro plays, then the
+## fight begins.
 func _meet(boss: Boss, path: String) -> void:
+	Sound.play(&"slam", 0.0)
+	GameFeel.shake(4.0, 0.3)
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
 	player.arsenal.see(boss.bestiary_id())

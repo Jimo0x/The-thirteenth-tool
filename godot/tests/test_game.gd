@@ -182,3 +182,22 @@ func test_the_book_keys_do_not_reach_the_pause_menu() -> void:
 	t.ok(game.is_inside_tree(), "still in the game")
 	t.paused = false
 	game.queue_free()
+
+
+func test_going_back_to_the_title_asks_first() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	var pause = game.get_node(^"Pause")
+	await _tap_pause()
+	for action: StringName in [&"move_up", &"jump"]:
+		Input.action_press(action)
+		await t.process_frame
+		await t.process_frame
+		Input.action_release(action)
+		await t.process_frame
+	t.ok(pause._quit_asked and game.is_inside_tree(), "the first press on the last row only asks")
+	await _tap_pause()
+	t.ok(not pause._quit_asked, "closing the menu forgets the question")
+	t.paused = false
+	game.queue_free()
