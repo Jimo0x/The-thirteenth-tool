@@ -9,6 +9,8 @@ const GLYPHS := {".": EMPTY, "#": SOLID, "-": ONE_WAY, "^": HAZARD}
 ## Gigan altar, Cierge votif (save point), wolf, Jument de Minuit, boss gate; town scenery: house,
 ## lamp, crate, crate stack, barrel, well, wagon, sign (see Prop); pickups: Larme de cierge, Cire, technique scroll (see Room.PICKUPS).
 const ENTITY_GLYPHS := "*hgsBofamcvwNGHLkKburptxq"
+## A false wall: solid stone until broken (see BreakableWall). Listed among the entities too.
+const SECRET_WALL := "W"
 
 var width := 0
 var height := 0
@@ -35,6 +37,9 @@ static func parse(text: String) -> RoomLayout:
 			if glyph in ENTITY_GLYPHS:
 				layout.entities.append([glyph, Vector2i(x, y)])
 				glyph = "."
+			elif glyph == SECRET_WALL:
+				layout.entities.append([glyph, Vector2i(x, y)])
+				glyph = "#"
 			if not GLYPHS.has(glyph):
 				push_error("RoomLayout: unknown glyph \"%s\". Use . # - ^ or %s" % [glyph, ENTITY_GLYPHS])
 				return RoomLayout.new()
@@ -42,6 +47,11 @@ static func parse(text: String) -> RoomLayout:
 	layout.width = width
 	layout.height = rows.size()
 	return layout
+
+
+## Opens a cell for good (a false wall broken).
+func clear(x: int, y: int) -> void:
+	_cells[y * width + x] = EMPTY
 
 
 func cell(x: int, y: int) -> int:

@@ -53,6 +53,23 @@ const TOWN_TILES := {
 	spike = Color("#d8cfc4"),
 	spike_shadow = Color("#6e6260"),
 }
+## The château: gold-trimmed stone on top, slabs of veined marble inside (`blocks`: the top-left
+## cell of each 2x2 slab).
+const HALL_TILES := {
+	texture = preload("res://assets/gothicvania/hall/tileset.png"),
+	top = [[Vector2i(2, 2), Vector2i(3, 2)]],
+	fill = [[Vector2i(2, 3), Vector2i(3, 3)]],
+	blocks = [Vector2i(12, 6), Vector2i(15, 6), Vector2i(18, 6), Vector2i(12, 9), Vector2i(18, 9), Vector2i(12, 12), Vector2i(15, 12), Vector2i(18, 12)],
+	top_left = Vector2i(5, 2),
+	top_right = Vector2i(5, 2),
+	fill_left = Vector2i(2, 3),
+	fill_right = Vector2i(3, 3),
+	one_way = [Vector2i(5, 2), Vector2i(5, 2)],
+	blank = Vector2i(2, 5),
+	rim = Color("#5a3e14"),
+	spike = Color("#e0c890"),
+	spike_shadow = Color("#7a6040"),
+}
 const TOWN_DIR := "res://assets/gothicvania/town/"
 ## What sets a biome apart: the sky colour, the light, the tint of the stone (brighter than the
 ## dimmed backdrop so the walkable tiles read at a glance) and the backdrop layers, far to near,
@@ -78,6 +95,13 @@ const BIOMES := {
 			[preload(TOWN_DIR + "town.png"), 0.3, 236.0, Color(0.8, 0.85, 0.9)],
 		],
 	},
+	&"hall": {
+		tiles = HALL_TILES,
+		sky = Color("#0d1a1f"),
+		ambient = Color(0.95, 0.95, 1.0),
+		tile_tint = Color(1.75, 1.65, 1.5),
+		layers = [[preload("res://assets/gothicvania/hall/background.png"), 0.35, 300.0, Color(1.0, 1.1, 1.15)]],
+	},
 }
 const DECO_ROW_OFFSET := Vector2i(0, -1)
 
@@ -100,6 +124,7 @@ var _spawns := {}
 func _ready() -> void:
 	_tiles = BIOMES[biome].tiles
 	_layout = RoomLayout.parse(layout)
+	_open_broken_walls()
 	bounds = Rect2i(0, 0, _layout.width * TILE, _layout.height * TILE)
 	_build_atmosphere()
 	_build_tiles()
@@ -143,6 +168,10 @@ static func pick_tile(room_layout: RoomLayout, x: int, y: int, tiles: Dictionary
 			return [tiles.top_right, tiles.top_right + DECO_ROW_OFFSET]
 		var top: Vector2i = _pair(tiles.top, x, y)
 		return [top, top + DECO_ROW_OFFSET]
+	# Under a cap the stone runs one row deeper before the marble starts.
+	if tiles.has("blocks") and room_layout.is_solid(x, y - 2):
+		var slab: Vector2i = tiles.blocks[posmod(hash(Vector2i(floori(x / 2.0), floori(y / 2.0))), tiles.blocks.size())]
+		return [slab + Vector2i(posmod(x, 2), posmod(y, 2)), none]
 	if open_left:
 		return [tiles.fill_left, none]
 	if open_right:
@@ -267,8 +296,11 @@ func _build_spikes() -> void:
 
 
 func _place_entities() -> void:
+	_place_false_walls()
 	for entity: Array in _layout.entities:
 		var node: Node2D
+		if entity[0] == RoomLayout.SECRET_WALL:
+			continue
 		if Prop.KINDS.has(entity[0]):
 			add_child(Prop.make(entity[0], entity[1]))
 			continue
@@ -302,6 +334,58 @@ func _place_entities() -> void:
 			continue
 		node.position = (Vector2(entity[1]) + Vector2(0.5, 0.5)) * TILE
 		add_child(node)
+
+
+## Runs of W stacked in a column, top cell first: each run is one false wall.
+func _false_wall_runs() -> Array:
+	var runs := []
+	for entity: Array in _layout.entities:
+		if entity[0] != RoomLayout.SECRET_WALL:
+			continue
+		var cell: Vector2i = entity[1]
+		var run: Array = runs.filter(func(other: Array) -> bool: return other[-1] == cell + Vector2i.UP)
+		if run.is_empty():
+			runs.append([cell])
+		else:
+			run[0].append(cell)
+	return runs
+
+
+func _wall_id(run: Array) -> String:
+	return "wall:%s:%d:%d" % [room_id, run[0].x, run[0].y]
+
+
+## Walls broken on an earlier visit are open stone before the tiles are laid.
+func _open_broken_walls() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null:
+		return
+	for run: Array in _false_wall_runs():
+		if _wall_id(run) in player.arsenal.found:
+			for cell: Vector2i in run:
+				_layout.clear(cell.x, cell.y)
+
+
+func _place_false_walls() -> void:
+	for run: Array in _false_wall_runs():
+		if _layout.cell(run[0].x, run[0].y) != RoomLayout.SOLID:
+			continue
+		var wall := BreakableWall.new()
+		wall.id = _wall_id(run)
+		wall.cells.assign(run)
+		wall.broken.connect(_open_wall)
+		add_child(wall)
+
+
+## The broken wall's stone goes, with the cap on top of it.
+func _open_wall(cells: Array[Vector2i]) -> void:
+	var tiles := get_node(^"Tiles") as TileMapLayer
+	var deco := get_node(^"Deco") as TileMapLayer
+	for cell in cells:
+		_layout.clear(cell.x, cell.y)
+		tiles.erase_cell(cell)
+	deco.erase_cell(cells[0] + Vector2i.UP)
+	get_node(^"Rims").queue_redraw()
 
 
 ## Every tile collides as a full square; one-way planks only from above.

@@ -93,7 +93,7 @@ func collect(id: String) -> bool:
 			flask_sips = mini(flask_sips + 1, flask_capacity())
 		"cire":
 			cire += 1
-		var kind:
+		var kind when Techniques.ALL.has(StringName(kind)):
 			learn_technique(StringName(kind))
 	changed.emit()
 	return true

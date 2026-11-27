@@ -176,3 +176,29 @@ func test_one_way_tile_catches_a_falling_body() -> void:
 	t.ok(body.is_on_floor(), "body lands on the one-way tile")
 	t.near(body.position.y, 48.0 - 16.0, 1.0, "body rests on top of the tile")
 	room.queue_free()
+
+
+func test_a_false_wall_breaks_open_for_good() -> void:
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	t.root.add_child(player)
+	var room := Room.new()
+	room.room_id = &"test"
+	room.layout = "#####\n#.W.#\n#.W.#\n#####"
+	t.root.add_child(room)
+	var tiles: TileMapLayer = room.get_node("Tiles")
+	t.ok(tiles.get_cell_source_id(Vector2i(2, 1)) != -1, "a false wall is tiled like stone")
+	var wall: BreakableWall = room.find_children("*", "BreakableWall", false, false)[0]
+	t.eq(wall.cells.size(), 2, "the stacked cells make one wall")
+	for i in BreakableWall.HITS:
+		wall.take_hit(1, 0.0)
+	t.eq(tiles.get_cell_source_id(Vector2i(2, 2)), -1, "enough blows open it")
+	t.ok("wall:test:2:1" in player.arsenal.found, "and it is remembered")
+	room.free()
+	var again := Room.new()
+	again.room_id = &"test"
+	again.layout = "#####\n#.W.#\n#.W.#\n#####"
+	t.root.add_child(again)
+	t.eq(again.get_node("Tiles").get_cell_source_id(Vector2i(2, 1)), -1, "it stays open on the next visit")
+	t.eq(again.find_children("*", "BreakableWall", false, false).size(), 0, "with no wall left to break")
+	again.free()
+	player.free()
