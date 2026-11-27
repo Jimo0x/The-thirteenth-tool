@@ -89,3 +89,28 @@ func test_town_rooms_draw_the_night_town() -> void:
 	t.root.add_child(room)
 	t.eq(room.find_children("Backdrop*", "Parallax2D", false, false).size(), Room.BIOMES[&"town"].layers.size(), "one parallax layer per town picture")
 	room.free()
+
+
+func test_meeting_a_boss_talks_once_then_names_it() -> void:
+	SaveGame.erase()
+	var game: Game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	game.load_room("res://scenes/rooms/ville_04.tscn", &"start")
+	await t.process_frame
+	var intro: BossIntro = game.find_children("*", "BossIntro", false, false)[0]
+	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
+	t.ok(intro.lines.size() > 0, "the first meeting has words")
+	t.ok(not mare.is_physics_processing(), "the mare waits while they speak")
+	t.ok(not game.player.is_physics_processing(), "and so does Ysolde")
+	await t.create_timer(BossIntro.BARS_TIME + 0.05).timeout
+	for i in intro.lines.size() * 2:
+		intro.advance()
+	t.ok(mare.is_physics_processing(), "after the last line the fight begins")
+	t.ok(game.player.is_physics_processing(), "Ysolde moves again")
+	game.load_room("res://scenes/rooms/ville_04.tscn", &"start")
+	await t.process_frame
+	var again: Array = game.find_children("*", "BossIntro", false, false).filter(func(node: BossIntro) -> bool: return node.lines.is_empty())
+	t.eq(again.size(), 1, "the second meeting only shows the name")
+	game.queue_free()
+	SaveGame.erase()

@@ -1,7 +1,7 @@
 class_name Shrine
 extends Node2D
-## A Cierge votif: a stand of candles before a niche. Up lights it: Ysolde heals, the game is
-## saved, and she wakes here after a death.
+## A Cierge votif: a stand of candles before a niche. Up lights it: Ysolde heals, her gourd is
+## filled, the game is saved, and she wakes here after a death.
 
 signal rested
 
@@ -44,6 +44,7 @@ func _process(delta: float) -> void:
 
 func rest(player: Player) -> void:
 	player.health.hp = player.health.max_hp
+	player.arsenal.refill_flask()
 	lit = true
 	rested.emit()
 	ImpactFx.spawn(get_parent(), global_position + Vector2(0, -10), FLAME, 26.0)

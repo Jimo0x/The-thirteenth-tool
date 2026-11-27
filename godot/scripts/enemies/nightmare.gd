@@ -42,6 +42,19 @@ func title() -> String:
 	return TITLE
 
 
+func epithet() -> String:
+	return "Jument du corbillard"
+
+
+func intro_lines() -> Array:
+	return [
+		[BossIntro.YSOLDE, "La jument du corbillard… C'est toi qui as tiré Aubin hors du marais."],
+		[TITLE, "Cent fois je l'ai ramené. Cent fois tu as pleuré sur la paille."],
+		[TITLE, "Laisse-moi courir, sonneuse. La nuit est à moi."],
+		[BossIntro.YSOLDE, "Pas celle-ci."],
+	]
+
+
 func enraged() -> bool:
 	return health.hp * 2 < health.max_hp
 

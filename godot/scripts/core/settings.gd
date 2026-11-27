@@ -28,6 +28,7 @@ const REBINDABLE := [
 	[&"attack", "Attaquer"],
 	[&"dash", "Roulade"],
 	[&"parry", "Parade"],
+	[&"heal", "Se soigner (gourde)"],
 	[&"swap_weapon", "Changer d'arme"],
 	[&"pause", "Pause"],
 ]
@@ -40,6 +41,8 @@ var fullscreen := false
 var window_scale := 0
 ## Whole multiples only (sharp pixels, black borders) or stretched to fill the screen.
 var pixel_perfect := true
+## Off by default: the boss's health is read from the boss, not from a bar.
+var boss_health_bar := false
 var story_seen := false
 ## Tests turn this off so they never touch the player's real file.
 var persist := true
@@ -92,6 +95,7 @@ func load_file() -> void:
 	window_scale = maxi(0, file.get_value("display", "scale", window_scale))
 	pixel_perfect = file.get_value("display", "pixel_perfect", pixel_perfect)
 	story_seen = file.get_value("story", "seen", story_seen)
+	boss_health_bar = file.get_value("display", "boss_health_bar", boss_health_bar)
 	_bindings = file.get_value("controls", "bindings", {})
 	apply_bindings()
 
@@ -110,6 +114,7 @@ func save() -> void:
 	file.set_value("display", "scale", window_scale)
 	file.set_value("display", "pixel_perfect", pixel_perfect)
 	file.set_value("story", "seen", story_seen)
+	file.set_value("display", "boss_health_bar", boss_health_bar)
 	file.set_value("controls", "bindings", _bindings)
 	var error := file.save(PATH)
 	if error != OK:

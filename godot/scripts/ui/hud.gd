@@ -61,7 +61,23 @@ func _draw_hud() -> void:
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), HEALTH_COLOR)
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, 2.0)), HEALTH_COLOR.lightened(0.3))
 	_draw_weapons(player.arsenal, MARGIN + Vector2(0, 16))
+	_draw_flask(player.arsenal, MARGIN + Vector2(bar.size.x + 10, 0))
 	_draw_boss()
+
+
+## The gourd beside the health bar: a bottle whose liquid shows what is left, and one pip per
+## sip it can hold.
+func _draw_flask(arsenal: Arsenal, at: Vector2) -> void:
+	var body := Rect2(at + Vector2(0, 3), Vector2(8, 9))
+	_canvas.draw_rect(Rect2(at + Vector2(2, 0), Vector2(4, 3)), FRAME_COLOR)
+	_canvas.draw_rect(body.grow(1.0), FRAME_COLOR)
+	_canvas.draw_rect(body, BACK_COLOR)
+	var full := float(arsenal.flask_sips) / arsenal.flask_capacity()
+	var liquid := Rect2(body.position + Vector2(0, body.size.y * (1.0 - full)), Vector2(body.size.x, body.size.y * full))
+	_canvas.draw_rect(liquid, Player.DRINK_COLOR * 0.8)
+	for sip in arsenal.flask_capacity():
+		var pip := Rect2(at + Vector2(12 + sip * 5, 5), Vector2(3, 5))
+		_canvas.draw_rect(pip, Player.DRINK_COLOR if sip < arsenal.flask_sips else Color(FRAME_COLOR, 0.3))
 
 
 func _draw_weapons(arsenal: Arsenal, at: Vector2) -> void:
@@ -84,11 +100,16 @@ func _draw_weapons(arsenal: Arsenal, at: Vector2) -> void:
 
 func _draw_boss() -> void:
 	var boss := get_tree().get_first_node_in_group(&"boss") as Enemy
-	if boss == null or boss.is_dead():
+	# While the intro strikes the name, the HUD does not repeat it.
+	if boss == null or boss.is_dead() or get_tree().get_first_node_in_group(&"boss_intro") != null:
 		return
 	var view := _canvas.size
 	var bar := Rect2(Vector2((view.x - BOSS_BAR.x) / 2.0, view.y - 18), BOSS_BAR)
 	var font := _canvas.get_theme_default_font()
+	_canvas.draw_string_outline(font, bar.position + Vector2(0, -4), boss.title(), HORIZONTAL_ALIGNMENT_CENTER, BOSS_BAR.x, FONT_SIZE, 3, Color.BLACK)
 	_canvas.draw_string(font, bar.position + Vector2(0, -4), boss.title(), HORIZONTAL_ALIGNMENT_CENTER, BOSS_BAR.x, FONT_SIZE, FRAME_COLOR)
+	# The bar is an option: by default the fight is read from the boss itself.
+	if not Settings.boss_health_bar:
+		return
 	_canvas.draw_rect(bar.grow(1.0), BACK_COLOR)
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss.health.hp / boss.health.max_hp, bar.size.y)), Color("#e07a2a"))

@@ -45,6 +45,18 @@ func title() -> String:
 	return TITLE
 
 
+func epithet() -> String:
+	return "Sacristain de la chapelle brûlée"
+
+
+func intro_lines() -> Array:
+	return [
+		[TITLE, "Ysolde… la petite sonneuse. Tu viens encore souffler mes cierges ?"],
+		[BossIntro.YSOLDE, "Tu étais le sacristain. Tu as laissé brûler la chapelle."],
+		[TITLE, "J'ai gardé la flamme. Trois cents nuits. Elle ne s'éteindra pas pour toi."],
+	]
+
+
 func enraged() -> bool:
 	return health.hp * 2 < health.max_hp
 

@@ -276,6 +276,9 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
+		elif entity[0] == "t":
+			node = Tear.new()
+			node.id = "%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "G":
 			node = Gate.new()
 		elif entity[0] in BOSS_GLYPHS and boss_down:

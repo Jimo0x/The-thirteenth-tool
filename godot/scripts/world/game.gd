@@ -8,6 +8,8 @@ var room: Room
 var checkpoint_room := ""
 ## Rooms whose boss is down for good.
 var bosses_down: Array[String] = []
+## Rooms whose boss has already spoken: the next meetings skip the words, not the name.
+var bosses_met: Array[String] = []
 
 @onready var player: Player = $Player
 
@@ -22,6 +24,7 @@ func _ready() -> void:
 		return
 	player.arsenal.load_dict(save.arsenal)
 	bosses_down.assign(save.bosses_down)
+	bosses_met.assign(save.bosses_met)
 	checkpoint_room = save.room
 	load_room(checkpoint_room, &"shrine")
 	player.health.hp = player.health.max_hp
@@ -30,6 +33,7 @@ func _ready() -> void:
 ## Dying wakes Ysolde at the last Cierge votif (or the start of the room before she lit one),
 ## with the room's enemies back as they were.
 func _respawn() -> void:
+	player.arsenal.refill_flask()
 	if checkpoint_room == "":
 		load_room(room.scene_file_path, &"start")
 		player.respawn_at(room.spawn_position(&"start"))
@@ -56,6 +60,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		shrine.rested.connect(_on_rested)
 	for boss in room.find_children("*", "Enemy", true, false).filter(func(enemy: Enemy) -> bool: return enemy.is_in_group(&"boss")):
 		boss.defeated.connect(_on_boss_defeated)
+		_meet(boss, path)
 	for exit in room.find_children("*", "RoomExit"):
 		exit.entered.connect(load_room, CONNECT_DEFERRED)
 		exit.ignore_until_left()
@@ -67,10 +72,23 @@ func _on_rested() -> void:
 
 
 ## A boss stays down even if Ysolde dies before reaching the next Cierge votif.
+## Holds the boss and Ysolde still while the intro plays, then lets the fight begin.
+func _meet(boss: Enemy, path: String) -> void:
+	boss.set_physics_process(false)
+	player.set_physics_process(false)
+	var intro := BossIntro.play(self, boss, path not in bosses_met)
+	if path not in bosses_met:
+		bosses_met.append(path)
+	intro.finished.connect(func() -> void:
+		if is_instance_valid(boss):
+			boss.set_physics_process(true)
+		player.set_physics_process(true))
+
+
 func _on_boss_defeated() -> void:
 	bosses_down.append(room.scene_file_path)
 	_save()
 
 
 func _save() -> void:
-	SaveGame.write(checkpoint_room if checkpoint_room != "" else START_ROOM, player.arsenal, bosses_down)
+	SaveGame.write(checkpoint_room if checkpoint_room != "" else START_ROOM, player.arsenal, bosses_down, bosses_met)

@@ -6,6 +6,9 @@ extends RefCounted
 signal changed
 
 const START_NOTCHES := 3
+## Sips in the gourd at the start; each Larme de cierge found adds one, up to FLASK_MAX.
+const FLASK_BASE := 2
+const FLASK_MAX := 6
 const SLOTS := 2
 
 ## weapon id -> level
@@ -16,10 +19,13 @@ var gigans_owned: Array[StringName] = []
 var gigans_worn: Array[StringName] = []
 var notches := START_NOTCHES
 var bronze := 0
+## Ids of the Larmes de cierge found (see Tear).
+var tears: Array[String] = []
+var flask_sips := FLASK_BASE
 
 
 func to_dict() -> Dictionary:
-	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze}
+	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, tears = tears}
 
 
 ## Restores a saved Arsenal, dropping anything the game no longer has (a renamed Gigan, say).
@@ -43,6 +49,26 @@ func load_dict(data: Dictionary) -> void:
 		if id in gigans_owned and notches_used() + Gigans.ALL[id].cost <= notches:
 			gigans_worn.append(id)
 	bronze = maxi(0, data.get("bronze", 0))
+	tears.assign(data.get("tears", []))
+	flask_sips = flask_capacity()
+	changed.emit()
+
+
+func flask_capacity() -> int:
+	return mini(FLASK_BASE + tears.size(), FLASK_MAX)
+
+
+func refill_flask() -> void:
+	flask_sips = flask_capacity()
+	changed.emit()
+
+
+## A new Larme de cierge: one sip more, poured in at once.
+func add_tear(id: String) -> void:
+	if id in tears:
+		return
+	tears.append(id)
+	flask_sips = mini(flask_sips + 1, flask_capacity())
 	changed.emit()
 
 

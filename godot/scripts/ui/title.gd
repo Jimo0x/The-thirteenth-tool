@@ -17,11 +17,11 @@ const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
 const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédits", "Quitter"]
-const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Commandes", "Revoir l'introduction", "Retour"]
+const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
 	&"main": [150.0, 18.0, 11],
-	&"settings": [114.0, 15.0, 11],
+	&"settings": [110.0, 14.0, 11],
 	&"controls": [44.0, 16.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 		_move(1, rows)
 	elif MenuInput.up():
 		_move(-1, rows)
-	elif MenuInput.sideways() != 0 and page == &"settings" and cursor < 6:
+	elif MenuInput.sideways() != 0 and page == &"settings" and cursor < 7:
 		_adjust(MenuInput.sideways())
 	elif MenuInput.confirm():
 		_choose()
@@ -244,11 +244,11 @@ func _choose() -> void:
 				get_tree().quit()
 		return
 	match [page, cursor]:
-		[&"settings", 6]:
-			_open(&"controls")
 		[&"settings", 7]:
-			_leave_to(STORY)
+			_open(&"controls")
 		[&"settings", 8]:
+			_leave_to(STORY)
+		[&"settings", 9]:
 			_open(&"main", "Paramètres")
 		[&"credits", 0]:
 			_open(&"main", "Crédits")
@@ -280,6 +280,8 @@ func _adjust(step: int) -> void:
 			Settings.pixel_perfect = not Settings.pixel_perfect
 		5:
 			Settings.fullscreen = not Settings.fullscreen
+		6:
+			Settings.boss_health_bar = not Settings.boss_health_bar
 		_:
 			return
 	Settings.save()
@@ -365,6 +367,8 @@ func _value(row: int) -> String:
 			return "   < %s >" % ("Pixels nets" if Settings.pixel_perfect else "Plein cadre")
 		5:
 			return "   %s" % ("Oui" if Settings.fullscreen else "Non")
+		6:
+			return "   %s" % ("Barre visible" if Settings.boss_health_bar else "Cachée")
 	return ""
 
 

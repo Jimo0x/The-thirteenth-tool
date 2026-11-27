@@ -9,6 +9,7 @@ const ROWS := [
 	["Attaquer", [&"attack"]],
 	["Roulade", [&"dash"]],
 	["Parade", [&"parry"]],
+	["Boire à la gourde (se soigner)", [&"heal"]],
 	["Changer d'arme (en plein coup : enchaînement)", [&"swap_weapon"]],
 	["Pause", [&"pause"]],
 ]

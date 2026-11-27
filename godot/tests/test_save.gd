@@ -65,3 +65,28 @@ func test_a_damaged_save_keeps_only_what_still_exists() -> void:
 	t.eq(arsenal.slots[0], &"sword", "slots holding unknown weapons fall back to the defaults")
 	t.eq(arsenal.gigans_worn, [&"battant"] as Array[StringName], "unknown Gigans are dropped")
 	t.eq(arsenal.bronze, 0, "Bronze is never negative")
+
+
+func test_the_gourd_heals_and_tears_make_it_bigger() -> void:
+	var game := await _game()
+	game.player.dropped_in = false  # no hard landing: this test is about the gourd
+	game.load_room("res://scenes/rooms/crypte_01.tscn", &"start")
+	await t.physics_frames(30)
+	var player := game.player
+	var arsenal := player.arsenal
+	t.eq(arsenal.flask_sips, Arsenal.FLASK_BASE, "the gourd starts with two sips")
+	player.health.hp = 10
+	Input.action_press(&"heal")
+	await t.physics_frames(2)
+	Input.action_release(&"heal")
+	t.ok(player.is_drinking(), "heal drinks")
+	await t.physics_frames(int(Player.DRINK_TIME * 60.0) + 4)
+	t.ok(player.health.hp > 10, "a sip heals")
+	t.eq(arsenal.flask_sips, Arsenal.FLASK_BASE - 1, "and empties the gourd a little")
+	arsenal.add_tear("crypte_01:1:1")
+	arsenal.add_tear("crypte_01:1:1")
+	t.eq(arsenal.flask_capacity(), Arsenal.FLASK_BASE + 1, "a Larme de cierge holds one sip more, once")
+	game.room.find_children("*", "Shrine", true, false)[0].rest(player)
+	t.eq(arsenal.flask_sips, arsenal.flask_capacity(), "a Cierge votif fills it")
+	game.queue_free()
+	SaveGame.erase()

@@ -7,6 +7,10 @@ signal death_finished
 signal hit_enemy(enemy: Node)
 signal parried
 
+## Drinking from the gourd: she stands still this long, then a sip heals this share of her life.
+const DRINK_TIME := 0.7
+const SIP_HEAL := 0.4
+const DRINK_COLOR := Color(1.3, 1.6, 0.9)
 ## How long Ysolde stays down after the fall into the chasm.
 const HARD_LANDING := 1.1
 const KNOCKBACK_TIME := 0.16
@@ -89,6 +93,7 @@ var _zip_target := Vector2.INF
 ## Set by Game on a new game: Ysolde is thrown into the chasm and lands hard.
 var dropped_in := false
 var _hard_landing_left := 0.0
+var _drinking_left := 0.0
 var _chain := 0
 var _chain_weapon := &""
 var _chain_left := 0.0
@@ -156,6 +161,9 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 		return
 	if not health.damage(amount):
 		return
+	if _drinking_left > 0.0:  # a blow spills the sip
+		_drinking_left = 0.0
+		_sprite.modulate = Color.WHITE
 	var away := signf(global_position.x - from_x)
 	_knockback_x = (away if away != 0.0 else -motor.facing) * Tuning.COMBAT.knockback
 	_knockback_time = KNOCKBACK_TIME
@@ -365,6 +373,11 @@ func _physics_process(delta: float) -> void:
 	if _hard_landing_left > 0.0:
 		_hard_landing_left -= delta
 		input = MotorInput.new()
+	elif _drinking_left > 0.0:
+		_drink(delta)
+		input = MotorInput.new()
+	elif Input.is_action_just_pressed(&"heal"):
+		_start_drinking()
 	elif Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
 		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0)
 		_parry_cooldown = PARRY_RECOVERY
@@ -399,7 +412,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed(&"attack")
 	var moves := moveset()
 	var started := false
-	if pressed and _hard_landing_left <= 0.0 and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
+	if pressed and _hard_landing_left <= 0.0 and _drinking_left <= 0.0 and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
 		moves.start(input)
 		started = true
 		if moves.animation() != &"":
@@ -532,6 +545,32 @@ func _overriding_animation() -> StringName:
 	if motor.state == &"roll":
 		return &"roll"
 	return &""
+
+
+func is_drinking() -> bool:
+	return _drinking_left > 0.0
+
+
+func _start_drinking() -> void:
+	if not is_on_floor() or arsenal.flask_sips <= 0 or health.hp >= health.max_hp or moveset().busy() or motor.state == &"roll":
+		return
+	_drinking_left = DRINK_TIME
+	Sound.play(&"pickup", 0.0, -8.0)
+
+
+func _drink(delta: float) -> void:
+	_drinking_left -= delta
+	_sprite.modulate = Color.WHITE.lerp(DRINK_COLOR, 0.5 + 0.5 * sin(_drinking_left * 30.0))
+	if _drinking_left > 0.0:
+		return
+	_sprite.modulate = Color.WHITE
+	var amount := ceili(health.max_hp * SIP_HEAL)
+	health.heal(amount)
+	arsenal.flask_sips -= 1
+	arsenal.changed.emit()
+	ImpactFx.spawn(get_parent(), global_position, DRINK_COLOR, 22.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "+%d" % amount, DRINK_COLOR)
+	Sound.play(&"gigan", 0.0, -6.0)
 
 
 ## The end of the fall into the chasm: a crater of dust, the ground shakes, and Ysolde stays down

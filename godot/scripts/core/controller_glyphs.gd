@@ -39,6 +39,13 @@ const OTHER_BUTTONS := {
 	JOY_BUTTON_DPAD_LEFT: "Croix gauche",
 	JOY_BUTTON_DPAD_RIGHT: "Croix droite",
 }
+## Positional names of the triggers, used by actions bound to a trigger axis.
+const TRIGGER_NAMES := {
+	Family.XBOX: {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"},
+	Family.PLAYSTATION: {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"},
+	Family.NINTENDO: {JOY_AXIS_TRIGGER_LEFT: "ZL", JOY_AXIS_TRIGGER_RIGHT: "ZR"},
+	Family.GENERIC: {JOY_AXIS_TRIGGER_LEFT: "Gâchette G", JOY_AXIS_TRIGGER_RIGHT: "Gâchette D"},
+}
 const STICK_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 
@@ -64,6 +71,9 @@ static func label(action: StringName, family: Family) -> String:
 	var names: Array[String] = []
 	for button in _pad_buttons(action):
 		names.append(button_name(button, family))
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadMotion and TRIGGER_NAMES[family].has(event.axis):
+			names.append(TRIGGER_NAMES[family][event.axis])
 	return " / ".join(names)
 
 

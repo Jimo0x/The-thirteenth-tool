@@ -10,17 +10,18 @@ static func exists() -> bool:
 	return FileAccess.file_exists(path)
 
 
-static func write(room_path: String, arsenal: Arsenal, bosses_down: Array[String]) -> void:
+static func write(room_path: String, arsenal: Arsenal, bosses_down: Array[String], bosses_met: Array[String] = []) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "room", room_path)
 	file.set_value("game", "arsenal", arsenal.to_dict())
 	file.set_value("game", "bosses_down", bosses_down)
+	file.set_value("game", "bosses_met", bosses_met)
 	var error := file.save(path)
 	if error != OK:
 		push_error("SaveGame: could not write %s (%s); this rest was not saved." % [path, error_string(error)])
 
 
-## {room, arsenal, bosses_down} or {} when there is no usable save.
+## {room, arsenal, bosses_down, bosses_met} or {} when there is no usable save.
 static func read() -> Dictionary:
 	if not exists():
 		return {}
@@ -33,7 +34,7 @@ static func read() -> Dictionary:
 	if not ResourceLoader.exists(room_path):
 		push_error("SaveGame: saved room \"%s\" no longer exists; starting a new game." % room_path)
 		return {}
-	return {room = room_path, arsenal = file.get_value("game", "arsenal", {}), bosses_down = file.get_value("game", "bosses_down", [])}
+	return {room = room_path, arsenal = file.get_value("game", "arsenal", {}), bosses_down = file.get_value("game", "bosses_down", []), bosses_met = file.get_value("game", "bosses_met", [])}
 
 
 static func erase() -> void:
