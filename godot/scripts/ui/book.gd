@@ -201,10 +201,7 @@ func _draw_book() -> void:
 	_canvas.draw_rect(Rect2(Vector2.ZERO, _canvas.size), Color(0, 0, 0, 0.6 * _open))
 	_canvas.draw_set_transform(Vector2(0, _lift()))
 	_draw_ribbons()
-	_canvas.draw_rect(COVER.grow(2.0), Color.BLACK)
-	_canvas.draw_rect(COVER, LEATHER)
-	for corner in [COVER.position, Vector2(COVER.end.x, COVER.position.y), COVER.end, Vector2(COVER.position.x, COVER.end.y)]:
-		_canvas.draw_circle(corner, 4.0, GOLD.darkened(0.3))
+	_draw_cover()
 	_draw_paper(LEFT, 1.0)
 	_draw_paper(RIGHT, -1.0)
 	match chapter:
@@ -232,22 +229,67 @@ func _draw_ribbons() -> void:
 		var tab := Rect2(COVER.position.x + i * width + 6, COVER.position.y - height, width - 12, height)
 		_canvas.draw_rect(tab.grow(1.0), Color.BLACK)
 		_canvas.draw_rect(tab, RED_INK if current else LEATHER.lightened(0.15))
+		_canvas.draw_rect(Rect2(tab.position, Vector2(tab.size.x, 1)), GOLD if current else Color(GOLD, 0.25))
+		if current:
+			_canvas.draw_colored_polygon(Hud.diamond(Vector2(tab.get_center().x, tab.position.y + 1), 2.0), GOLD)
 		_text(tab.position + Vector2(0, 11), CHAPTERS[i], GOLD if current else FADED.lightened(0.3), 11, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
 
 
-## A page, darker towards the spine (`spine_side` 1 = the spine is on its right).
+## Tooled leather: grain, a gilt line pressed inside the edge, gilt brackets at the corners, the
+## clasp on the fore-edge and a dark spine down the middle.
+func _draw_cover() -> void:
+	_canvas.draw_rect(COVER.grow(2.0), Color.BLACK)
+	_canvas.draw_rect(COVER, LEATHER)
+	for i in 18:  # the grain, the same on every opening
+		var at := COVER.position + Vector2(fmod(i * 97.0, COVER.size.x), fmod(i * 53.0, COVER.size.y))
+		_canvas.draw_line(at, at + Vector2(10 + i % 7, 1), LEATHER.darkened(0.25), 1.0)
+	_canvas.draw_rect(COVER.grow(-4.0), Color(GOLD, 0.35), false, 1.0)
+	var corners := [[COVER.position, Vector2(1, 1)], [Vector2(COVER.end.x, COVER.position.y), Vector2(-1, 1)], [COVER.end, Vector2(-1, -1)], [Vector2(COVER.position.x, COVER.end.y), Vector2(1, -1)]]
+	for corner: Array in corners:
+		var at: Vector2 = corner[0] + corner[1] * 2.0
+		var way: Vector2 = corner[1]
+		_canvas.draw_colored_polygon(PackedVector2Array([at, at + Vector2(14 * way.x, 0), at + Vector2(10 * way.x, 3 * way.y), at + Vector2(3 * way.x, 3 * way.y), at + Vector2(3 * way.x, 10 * way.y), at + Vector2(0, 14 * way.y)]), GOLD.darkened(0.2))
+		_canvas.draw_circle(at + way * 4.0, 1.5, GOLD.lightened(0.3))
+	_canvas.draw_rect(Rect2(COVER.end.x - 3, COVER.get_center().y - 10, 9, 20), Color.BLACK)
+	_canvas.draw_rect(Rect2(COVER.end.x - 2, COVER.get_center().y - 9, 7, 18), GOLD.darkened(0.3))
+	_canvas.draw_circle(Vector2(COVER.end.x + 1.5, COVER.get_center().y), 2.0, LEATHER)
+	_canvas.draw_rect(Rect2(SPINE - 4, COVER.position.y, 8, COVER.size.y), LEATHER.darkened(0.4))
+
+
+## A page: the stack of leaves under it, aged edges, a few old stains, darker towards the spine
+## (`spine_side` 1 = the spine is on its right) and a faded flourish in the outer corners.
 func _draw_paper(rect: Rect2, spine_side: float) -> void:
+	var outer := -spine_side
+	for i in [3, 2, 1]:  # the leaves beneath, peeking out on the fore-edge and the foot
+		var leaf := Rect2(rect.position + Vector2(outer * i * 1.5 if outer > 0 else outer * i * 1.5, i * 1.5), rect.size)
+		_canvas.draw_rect(leaf, PAPER_SHADE.darkened(0.1 * i))
+		_canvas.draw_rect(leaf, Color(INK, 0.25), false, 1.0)
 	_canvas.draw_rect(rect, PAPER)
-	for i in 6:
+	for i in 4:  # browned edges
+		_canvas.draw_rect(rect.grow(-i), Color(PAPER_SHADE, 0.35 - i * 0.08), false, 1.0)
+	for i in 3:  # faint stains
+		var at := rect.position + Vector2(fmod(i * 71.0 + rect.position.x, rect.size.x - 30) + 15, fmod(i * 113.0, rect.size.y - 40) + 20)
+		_canvas.draw_circle(at, 10.0 + i % 2 * 6.0, Color(PAPER_SHADE, 0.08))
+	for i in 8:
 		var band := Rect2(rect.end.x - (i + 1) * 3 if spine_side > 0 else rect.position.x + i * 3, rect.position.y, 3, rect.size.y)
-		_canvas.draw_rect(band, Color(PAPER_SHADE, 0.5 - i * 0.08))
-	_canvas.draw_rect(rect, Color(PAPER_SHADE, 0.8), false, 1.0)
+		_canvas.draw_rect(band, Color(PAPER_SHADE.darkened(0.15), 0.55 - i * 0.07))
+	for top in [true, false]:
+		var corner := Vector2(rect.position.x + 6 if outer < 0 else rect.end.x - 6, rect.position.y + 6 if top else rect.end.y - 6)
+		var way := Vector2(1 if outer < 0 else -1, 1 if top else -1)
+		_canvas.draw_line(corner, corner + Vector2(12 * way.x, 0), Color(RED_INK, 0.35), 1.0)
+		_canvas.draw_line(corner, corner + Vector2(0, 12 * way.y), Color(RED_INK, 0.35), 1.0)
+		_canvas.draw_arc(corner + way * 4.0, 2.5, 0.0, TAU * 0.75, 8, Color(RED_INK, 0.35), 1.0)
 
 
 func _draw_title(page: Rect2, title: String) -> void:
 	_text(page.position + Vector2(0, 24), title, RED_INK, 22, HORIZONTAL_ALIGNMENT_CENTER, page.size.x)
-	var mid := page.position.x + page.size.x / 2.0
-	_canvas.draw_line(Vector2(mid - 50, page.position.y + 31), Vector2(mid + 50, page.position.y + 31), Color(RED_INK, 0.5), 1.0)
+	# A flourish under the title: rules thinning outwards, curls at the ends, a diamond between.
+	var mid := Vector2(page.position.x + page.size.x / 2.0, page.position.y + 31)
+	for side in [-1.0, 1.0]:
+		_canvas.draw_line(mid + Vector2(side * 5, 0), mid + Vector2(side * 30, 0), Color(RED_INK, 0.7), 1.0)
+		_canvas.draw_line(mid + Vector2(side * 30, 0), mid + Vector2(side * 55, 0), Color(RED_INK, 0.35), 1.0)
+		_canvas.draw_arc(mid + Vector2(side * 58, -2), 2.5, 0.0, TAU * 0.8, 8, Color(RED_INK, 0.5), 1.0)
+	_canvas.draw_colored_polygon(Hud.diamond(mid, 2.5), RED_INK)
 
 
 func _draw_arsenal(arsenal: Arsenal) -> void:

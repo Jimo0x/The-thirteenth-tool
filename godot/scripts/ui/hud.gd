@@ -62,6 +62,7 @@ static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, col
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps redrawing while paused, to step aside for the Livre
 	_canvas.draw.connect(_draw_hud)
 
 
@@ -76,7 +77,8 @@ func _process(delta: float) -> void:
 
 func _draw_hud() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null:
+	var book := get_tree().get_first_node_in_group(&"book") as Book
+	if player == null or (book != null and book.is_open()):
 		return
 	var bar_end := _draw_health(player)
 	_draw_fervour(player)
@@ -117,7 +119,7 @@ func _draw_fervour(player: Player) -> void:
 		var fill := clampf((player.fervour - i * Techniques.COST) / Techniques.COST, 0.0, 1.0)
 		_canvas.draw_rect(box.grow(1.0), OUTLINE)
 		_canvas.draw_rect(Rect2(box.position, Vector2(segment.x * fill, segment.y)), tint if fill >= 1.0 else Color(tint.clamp(), 0.5))
-		_canvas.draw_colored_polygon(_diamond(box.end + Vector2(1.5, -1), 1.5), tint if fill >= 1.0 else BRONZE_DARK)
+		_canvas.draw_colored_polygon(diamond(box.end + Vector2(1.5, -1), 1.5), tint if fill >= 1.0 else BRONZE_DARK)
 
 
 ## The gourd after the bar's point: a little bottle whose liquid shows what is left, a drop per sip.
@@ -161,8 +163,8 @@ func _draw_disc(centre: Vector2, radius: float) -> void:
 
 
 func _draw_bronze(amount: int, at: Vector2) -> void:
-	_canvas.draw_colored_polygon(_diamond(at, 3.5), OUTLINE)
-	_canvas.draw_colored_polygon(_diamond(at, 2.5), COIN_COLOR)
+	_canvas.draw_colored_polygon(diamond(at, 3.5), OUTLINE)
+	_canvas.draw_colored_polygon(diamond(at, 2.5), COIN_COLOR)
 	_text(at + Vector2(5, 3), str(amount), INK, HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 
@@ -179,7 +181,7 @@ func _draw_boss() -> void:
 	for side in [-1.0, 1.0]:  # thin bronze rules either side of the name
 		var from := Vector2(view.x / 2.0 + side * (width / 2.0 + 6.0), bar.position.y - 7)
 		_canvas.draw_line(from, from + Vector2(side * 30.0, 0), Color(BRONZE_METAL, 0.7), 1.0)
-		_canvas.draw_colored_polygon(_diamond(from + Vector2(side * 32.0, 0), 1.5), BRONZE_METAL)
+		_canvas.draw_colored_polygon(diamond(from + Vector2(side * 32.0, 0), 1.5), BRONZE_METAL)
 	# The bar is an option: by default the fight is read from the boss itself.
 	if not Settings.boss_health_bar:
 		return
@@ -187,7 +189,7 @@ func _draw_boss() -> void:
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss.health.hp / boss.health.max_hp, bar.size.y)), Color("#e07a2a"))
 	for third in [1, 2]:
 		var x: float = bar.position.x + bar.size.x * third / 3.0
-		_canvas.draw_colored_polygon(_diamond(Vector2(x, bar.get_center().y), 2.0), BRONZE_METAL)
+		_canvas.draw_colored_polygon(diamond(Vector2(x, bar.get_center().y), 2.0), BRONZE_METAL)
 
 
 func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment, width: float) -> void:
@@ -196,5 +198,5 @@ func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment, 
 	_canvas.draw_string(font, at, text, align, width, FONT_SIZE, color)
 
 
-static func _diamond(centre: Vector2, radius: float) -> PackedVector2Array:
+static func diamond(centre: Vector2, radius: float) -> PackedVector2Array:
 	return PackedVector2Array([centre + Vector2(0, -radius), centre + Vector2(radius, 0), centre + Vector2(0, radius), centre + Vector2(-radius, 0)])

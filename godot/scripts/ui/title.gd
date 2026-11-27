@@ -12,7 +12,8 @@ const NAME := "THE THIRTEENTH TOLL"
 const SUBTITLE := "Le Treizième Coup"
 const TITLE_SIZE := 33
 const INK := Color("#e9d9b8")
-const DIM := Color("#7d7262")
+const DIM := Color("#9a8c76")
+const BRONZE := Color("#c9934a")
 const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
@@ -67,7 +68,7 @@ func _build() -> void:
 	add_child(sky)
 	_backdrop = TextureRect.new()
 	_backdrop.texture = BACKDROP
-	_backdrop.modulate = Color(0.32, 0.36, 0.48)
+	_backdrop.modulate = Color(0.48, 0.54, 0.7)
 	_backdrop.position = Vector2(0, -20)
 	add_child(_backdrop)
 	var shade := ColorRect.new()
@@ -103,6 +104,10 @@ func _label(text: String, font_size: int, at: Vector2) -> Label:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override(&"font_size", font_size)
+	label.add_theme_color_override(&"font_outline_color", Color(0.03, 0.02, 0.03))
+	label.add_theme_constant_override(&"outline_size", 6 if font_size > 20 else 4)
+	label.add_theme_color_override(&"font_shadow_color", Color(0.45, 0.25, 0.08, 0.9))
+	label.add_theme_constant_override(&"shadow_offset_y", 3 if font_size > 20 else 1)
 	label.position = at
 	label.size = Vector2(480, font_size + 8)
 	add_child(label)
@@ -312,6 +317,10 @@ func _leave_to(scene: String) -> void:
 func _draw_menu() -> void:
 	var font := get_theme_default_font()
 	var accent := Settings.accent_color()
+	_draw_moonlight()
+	_draw_frame()
+	if page == &"main":
+		_draw_ornament(Vector2(240, 114), accent)
 	if page == &"credits":
 		for i in CREDITS.size():
 			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK)
@@ -328,6 +337,11 @@ func _draw_menu() -> void:
 		var text: String = rows[i] + _value(i)
 		var y := top + i * row_height
 		var color := accent.lerp(Color.WHITE, 0.25) * 1.3 if selected else DIM
+		if selected:  # a dark band behind the chosen row, ruled in bronze
+			var band := Rect2(120, y - font_size + 1, 240, minf(font_size + 6, row_height - 1))
+			_menu.draw_rect(band, Color(0, 0, 0, 0.55))
+			for edge in [band.position.y, band.end.y]:
+				_menu.draw_line(Vector2(band.position.x + 20, edge), Vector2(band.end.x - 20, edge), Color(BRONZE, 0.5), 1.0)
 		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
 		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
 		if selected:
@@ -337,6 +351,38 @@ func _draw_menu() -> void:
 				var at := Vector2(240.0 + side * (half + sway), y - 4.0)
 				_menu.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), accent * 1.4)
 				_menu.draw_line(at + Vector2(side * 5.0, 0), at + Vector2(side * 18.0, 0), Color(accent, 0.6), 1.0)
+
+
+## Pale shafts of moonlight slanting through the high windows, slowly breathing.
+func _draw_moonlight() -> void:
+	for i in 3:
+		var x := 70.0 + i * 140.0
+		var strength := 0.05 + 0.025 * sin(_time * 0.6 + i * 2.0)
+		_menu.draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x + 96, 270), Vector2(x + 40, 270)]), Color(0.7, 0.8, 1.0, strength))
+
+
+## A thin double bronze frame round the screen, diamonds at the corners.
+func _draw_frame() -> void:
+	for inset in [7.0, 10.0]:
+		_menu.draw_rect(Rect2(inset, inset, 480 - inset * 2, 270 - inset * 2), Color(BRONZE, 0.35 if inset > 8.0 else 0.6), false, 1.0)
+	for corner in [Vector2(8.5, 8.5), Vector2(471.5, 8.5), Vector2(8.5, 261.5), Vector2(471.5, 261.5)]:
+		_menu.draw_colored_polygon(Hud.diamond(corner, 4.0), Color(0.03, 0.02, 0.03))
+		_menu.draw_colored_polygon(Hud.diamond(corner, 3.0), BRONZE)
+
+
+## Under the subtitle: two rules ending in curls, and the bell between them, swinging a little.
+func _draw_ornament(at: Vector2, accent: Color) -> void:
+	for side in [-1.0, 1.0]:
+		_menu.draw_line(at + Vector2(side * 12, 0), at + Vector2(side * 70, 0), Color(BRONZE, 0.8), 1.0)
+		_menu.draw_arc(at + Vector2(side * 73, -2), 3.0, 0.0, TAU * 0.8, 8, Color(BRONZE, 0.8), 1.0)
+		_menu.draw_colored_polygon(Hud.diamond(at + Vector2(side * 40, 0), 1.5), BRONZE)
+	var swing := 0.15 * sin(_time * 1.4)
+	var bell := PackedVector2Array()
+	for point in [Vector2(-2, -6), Vector2(2, -6), Vector2(4, -3), Vector2(5, 2), Vector2(7, 4), Vector2(-7, 4), Vector2(-5, 2), Vector2(-4, -3)]:
+		bell.append(at + point.rotated(swing))
+	_menu.draw_colored_polygon(bell, Color(0.03, 0.02, 0.03))
+	_menu.draw_polyline(bell + PackedVector2Array([bell[0]]), accent.lerp(BRONZE, 0.5) * 1.3, 1.0)
+	_menu.draw_circle(at + Vector2(0, 6).rotated(swing), 1.5, accent * 1.5)
 
 
 func _value(row: int) -> String:
