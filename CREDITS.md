@@ -9,6 +9,7 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | GothicVania Town (street tiles, props, the four townsfolk) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-town | `godot/assets/gothicvania/town/{tiles,pieces,props,folk}` |
 | GothicVania Church Pack (tileset, backgrounds, column) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-church-pack | `godot/assets/gothicvania/church/` |
 | GothicVania Cemetery Pack (tileset, moon sky, mountains, graveyard) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-cemetery-pack | `godot/assets/gothicvania/cemetery/` |
+| Gothicvania Swamp (tileset, water, forest layers, trees) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gotthicvania-swamp | `godot/assets/gothicvania/swamp/` |
 | Gothicvania Magic Pack 9 (spark, dark bolt) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-magic-pack-9 | `godot/assets/gothicvania/fx` |
 | Alegreya (texte) | Huerta Tipográfica (Juan Pablo del Peral) | SIL OFL 1.1 (`godot/assets/fonts/OFL-Alegreya.txt`) | https://github.com/google/fonts/tree/main/ofl/alegreya | `godot/assets/fonts/Alegreya.ttf` |
 | Pirata One (titres) | Rodrigo Fuenzalida, Nicolás Massi | SIL OFL 1.1 (`godot/assets/fonts/OFL-PirataOne.txt`) | https://github.com/google/fonts/tree/main/ofl/pirataone | `godot/assets/fonts/PirataOne.ttf` |

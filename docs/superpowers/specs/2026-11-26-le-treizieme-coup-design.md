@@ -326,3 +326,13 @@ boss ; jusqu'à +40 % de dégâts et −40 % de soin à 100. Une Redite assommé
 délivrer » : Haut l'endort pour de bon (−6 Fêlure, compte dans `Arsenal.delivered`). Les quatre
 lucides (glyphe `n`) se parlent avec Haut ; leurs répliques suivent la Fêlure et les Délivrés.
 Les fins attendent le beffroi.
+
+### 8.10 Le Marais d'Aubin et les Souvenirs (2026-11-27)
+
+- Une trappe dans le sol de douves_03 descend au **Marais d'Aubin** (pack Gothicvania Swamp,
+  CC0) : un puits de boue et de racines (marais_01), puis le **ponton** où Aubin s'est noyé
+  (marais_02), un cul-de-sac avec un sanctuaire. L'eau noire remplace les piques : elle blesse.
+- **Souvenirs** (glyphe `e`) : une lueur pâle là où quelque chose s'est passé cette nuit-là.
+  Haut pour se souvenir ; le texte, fixé par salle (`Souvenir.TEXTS`), s'affiche dans le cadre
+  de dialogue. Le premier souvenir est gardé dans la sauvegarde, la lueur pâlit ensuite.
+- Le Cocher, boss du marais, n'est pas encore là : le ponton est la place prévue pour son combat.

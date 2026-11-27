@@ -242,3 +242,18 @@ func test_townsfolk_speak_to_the_ysolde_in_front_of_them() -> void:
 	t.ok(folk.say(arsenal) != Townsfolk.PEOPLE[&"corentin"].confide % Townsfolk.TRUST, "only once")
 	folk.queue_free()
 	box.queue_free()
+
+
+func test_a_souvenir_is_remembered_once_and_can_be_read_again() -> void:
+	var arsenal := Arsenal.new()
+	var souvenir := Souvenir.new()
+	souvenir.id = "souvenir:marais_02"
+	souvenir.text = Souvenir.TEXTS[&"marais_02"]
+	t.root.add_child(souvenir)
+	souvenir.remember(arsenal)
+	souvenir.remember(arsenal)
+	t.eq(arsenal.found.count("souvenir:marais_02"), 1, "kept once in the save")
+	var box := t.root.get_tree().get_first_node_in_group(&"speech_box") as SpeechBox
+	t.ok(box != null and box.is_showing() and box.text == Souvenir.TEXTS[&"marais_02"], "read in the speech box")
+	souvenir.queue_free()
+	box.queue_free()

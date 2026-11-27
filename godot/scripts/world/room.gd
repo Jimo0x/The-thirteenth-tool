@@ -102,6 +102,24 @@ const CEMETERY_TILES := {
 	spike = Color("#d6c4d0"),
 	spike_shadow = Color("#6a4a62"),
 }
+## The marsh: mud and heaped skulls (built by tools/assets/swamp_tiles.py), root ledges, and black
+## water for its hazard instead of spikes.
+const SWAMP_TILES := {
+	texture = preload("res://assets/gothicvania/swamp/tiles.png"),
+	top = [[Vector2i(0, 1), Vector2i(1, 1)], [Vector2i(0, 1), Vector2i(1, 1)], [Vector2i(2, 1), Vector2i(3, 1)]],
+	fill = [[Vector2i(0, 2), Vector2i(1, 2)], [Vector2i(2, 2), Vector2i(3, 2)], [Vector2i(0, 3), Vector2i(1, 3)]],
+	top_left = Vector2i(0, 1),
+	top_right = Vector2i(1, 1),
+	fill_left = Vector2i(0, 2),
+	fill_right = Vector2i(1, 2),
+	one_way = [Vector2i(2, 3), Vector2i(2, 3)],
+	blank = Vector2i(3, 0),
+	hazard = [Vector2i(0, 4), Vector2i(1, 4)],
+	rim = Color("#3a3a1c"),
+	spike = Color("#c8d0a0"),
+	spike_shadow = Color("#4a5030"),
+}
+const SWAMP_DIR := "res://assets/gothicvania/swamp/"
 const CHURCH_DIR := "res://assets/gothicvania/church/"
 const CEMETERY_DIR := "res://assets/gothicvania/cemetery/"
 const TOWN_DIR := "res://assets/gothicvania/town/"
@@ -148,6 +166,18 @@ const BIOMES := {
 			[preload(CEMETERY_DIR + "background.png"), 0.0, 240.0, Color(1.0, 1.0, 1.0)],
 			[preload(CEMETERY_DIR + "mountains.png"), 0.08, 262.0, Color(0.95, 0.9, 1.0)],
 			[preload(CEMETERY_DIR + "graveyard.png"), 0.22, 274.0, Color(0.85, 0.85, 0.95)],
+		],
+	},
+	&"swamp": {
+		tiles = SWAMP_TILES,
+		sky = Color("#2f2c1e"),
+		ambient = Color(1.05, 1.1, 0.98),
+		tile_tint = Color(1.35, 1.3, 1.15),
+		layers = [
+			[preload(SWAMP_DIR + "background.png"), 0.0, 262.0, Color(1.1, 1.15, 1.1)],
+			[preload(SWAMP_DIR + "mid-layer-01.png"), 0.1, 270.0, Color(1.05, 1.1, 1.0)],
+			[preload(SWAMP_DIR + "mid-layer-02.png"), 0.2, 274.0, Color(1.1, 1.1, 1.05)],
+			[preload(SWAMP_DIR + "trees.png"), 0.42, 280.0, Color(0.75, 0.8, 0.72)],
 		],
 	},
 	&"hall": {
@@ -312,7 +342,9 @@ func _build_tiles() -> void:
 					if picked[1].x >= 0:
 						deco.set_cell(Vector2i(x, y - 1), 0, picked[1])
 				RoomLayout.HAZARD:
-					hazards.set_cell(Vector2i(x, y), 0, _tiles.blank)
+					# Drawn spikes stand on an invisible block; a biome with its own hazard tile shows it.
+					var hazard: Vector2i = _tiles.hazard[posmod(x, 2)] if _tiles.has("hazard") else _tiles.blank
+					hazards.set_cell(Vector2i(x, y), 0, hazard)
 				RoomLayout.ONE_WAY:
 					var plank: Vector2i = _tiles.one_way[posmod(x, 2)]
 					tiles.set_cell(Vector2i(x, y), 0, plank)
@@ -338,8 +370,11 @@ func _build_rims() -> void:
 	add_child(rims)
 
 
-## Spikes are drawn, not tiled: the castle tileset has none. One row of teeth per hazard cell.
+## Spikes are drawn, not tiled: the castle tileset has none. One row of teeth per hazard cell,
+## unless the biome tiles its hazard (the marsh's black water).
 func _build_spikes() -> void:
+	if _tiles.has("hazard"):
+		return
 	for y in _layout.height:
 		for x in _layout.width:
 			if _layout.cell(x, y) != RoomLayout.HAZARD:
@@ -380,6 +415,13 @@ func _place_entities() -> void:
 			node = Shrine.new()
 			# Ysolde wakes standing on the cell the shrine stands in.
 			_spawns[&"shrine"] = Vector2((entity[1].x + 0.5) * TILE, entity[1].y * TILE)
+		elif entity[0] == "e":
+			if not Souvenir.TEXTS.has(room_id):
+				push_error("Room %s has a Souvenir (e) but no memory: add it to Souvenir.TEXTS." % room_id)
+				continue
+			node = Souvenir.new()
+			node.id = "souvenir:%s" % room_id
+			node.text = Souvenir.TEXTS[room_id]
 		elif entity[0] == "n":
 			if not Townsfolk.WHO_BY_ROOM.has(room_id):
 				push_error("Room %s has a townsperson (n) but nobody lives there: add it to Townsfolk.WHO_BY_ROOM." % room_id)

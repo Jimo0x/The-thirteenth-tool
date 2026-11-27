@@ -58,10 +58,10 @@ def reach(rows, start):
         return (x, y)
 
     rings = [(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "o"] if GRAPPLE else []
-    seen, todo = set(), deque()
+    seen, todo, risen = set(), deque(), set()
     first = land(*start)
     if first is None:
-        return seen
+        return seen, risen
     seen.add(first)
     todo.append(first)
     while todo:
@@ -81,6 +81,7 @@ def reach(rows, start):
             if not free(x, y - rise):
                 break
             top = y - rise
+            risen.add((x, top))  # an exit in the ceiling is taken on the way up
             if floor(x, top) and free(x, top):
                 nexts.append((x, top))
             for dx in (-1, 1):
@@ -98,7 +99,7 @@ def reach(rows, start):
             if spot not in seen:
                 seen.add(spot)
                 todo.append(spot)
-    return seen
+    return seen, risen
 
 
 def touches(cells, exit_):
@@ -113,7 +114,7 @@ def touches(cells, exit_):
 def show(path, spawn):
     rows, spawns, _ = parse(path)
     sx, sy = spawns[spawn]
-    cells = reach(rows, (int(sx // TILE), int(sy // TILE)))
+    cells, _ = reach(rows, (int(sx // TILE), int(sy // TILE)))
     for y, row in enumerate(rows):
         print("%2d|%s" % (y, "".join("+" if (x, y) in cells else c for x, c in enumerate(row))))
 
@@ -123,8 +124,8 @@ def check(rooms):
     for path in sorted(rooms.glob("*.tscn")):
         rows, spawns, exits = parse(path)
         for name, (sx, sy) in spawns.items():
-            cells = reach(rows, (int(sx // TILE), int(sy // TILE)))
-            missing = [e for e, data in exits.items() if not touches(cells, data)]
+            cells, risen = reach(rows, (int(sx // TILE), int(sy // TILE)))
+            missing = [e for e, data in exits.items() if not touches(cells | risen, data)]
             if missing:
                 blocked += 1
                 print(f"{path.stem}: from '{name}' cannot reach {missing}")
