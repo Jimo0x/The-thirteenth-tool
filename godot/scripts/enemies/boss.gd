@@ -1,6 +1,6 @@
 class_name Boss
 extends Enemy
-## A boss fights in three phases. At each third of its life it falls to its knees, deaf to blows,
+## A boss fights in `phases` phases. At each share of its life it falls to its knees, deaf to blows,
 ## then rises changed — bigger, another colour, an aura — with a ring that throws Ysolde back,
 ## and fights on with more attacks. Subclasses write `_fight` and `_fight_velocity` and read
 ## `phase`; `PHASE_LOOKS` holds their colour and aura per phase.
@@ -12,7 +12,6 @@ extends Enemy
 signal defeated
 signal evolved(phase: int)
 
-const PHASES := 3
 const KNEEL_TIME := 1.5
 const RISE_RING := 70.0
 const RISE_DAMAGE := 10
@@ -20,15 +19,17 @@ const RISE_DAMAGE := 10
 const PRESSURE_HITS := 3
 const PRESSURE_WINDOW := 1.2
 ## Per phase: how long the guard holds, and the chance a blow is parried out of nowhere.
-const GUARD_TIME := [1.4, 1.8, 2.2]
-const PARRY_CHANCE := [0.0, 0.12, 0.22]
+const GUARD_TIME := [1.2, 1.6, 2.0]
+const PARRY_CHANCE := [0.0, 0.1, 0.2]
 const GUARD_COOLDOWN := 2.0
 const GUARD_SHATTER_STUN := 2.5
 const DAZED_DAMAGE := 1.3
 const PARRY_PUSH := Vector2(180.0, -80.0)
 const GUARD_COLOR := Color(1.6, 1.4, 0.9)
 
-## 1..3.
+## The first bosses fight in two phases; a later one may take three.
+@export_range(1, 3) var phases := 3
+## 1..phases.
 var phase := 1
 var _kneel_left := 0.0
 var _aura: CPUParticles2D
@@ -151,7 +152,7 @@ func apply_effects(effects: Dictionary) -> void:
 	super(rest)
 
 
-## Blows stop at the next third of its life: it kneels there instead.
+## Blows stop at the next share of its life: it kneels there instead.
 func take_hit(damage: int, from_x: float) -> void:
 	if kneeling() or _dead:
 		return
@@ -159,8 +160,8 @@ func take_hit(damage: int, from_x: float) -> void:
 		damage = roundi(damage * DAZED_DAMAGE)
 	else:
 		_press()
-	var floor_hp := max_hp * (PHASES - phase) / PHASES
-	if phase == PHASES or health.hp - damage > floor_hp:
+	var floor_hp := max_hp * (phases - phase) / phases
+	if phase == phases or health.hp - damage > floor_hp:
 		super(damage, from_x)
 		return
 	health.hp = floor_hp

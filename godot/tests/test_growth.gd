@@ -38,7 +38,7 @@ func test_bringing_down_a_boss_raises_ysolde_s_level() -> void:
 	await t.physics_frames(2)
 	t.eq(game.player.arsenal.rank, 1, "she starts at level 1")
 	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
-	mare.phase = Boss.PHASES
+	mare.phase = mare.phases
 	mare.take_hit(100000, 0.0)
 	await t.physics_frames(2)
 	t.eq(game.player.arsenal.rank, 2, "one boss down, level 2")

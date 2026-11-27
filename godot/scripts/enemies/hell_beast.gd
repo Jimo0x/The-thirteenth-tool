@@ -2,7 +2,7 @@ class_name HellBeast
 extends Boss
 ## Boss — la Bête de Cierge, the sacristan who let the chapel burn. Phase I: a breath of fireballs
 ## and a column of fire where Ysolde stands (a glowing mark warns first). Phase II: a wider breath,
-## three columns, and a charge across the chapel. Phase III, burning blue: fire rains from the
+## three columns, and a charge across the chapel. Phase III (with three phases), burning blue: fire rains from the
 ## vault and the columns march out from it in a wave.
 
 const WALK_SPEED := 38.0
@@ -74,7 +74,7 @@ func phase_looks() -> Array:
 
 
 func fire_color() -> Color:
-	return BLUE_FIRE if phase == PHASES else FIRE_COLOR
+	return BLUE_FIRE if phase == 3 else FIRE_COLOR
 
 
 func _fight(delta: float) -> void:
@@ -138,7 +138,7 @@ func _begin(attack: StringName, player: Player, toward: float) -> void:
 		&"pillars":
 			_state_left = PILLAR_WINDUP
 			_sprite.play(&"ignite")
-			if phase == PHASES:
+			if phase == 3:
 				# A wave: the columns march out from the Bête on both sides, one after the other.
 				for i in WAVE_PILLARS:
 					for side in [-1.0, 1.0]:

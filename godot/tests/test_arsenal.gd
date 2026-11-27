@@ -62,3 +62,16 @@ func test_gigans_fit_the_notches() -> void:
 	t.ok(arsenal.toggle_gigan(&"riposte"), "then it fits")
 	t.near(arsenal.damage_multiplier(&"sword", 1.0), 1.15, 0.001, "the Battant strengthens the sword")
 	t.near(arsenal.damage_multiplier(&"lacot", 1.0), 1.0, 0.001, "and only the sword")
+
+
+func test_landed_blows_fill_the_gourd_back_up() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.flask_sips = 0
+	for i in Arsenal.FLASK_HITS - 1:
+		arsenal.fill_flask()
+	t.eq(arsenal.flask_sips, 0, "not yet a sip")
+	arsenal.fill_flask()
+	t.eq(arsenal.flask_sips, 1, "enough blows make a sip")
+	arsenal.refill_flask()
+	arsenal.fill_flask()
+	t.eq(arsenal.flask_sips, arsenal.flask_capacity(), "a full gourd stays full")

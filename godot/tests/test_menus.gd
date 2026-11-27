@@ -107,7 +107,7 @@ func test_room_sets_the_music() -> void:
 	await (t.root.get_tree().get_first_node_in_group(&"boss_intro") as BossIntro).finished
 	t.eq(sound.current_track(), &"hell_beast", "the beast fights to its own theme")
 	var beast: Boss = game.room.find_children("*", "Boss", false, false)[0]
-	beast.phase = Boss.PHASES
+	beast.phase = beast.phases
 	beast.take_hit(100000, 0.0)
 	t.eq(sound.current_track(), &"crypt", "and the crypt's comes back once it is down")
 	game.queue_free()

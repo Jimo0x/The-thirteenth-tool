@@ -71,7 +71,7 @@ func test_boss_gate_opens_and_the_boss_stays_down() -> void:
 	t.eq(gates.size(), 6, "the way in and the alcove are barred")
 	t.ok(not gates[0].is_open(), "while the mare lives")
 	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
-	mare.phase = Boss.PHASES
+	mare.phase = mare.phases
 	mare.take_hit(100000, 0.0)
 	await t.physics_frames(2)
 	t.ok(gates[0].is_open(), "her death raises the gate")

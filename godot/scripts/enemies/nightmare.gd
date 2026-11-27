@@ -2,7 +2,7 @@ class_name Nightmare
 extends Boss
 ## Boss — la Jument de Minuit, the hearse mare of the lower town. She rears (the telegraph), then
 ## gallops straight across the street until she hits a wall and staggers, open to blows. Phase II,
-## spectral: fire rises in her wake and she stamps the cobbles into a ring. Phase III, ghostly
+## spectral: fire rises in her wake and she stamps the cobbles into a ring. Phase III (with three phases), ghostly
 ## blue: she gallops back at once after a crash, and spits a fan of blue fire.
 
 const REST := 1.0
@@ -96,8 +96,8 @@ func _fight(delta: float) -> void:
 				Sound.play(&"slam", 0.0)
 		&"crash":
 			if _state_left <= 0.0:
-				# The last form turns round at once and gallops back, once.
-				if phase == PHASES and not _return_gallop:
+				# The third form turns round at once and gallops back, once.
+				if phase == 3 and not _return_gallop:
 					_return_gallop = true
 					direction = -direction
 					_next = &"gallop"

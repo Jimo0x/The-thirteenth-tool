@@ -6,7 +6,8 @@ extends RefCounted
 ## ANCHOR, whatever the strip's frame size. The sprite then only needs `offset = -ANCHOR`.
 ## - `align = &"feet"`: the strip draws the feet on its bottom row, horizontally centred.
 ## - `align = &"center"`: the strip moves the character inside its frames (jumps, flips);
-##   each frame's visible content is centred on the body, `body_height` above the feet.
+##   each frame's visible content is centred on the body, `body_height` above the feet, but never
+##   reaches below the feet.
 ## - `body_x`: the body sits this far right of that centre in the strip (a cape trailing behind);
 ##   the frames shift left by as much so the body stands over the anchor.
 
@@ -42,6 +43,8 @@ static func _placed(texture: Texture2D, image: Image, cell: Rect2i, align: Strin
 	var at: Vector2
 	if align == &"center":
 		at = Vector2(ANCHOR) - Vector2(0, body_height / 2.0) - Vector2(used.size) / 2.0
+		if body_height > 0.0:
+			at.y = minf(at.y, ANCHOR.y - used.size.y)  # a tall frame grows upwards, never into the floor
 	else:
 		var feet := Vector2(cell.position) + Vector2(cell.size.x / 2.0, cell.size.y)
 		at = Vector2(ANCHOR) + Vector2(used.position) - feet

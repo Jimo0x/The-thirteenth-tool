@@ -23,9 +23,14 @@ const TECHNIQUE_DAMAGE := 22.0
 const HARD_LANDING := 1.1
 const KNOCKBACK_TIME := 0.16
 const HURT_POP := -160.0
-## Standing body; rolling and crouching use LOW_SIZE with the feet kept in place.
+## Standing body; crouching uses LOW_SIZE, rolling ROLL_SIZE, with the feet kept in place.
 const BODY_SIZE := Vector2(12, 32)
 const LOW_SIZE := Vector2(12, 14)
+## Rolling, the box widens to the tucked body, drawn smaller and spinning on the ground, so the
+## ball never sinks into a wall or the floor.
+const ROLL_SIZE := Vector2(22, 14)
+const ROLL_SCALE := 0.6
+const ROLL_RADIUS := 11.0
 ## Standing, the collider also covers her hair, 8 px above BODY_SIZE, so her head never enters a
 ## ceiling; the feet stay BODY_SIZE.y / 2 below the origin.
 const STANDING_SIZE := Vector2(12, 40)
@@ -150,7 +155,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_camera.offset = GameFeel.shake_offset
 	_camera.position.x = move_toward(_camera.position.x, motor.facing * LOOK_AHEAD, LOOK_AHEAD * LOOK_AHEAD_SPEED * delta)
-	_sprite.scale = _sprite.scale.move_toward(Vector2.ONE, SQUASH_RECOVERY * delta)
+	_sprite.scale = _sprite.scale.move_toward(Vector2.ONE * (ROLL_SCALE if motor.state == &"roll" else 1.0), SQUASH_RECOVERY * delta)
 
 
 ## Skips the camera glide after a teleport.
@@ -281,6 +286,10 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 func landed_hit(target: Node) -> void:
 	hit_enemy.emit(target)
 	Sound.play(&"hit")
+	var sips := arsenal.flask_sips
+	arsenal.fill_flask()
+	if arsenal.flask_sips > sips:
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -38), "+1 gorgée", DRINK_COLOR, 10)
 	if target is Enemy:
 		arsenal.see(target.bestiary_id())
 	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0), Techniques.FERVOUR_MAX)
@@ -549,7 +558,7 @@ func _has_headroom() -> bool:
 
 
 func _set_low(low: bool) -> void:
-	var size := LOW_SIZE if low else STANDING_SIZE
+	var size := (ROLL_SIZE if motor.state == &"roll" else LOW_SIZE) if low else STANDING_SIZE
 	if _shape.shape.size == size:
 		return
 	_shape.shape.size = size
@@ -559,7 +568,7 @@ func _set_low(low: bool) -> void:
 ## Rolling spins the sprite about the middle of the low body; otherwise it stands on the feet.
 func _place_sprite(rolling: bool) -> void:
 	if rolling:
-		_sprite.position = Vector2(0, (BODY_SIZE.y - LOW_SIZE.y) / 2.0)
+		_sprite.position = Vector2(0, BODY_SIZE.y / 2.0 - ROLL_RADIUS)
 		_sprite.offset = -Vector2(SpriteSheet.ANCHOR) + Vector2(0, BODY_SIZE.y / 2.0)
 		return
 	_sprite.position = Vector2(0, BODY_SIZE.y / 2.0)

@@ -10,6 +10,8 @@ const START_NOTCHES := 3
 ## Sips in the gourd at the start; each Larme de cierge found adds one, up to FLASK_MAX.
 const FLASK_BASE := 2
 const FLASK_MAX := 6
+## Blows landed on Redites fill the gourd back up: this many make one sip.
+const FLASK_HITS := 10
 const SLOTS := 2
 
 ## weapon id -> level
@@ -27,6 +29,8 @@ var gigans_worn: Array[StringName] = []
 var notches := START_NOTCHES
 var bronze := 0
 var flask_sips := FLASK_BASE
+## Blows landed towards the next sip, 0..FLASK_HITS.
+var flask_hits := 0
 ## Cire: drops of votive wax that buy skills (see Skills).
 var cire := 0
 var skills: Array[StringName] = []
@@ -90,6 +94,20 @@ func flask_capacity() -> int:
 
 func refill_flask() -> void:
 	flask_sips = flask_capacity()
+	flask_hits = 0
+	changed.emit()
+
+
+## One landed blow's worth of the next sip; a full gourd takes nothing.
+func fill_flask() -> void:
+	if flask_sips >= flask_capacity():
+		flask_hits = 0
+		return
+	flask_hits += 1
+	if flask_hits < FLASK_HITS:
+		return
+	flask_hits = 0
+	flask_sips += 1
 	changed.emit()
 
 

@@ -132,6 +132,8 @@ func _draw_flask(arsenal: Arsenal, at: Vector2) -> void:
 	for sip in arsenal.flask_capacity():
 		var drop := at + Vector2(11 + sip * 5, 7)
 		_canvas.draw_circle(drop, 1.5, Player.DRINK_COLOR if sip < arsenal.flask_sips else Color(INK, 0.18))
+		if sip == arsenal.flask_sips and arsenal.flask_hits > 0:
+			_canvas.draw_circle(drop, 1.5 * arsenal.flask_hits / Arsenal.FLASK_HITS, Player.DRINK_COLOR * 0.8)  # the sip filling up
 
 
 ## The medallion holds the weapon in hand, its level as studs round the lower rim; the other
