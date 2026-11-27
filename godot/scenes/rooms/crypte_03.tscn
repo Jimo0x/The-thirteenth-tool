@@ -29,6 +29,7 @@ G...........................G.
 ##############################
 ##############################"
 room_id = &"crypte_03"
+biome = &"church"
 music = &"crypt"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]

@@ -29,6 +29,7 @@ layout = "##############################
 ##############################
 ##############################"
 room_id = &"douves_03"
+biome = &"cemetery"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(24, 224)

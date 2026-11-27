@@ -6,6 +6,8 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Asset | Author | Licence | Source | Used in |
 |---|---|---|---|---|
 | Gothicvania Patreon's Collection (Gothic Hero, Old Dark Castle tileset, Hell Hound, Ghost, Fire Skull, Hell Beast, Nightmare, wolf, Night Town background, Gothic Castle tileset and background, Gothic Castle and Gothic Horror previews) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-patreons-collection | `godot/assets/gothicvania/{hero,castle,hound,ghost,fire_skull,hell_beast,nightmare,wolf,town,story,hall}, fx/fire_ball.png` |
+| GothicVania Church Pack (tileset, backgrounds, column) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-church-pack | `godot/assets/gothicvania/church/` |
+| GothicVania Cemetery Pack (tileset, moon sky, mountains, graveyard) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-cemetery-pack | `godot/assets/gothicvania/cemetery/` |
 | Gothicvania Magic Pack 9 (spark, dark bolt) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-magic-pack-9 | `godot/assets/gothicvania/fx` |
 | Alegreya (texte) | Huerta Tipográfica (Juan Pablo del Peral) | SIL OFL 1.1 (`godot/assets/fonts/OFL-Alegreya.txt`) | https://github.com/google/fonts/tree/main/ofl/alegreya | `godot/assets/fonts/Alegreya.ttf` |
 | Pirata One (titres) | Rodrigo Fuenzalida, Nicolás Massi | SIL OFL 1.1 (`godot/assets/fonts/OFL-PirataOne.txt`) | https://github.com/google/fonts/tree/main/ofl/pirataone | `godot/assets/fonts/PirataOne.ttf` |

@@ -70,6 +70,40 @@ const HALL_TILES := {
 	spike = Color("#e0c890"),
 	spike_shadow = Color("#7a6040"),
 }
+## The church: flagstones cut to stand on (built by tools/assets/church_tiles.py), a balustrade
+## rail for planks, cracked slabs in the depths.
+const CHURCH_TILES := {
+	texture = preload("res://assets/gothicvania/church/tiles.png"),
+	top = [[Vector2i(0, 1), Vector2i(1, 1)]],
+	fill = [[Vector2i(0, 2), Vector2i(1, 2)]],
+	blocks = [Vector2i(0, 3), Vector2i(2, 3)],
+	top_left = Vector2i(0, 1),
+	top_right = Vector2i(1, 1),
+	fill_left = Vector2i(0, 2),
+	fill_right = Vector2i(1, 2),
+	one_way = [Vector2i(2, 1), Vector2i(3, 1)],
+	blank = Vector2i(3, 0),
+	rim = Color("#4a3566"),
+	spike = Color("#d8c8e8"),
+	spike_shadow = Color("#5e4a78"),
+}
+## The graveyard: grass over earth full of skulls, a broken capital for planks.
+const CEMETERY_TILES := {
+	texture = preload("res://assets/gothicvania/cemetery/tileset.png"),
+	top = [[Vector2i(4, 4), Vector2i(5, 4)], [Vector2i(6, 4), Vector2i(7, 4)]],
+	fill = [[Vector2i(4, 5), Vector2i(5, 5)], [Vector2i(6, 5), Vector2i(7, 5)], [Vector2i(11, 6), Vector2i(12, 6)]],
+	top_left = Vector2i(11, 4),
+	top_right = Vector2i(12, 4),
+	fill_left = Vector2i(11, 5),
+	fill_right = Vector2i(12, 5),
+	one_way = [Vector2i(14, 3), Vector2i(15, 3)],
+	blank = Vector2i(0, 0),
+	rim = Color("#5a3a4a"),
+	spike = Color("#d6c4d0"),
+	spike_shadow = Color("#6a4a62"),
+}
+const CHURCH_DIR := "res://assets/gothicvania/church/"
+const CEMETERY_DIR := "res://assets/gothicvania/cemetery/"
 const TOWN_DIR := "res://assets/gothicvania/town/"
 ## What sets a biome apart: the sky colour, the light, the tint of the stone (brighter than the
 ## dimmed backdrop so the walkable tiles read at a glance) and the backdrop layers, far to near,
@@ -93,6 +127,27 @@ const BIOMES := {
 			[preload(TOWN_DIR + "mountains.png"), 0.08, 212.0, Color(1.0, 1.05, 1.1)],
 			[preload(TOWN_DIR + "far_buildings.png"), 0.16, 222.0, Color(0.85, 0.9, 0.95)],
 			[preload(TOWN_DIR + "town.png"), 0.3, 236.0, Color(0.8, 0.85, 0.9)],
+		],
+	},
+	&"church": {
+		tiles = CHURCH_TILES,
+		sky = Color("#120c1e"),
+		ambient = Color(0.85, 0.82, 1.0),
+		tile_tint = Color(1.05, 1.0, 1.1),
+		layers = [
+			[preload(CHURCH_DIR + "backgrounds.png"), 0.25, 270.0, Color(0.8, 0.76, 0.95)],
+			[preload(CHURCH_DIR + "columns.png"), 0.55, 270.0, Color(0.55, 0.52, 0.7)],
+		],
+	},
+	&"cemetery": {
+		tiles = CEMETERY_TILES,
+		sky = Color("#12051a"),
+		ambient = Color(0.92, 0.82, 0.92),
+		tile_tint = Color(1.2, 1.2, 1.15),
+		layers = [
+			[preload(CEMETERY_DIR + "background.png"), 0.0, 240.0, Color(1.0, 1.0, 1.0)],
+			[preload(CEMETERY_DIR + "mountains.png"), 0.08, 262.0, Color(0.95, 0.9, 1.0)],
+			[preload(CEMETERY_DIR + "graveyard.png"), 0.22, 274.0, Color(0.85, 0.85, 0.95)],
 		],
 	},
 	&"hall": {

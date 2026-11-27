@@ -16,6 +16,8 @@ mkdir -p "$cache"
 archives=(
   "town.zip 11c32d7416814e1832c502e76426623065792c3d95a8514be42e59fe6b0b0651 https://opengameart.org/sites/default/files/gothicvania-town-files.zip"
   "patreon.zip 081a88f814d1c38b57a97af3659723bb15ed655e00847fcba0d8c08f4b98757f https://opengameart.org/sites/default/files/%20gothicvania%20patreon%20collection.zip"
+  "church.zip c4c78b80905022d3325212b58271044bdd4b92d1f7724fe94aee0107ba3c8169 https://opengameart.org/sites/default/files/gothicvania%20church%20files.zip"
+  "cemetery.zip 992f3792b49391da4d97c29da47c8f3d2f438ca10d7db03f9a3166d655600871 https://opengameart.org/sites/default/files/gothicvania-cemetery-files_1.zip"
   "magic9.zip a69e64a0345832a6a68da88fbb34bbb0ba784c1173f8a88205041eb7721be18d https://opengameart.org/sites/default/files/magic_pack_9_files.zip"
   "rpgsfx.zip 1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
   "sfx100.zip a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706 https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip"
@@ -69,3 +71,4 @@ for line in manifest.read_text().splitlines():
 EOF
 python3 -I "$root/tools/assets/bare_hero.py" "$root/godot/assets/gothicvania/hero"
 python3 -I "$root/tools/assets/town_tiles.py" "$root/godot/assets/gothicvania/town"
+python3 -I "$root/tools/assets/church_tiles.py" "$root/godot/assets/gothicvania/church"

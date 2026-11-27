@@ -86,3 +86,10 @@ sfx100.zip	slam_02.ogg	audio/sfx/slam.ogg
 sfx100.zip	hit_02.ogg	audio/sfx/punch.ogg
 patreon.zip	 gothicvania patreon collection/Gothic-Castle-Files/PNG/layers/gothic-castle-tileset.png	gothicvania/hall/tileset.png
 patreon.zip	 gothicvania patreon collection/Gothic-Castle-Files/PNG/layers/gothic-castle-background.png	gothicvania/hall/background.png
+church.zip	gothicvania church files/ENVIRONMENT/tileset.png	gothicvania/church/tileset.png
+church.zip	gothicvania church files/ENVIRONMENT/backgrounds.png	gothicvania/church/backgrounds.png
+church.zip	gothicvania church files/ENVIRONMENT/column.png	gothicvania/church/column.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Environment/tileset.png	gothicvania/cemetery/tileset.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Environment/background.png	gothicvania/cemetery/background.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Environment/mountains.png	gothicvania/cemetery/mountains.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Environment/graveyard.png	gothicvania/cemetery/graveyard.png
