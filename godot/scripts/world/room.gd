@@ -18,10 +18,10 @@ const ENTITIES := {
 }
 const BOSS_GLYPHS := "BN"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"gauntlets"}
-## The Old Dark Castle tileset, used by every biome. Tops and fills come in left/right pairs
-## drawn to sit side by side; `deco` tiles are the mossy caps that overhang into the empty cell
-## above a top.
-const TILES := {
+## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
+## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
+## above it.
+const CASTLE_TILES := {
 	texture = preload("res://assets/gothicvania/castle/tileset.png"),
 	top = [[Vector2i(41, 10), Vector2i(42, 10)], [Vector2i(26, 10), Vector2i(27, 10)]],
 	fill = [[Vector2i(41, 12), Vector2i(42, 12)], [Vector2i(44, 12), Vector2i(45, 12)], [Vector2i(41, 13), Vector2i(42, 13)], [Vector2i(32, 12), Vector2i(33, 12)]],
@@ -36,18 +36,35 @@ const TILES := {
 	spike = Color("#d9e2d4"),
 	spike_shadow = Color("#6b7c76"),
 }
+## Cobbled streets over dark earth, balcony planks (built by tools/assets/town_tiles.py).
+const TOWN_TILES := {
+	texture = preload("res://assets/gothicvania/town/tiles.png"),
+	top = [[Vector2i(0, 1), Vector2i(1, 1)]],
+	fill = [[Vector2i(0, 2), Vector2i(1, 2)]],
+	top_left = Vector2i(0, 1),
+	top_right = Vector2i(1, 1),
+	fill_left = Vector2i(0, 2),
+	fill_right = Vector2i(1, 2),
+	one_way = [Vector2i(2, 1), Vector2i(3, 1)],
+	blank = Vector2i(3, 2),
+	rim = Color("#8a6a5a"),
+	spike = Color("#d8cfc4"),
+	spike_shadow = Color("#6e6260"),
+}
 const TOWN_DIR := "res://assets/gothicvania/town/"
 ## What sets a biome apart: the sky colour, the light, the tint of the stone (brighter than the
 ## dimmed backdrop so the walkable tiles read at a glance) and the backdrop layers, far to near,
 ## as [texture, horizontal scroll, bottom edge on screen, tint].
 const BIOMES := {
 	&"castle": {
+		tiles = CASTLE_TILES,
 		sky = Color("#0f2027"),
 		ambient = Color(0.8, 0.86, 0.92),
 		tile_tint = Color(1.45, 1.5, 1.4),
 		layers = [[preload("res://assets/gothicvania/castle/background.png"), 0.3, 270.0, Color(0.42, 0.5, 0.55)]],
 	},
 	&"town": {
+		tiles = TOWN_TILES,
 		sky = Color("#0c1a1c"),
 		ambient = Color(0.78, 0.86, 0.9),
 		tile_tint = Color(1.25, 1.3, 1.35),
@@ -73,11 +90,13 @@ const DECO_ROW_OFFSET := Vector2i(0, -1)
 ## away and the gates are open.
 var boss_down := false
 var bounds := Rect2i()
+var _tiles: Dictionary
 var _layout: RoomLayout
 var _spawns := {}
 
 
 func _ready() -> void:
+	_tiles = BIOMES[biome].tiles
 	_layout = RoomLayout.parse(layout)
 	bounds = Rect2i(0, 0, _layout.width * TILE, _layout.height * TILE)
 	_build_atmosphere()
@@ -110,23 +129,23 @@ func solid_rects(area: Rect2) -> Array[Rect2]:
 
 
 ## Atlas coordinates for the solid cell at (x, y), and the cap to draw above it (or -1, -1).
-static func pick_tile(room_layout: RoomLayout, x: int, y: int) -> Array[Vector2i]:
+static func pick_tile(room_layout: RoomLayout, x: int, y: int, tiles: Dictionary = CASTLE_TILES) -> Array[Vector2i]:
 	var open_up := not room_layout.is_solid(x, y - 1)
 	var open_left := not room_layout.is_solid(x - 1, y)
 	var open_right := not room_layout.is_solid(x + 1, y)
 	var none := Vector2i(-1, -1)
 	if open_up:
 		if open_left:
-			return [TILES.top_left, TILES.top_left + DECO_ROW_OFFSET]
+			return [tiles.top_left, tiles.top_left + DECO_ROW_OFFSET]
 		if open_right:
-			return [TILES.top_right, TILES.top_right + DECO_ROW_OFFSET]
-		var top: Vector2i = _pair(TILES.top, x, y)
+			return [tiles.top_right, tiles.top_right + DECO_ROW_OFFSET]
+		var top: Vector2i = _pair(tiles.top, x, y)
 		return [top, top + DECO_ROW_OFFSET]
 	if open_left:
-		return [TILES.fill_left, none]
+		return [tiles.fill_left, none]
 	if open_right:
-		return [TILES.fill_right, none]
-	return [_pair(TILES.fill, x, y), none]
+		return [tiles.fill_right, none]
+	return [_pair(tiles.fill, x, y), none]
 
 
 ## Pairs are chosen per two columns so their halves stay side by side.
@@ -199,14 +218,14 @@ func _build_tiles() -> void:
 		for x in _layout.width:
 			match _layout.cell(x, y):
 				RoomLayout.SOLID:
-					var picked := pick_tile(_layout, x, y)
+					var picked := pick_tile(_layout, x, y, _tiles)
 					tiles.set_cell(Vector2i(x, y), 0, picked[0])
 					if picked[1].x >= 0:
 						deco.set_cell(Vector2i(x, y - 1), 0, picked[1])
 				RoomLayout.HAZARD:
-					hazards.set_cell(Vector2i(x, y), 0, TILES.blank)
+					hazards.set_cell(Vector2i(x, y), 0, _tiles.blank)
 				RoomLayout.ONE_WAY:
-					var plank: Vector2i = TILES.one_way[posmod(x, 2)]
+					var plank: Vector2i = _tiles.one_way[posmod(x, 2)]
 					tiles.set_cell(Vector2i(x, y), 0, plank)
 					deco.set_cell(Vector2i(x, y - 1), 0, plank + DECO_ROW_OFFSET)
 
@@ -222,11 +241,11 @@ func _build_rims() -> void:
 					continue
 				var cell := Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE))
 				if not _layout.is_solid(x - 1, y):
-					rims.draw_rect(Rect2(cell.position, Vector2(1, TILE)), TILES.rim)
+					rims.draw_rect(Rect2(cell.position, Vector2(1, TILE)), _tiles.rim)
 				if not _layout.is_solid(x + 1, y):
-					rims.draw_rect(Rect2(cell.position + Vector2(TILE - 1, 0), Vector2(1, TILE)), TILES.rim)
+					rims.draw_rect(Rect2(cell.position + Vector2(TILE - 1, 0), Vector2(1, TILE)), _tiles.rim)
 				if not _layout.is_solid(x, y + 1):
-					rims.draw_rect(Rect2(cell.position + Vector2(0, TILE - 1), Vector2(TILE, 1)), TILES.rim))
+					rims.draw_rect(Rect2(cell.position + Vector2(0, TILE - 1), Vector2(TILE, 1)), _tiles.rim))
 	add_child(rims)
 
 
@@ -240,7 +259,7 @@ func _build_spikes() -> void:
 			for i in 4:
 				var tooth := Polygon2D.new()
 				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -12), base + Vector2(i * 4 + 4, 0)])
-				tooth.color = TILES.spike if i % 2 == 0 else TILES.spike_shadow
+				tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
 				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
 				add_child(tooth)
 
@@ -248,6 +267,9 @@ func _build_spikes() -> void:
 func _place_entities() -> void:
 	for entity: Array in _layout.entities:
 		var node: Node2D
+		if Prop.KINDS.has(entity[0]):
+			add_child(Prop.make(entity[0], entity[1]))
+			continue
 		if entity[0] == "*":
 			node = Torch.new()
 		elif entity[0] == "o":
@@ -285,10 +307,10 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 		tile_set.set_physics_layer_collision_layer(0, collision_layer)
 		tile_set.set_physics_layer_collision_mask(0, 0)
 	var source := TileSetAtlasSource.new()
-	source.texture = TILES.texture
+	source.texture = _tiles.texture
 	source.texture_region_size = Vector2i(TILE, TILE)
 	tile_set.add_source(source)  # before create_tile so tiles get the physics layer
-	var grid := Vector2i(TILES.texture.get_size()) / TILE
+	var grid := Vector2i(_tiles.texture.get_size()) / TILE
 	var half := TILE / 2.0
 	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
 	for y in grid.y:
@@ -300,7 +322,7 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 			var data := source.get_tile_data(coords, 0)
 			data.add_collision_polygon(0)
 			data.set_collision_polygon_points(0, 0, square)
-			data.set_collision_polygon_one_way(0, 0, coords in TILES.one_way)
+			data.set_collision_polygon_one_way(0, 0, coords in _tiles.one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

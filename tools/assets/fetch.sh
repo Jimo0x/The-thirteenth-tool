@@ -14,6 +14,7 @@ mkdir -p "$cache"
 
 # archive name, sha256, url
 archives=(
+  "town.zip 11c32d7416814e1832c502e76426623065792c3d95a8514be42e59fe6b0b0651 https://opengameart.org/sites/default/files/gothicvania-town-files.zip"
   "patreon.zip 081a88f814d1c38b57a97af3659723bb15ed655e00847fcba0d8c08f4b98757f https://opengameart.org/sites/default/files/%20gothicvania%20patreon%20collection.zip"
   "magic9.zip a69e64a0345832a6a68da88fbb34bbb0ba784c1173f8a88205041eb7721be18d https://opengameart.org/sites/default/files/magic_pack_9_files.zip"
   "rpgsfx.zip 1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
@@ -54,3 +55,4 @@ for line in manifest.read_text().splitlines():
     print(dest)
 EOF
 python3 -I "$root/tools/assets/bare_hero.py" "$root/godot/assets/gothicvania/hero"
+python3 -I "$root/tools/assets/town_tiles.py" "$root/godot/assets/gothicvania/town"

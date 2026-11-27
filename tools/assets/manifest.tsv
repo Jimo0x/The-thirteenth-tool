@@ -37,7 +37,21 @@ patreon.zip	 gothicvania patreon collection/wolf-runing-cycle/sprites/wolf-runin
 patreon.zip	 gothicvania patreon collection/Gothic-Castle-Files/PNG/gothic-castle-preview.png	gothicvania/story/nave.png
 patreon.zip	 gothicvania patreon collection/Gothic-Horror-Files/PNG/PREVIEW-gothic-horror.png	gothicvania/story/old_town.png
 patreon.zip	 gothicvania patreon collection/night-town-background-files/night-town-background-previewx1.png	gothicvania/story/night_town.png
-
+town.zip	GothicVania-town-files/PNG/environment/layers/sliced-tileset/ground.png	gothicvania/town/pieces/ground.png
+town.zip	GothicVania-town-files/PNG/environment/layers/sliced-tileset/ground-b.png	gothicvania/town/pieces/ground_b.png
+town.zip	GothicVania-town-files/PNG/environment/layers/sliced-tileset/top-wood.png	gothicvania/town/pieces/top_wood.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/house-a.png	gothicvania/town/props/house_a.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/house-b.png	gothicvania/town/props/house_b.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/house-c.png	gothicvania/town/props/house_c.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/street-lamp.png	gothicvania/town/props/street_lamp.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/crate.png	gothicvania/town/props/crate.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/crate-stack.png	gothicvania/town/props/crate_stack.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/barrel.png	gothicvania/town/props/barrel.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/wagon.png	gothicvania/town/props/wagon.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/well.png	gothicvania/town/props/well.png
+town.zip	GothicVania-town-files/PNG/environment/props-sliced/sign.png	gothicvania/town/props/sign.png
+town.zip	GothicVania-town-files/PNG/environment/layers/background.png	gothicvania/town/dusk_background.png
+town.zip	GothicVania-town-files/PNG/environment/layers/middleground.png	gothicvania/town/dusk_middleground.png
 # archive	member ('-' = the downloaded file itself)	destination under godot/assets/
 shrine.ogg	-	audio/music/title.ogg
 darkmemories.ogg	-	audio/music/story.ogg
