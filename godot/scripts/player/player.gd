@@ -25,31 +25,32 @@ const HURT_POP := -160.0
 const BODY_SIZE := Vector2(12, 32)
 const LOW_SIZE := Vector2(12, 14)
 const HERO := "res://assets/gothicvania/hero/"
-## One strip per animation; see assets/gothicvania/README.md.
+## One strip per animation; see assets/gothicvania/README.md. `body_x`: how far her head sits ahead
+## of the strip's centre, so her body, not the cape, stands over the collision box.
 static var ANIMS := [
-	{name = &"idle", texture = load(HERO + "idle.png"), count = 4, fps = 6.0, loop = true},
-	{name = &"run", texture = load(HERO + "run.png"), count = 12, fps = 18.0, loop = true},
-	{name = &"jump", texture = load(HERO + "jump.png"), count = 5, take = 3, fps = 12.0, loop = false, align = &"center"},
-	{name = &"fall", texture = load(HERO + "jump.png"), count = 5, first = 4, fps = 1.0, loop = true, align = &"center"},
-	{name = &"roll", texture = load(HERO + "jump.png"), count = 5, first = 3, take = 1, fps = 1.0, loop = true, align = &"center"},
-	{name = &"land", texture = load(HERO + "crouch.png"), count = 3, take = 2, fps = 18.0, loop = false},
-	{name = &"crouch", texture = load(HERO + "crouch.png"), count = 3, fps = 20.0, loop = false},
-	{name = &"hurt", texture = load(HERO + "hurt.png"), count = 3, fps = 14.0, loop = false},
-	{name = &"death", texture = load(HERO + "hurt.png"), count = 3, fps = 6.0, loop = false},
-	{name = &"parry", texture = load(HERO + "attack-bare.png"), count = 6, take = 2, fps = 14.0, loop = false},
-	{name = &"sword_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 20.0, loop = false},
-	{name = &"sword_2", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, fps = 20.0, loop = false},
-	{name = &"sword_3", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
-	{name = &"sword_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 18.0, loop = false, align = &"center"},
-	{name = &"sword_pogo", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 14.0, loop = false, align = &"center"},
-	{name = &"sword_crouch", texture = load(HERO + "crouch-slash-bare.png"), count = 4, fps = 18.0, loop = false},
-	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false},
-	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false},
-	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false},
-	{name = &"axe_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 15.0, loop = false},
-	{name = &"axe_2", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 11.0, loop = false, align = &"center"},
-	{name = &"axe_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
-	{name = &"axe_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center"},
+	{name = &"idle", texture = load(HERO + "idle.png"), count = 4, fps = 6.0, loop = true, body_x = 6},
+	{name = &"run", texture = load(HERO + "run.png"), count = 12, fps = 18.0, loop = true, body_x = 12},
+	{name = &"jump", texture = load(HERO + "jump.png"), count = 5, take = 3, fps = 12.0, loop = false, align = &"center", body_x = 7},
+	{name = &"fall", texture = load(HERO + "jump.png"), count = 5, first = 4, fps = 1.0, loop = true, align = &"center", body_x = 7},
+	{name = &"roll", texture = load(HERO + "jump.png"), count = 5, first = 3, take = 1, fps = 1.0, loop = true, align = &"center", body_x = 7},
+	{name = &"land", texture = load(HERO + "crouch.png"), count = 3, take = 2, fps = 18.0, loop = false, body_x = 12},
+	{name = &"crouch", texture = load(HERO + "crouch.png"), count = 3, fps = 20.0, loop = false, body_x = 12},
+	{name = &"hurt", texture = load(HERO + "hurt.png"), count = 3, fps = 14.0, loop = false, body_x = 12},
+	{name = &"death", texture = load(HERO + "hurt.png"), count = 3, fps = 6.0, loop = false, body_x = 12},
+	{name = &"parry", texture = load(HERO + "attack-bare.png"), count = 6, take = 2, fps = 14.0, loop = false, body_x = 4},
+	{name = &"sword_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 20.0, loop = false, body_x = 4},
+	{name = &"sword_2", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, fps = 20.0, loop = false, body_x = 4},
+	{name = &"sword_3", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center", body_x = 9},
+	{name = &"sword_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 18.0, loop = false, align = &"center", body_x = 9},
+	{name = &"sword_pogo", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 14.0, loop = false, align = &"center", body_x = 9},
+	{name = &"sword_crouch", texture = load(HERO + "crouch-slash-bare.png"), count = 4, fps = 18.0, loop = false, body_x = 1},
+	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false, body_x = 4},
+	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false, body_x = 4},
+	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false, body_x = 4},
+	{name = &"axe_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 15.0, loop = false, body_x = 4},
+	{name = &"axe_2", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 11.0, loop = false, align = &"center", body_x = 9},
+	{name = &"axe_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center", body_x = 9},
+	{name = &"axe_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center", body_x = 9},
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
 const ONE_SHOTS: Array[StringName] = [&"land"]
@@ -83,14 +84,8 @@ const AFTERIMAGE_INTERVAL := 0.035
 const DEATH_BURN := 1.1
 const LOOK_AHEAD := 28.0
 const LOOK_AHEAD_SPEED := 3.0
-## Ysolde's outfits, one more after each boss she brings down: the cape is redyed (saturated reds
-## become `cape`, light and shade kept; skin stays) and the later ones trail an aura.
-const OUTFITS := [
-	{name = "Tenue de sonneuse", cape = Color(1, 0, 0), aura = null},
-	{name = "Tenue de cendre", cape = Color(0.95, 0.45, 0.12), aura = Color(2.4, 1.0, 0.3)},
-	{name = "Tenue spectrale", cape = Color(0.35, 0.45, 1.0), aura = Color(0.6, 1.2, 2.6)},
-]
-const OUTFIT_SHADER := "shader_type canvas_item;\nuniform vec4 cape : source_color = vec4(1.0, 0.0, 0.0, 1.0);\nuniform float amount = 0.0;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nuniform vec4 rim : source_color = vec4(1.0, 0.85, 0.6, 0.35);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tfloat red = c.r - max(c.g, c.b);\n\t\tif (red > 0.12 && max(c.g, c.b) < c.r * 0.5) {\n\t\t\tc.rgb = mix(c.rgb, cape.rgb * c.r * 1.15 + vec3(red * 0.15), amount);\n\t\t}\n\t\tif (texture(TEXTURE, UV - vec2(0.0, px.y)).a < 0.1) {\n\t\t\tc.rgb = mix(c.rgb, rim.rgb, rim.a);\n\t\t}\n\t\tCOLOR = c * tint;\n\t}\n}\n"
+## A 1 px dark outline round her sprite, so she stands out from the scenery; her own colours untouched.
+const OUTLINE_SHADER := "shader_type canvas_item;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tCOLOR = c * tint;\n\t}\n}\n"
 ## Corner correction: bumping the head on a ledge's corner slides her past it, this far at most.
 const CORNER_SLIDE := 6
 const DISSOLVE_SHADER := "shader_type canvas_item;\nuniform float burn = 0.0;\nfloat hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = hash(UV / TEXTURE_PIXEL_SIZE * 0.5) * 0.7 + (1.0 - UV.y) * 0.3;\n\tif (n < burn) { discard; }\n\tfloat edge = smoothstep(burn + 0.12, burn, n);\n\tCOLOR = vec4(mix(c.rgb, vec3(2.4, 0.9, 0.3), edge), c.a);\n}\n"
@@ -123,9 +118,7 @@ var _was_on_floor := true
 var _facing_before := 1
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
-var outfit := 0
-var _outfit_material: ShaderMaterial
-var _aura: CPUParticles2D
+var _outline_material: ShaderMaterial
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _shape: CollisionShape2D = $Shape
@@ -145,11 +138,10 @@ func _ready() -> void:
 	SwordFx.attach(self)
 	BowFx.attach(self)
 	CoilFx.attach(self)
-	_outfit_material = ShaderMaterial.new()
-	_outfit_material.shader = Shader.new()
-	_outfit_material.shader.code = OUTFIT_SHADER
-	_sprite.material = _outfit_material
-	set_outfit(outfit)
+	_outline_material = ShaderMaterial.new()
+	_outline_material.shader = Shader.new()
+	_outline_material.shader.code = OUTLINE_SHADER
+	_sprite.material = _outline_material
 
 
 func _process(delta: float) -> void:
@@ -380,7 +372,7 @@ func respawn_at(pos: Vector2) -> void:
 	_sprite.modulate = Color.WHITE
 	moveset().cancel()
 	_dead = false
-	_sprite.material = _outfit_material
+	_sprite.material = _outline_material
 	_sprite.modulate.a = 1.0
 	_set_low(false)
 	global_position = pos
@@ -486,39 +478,6 @@ func _physics_process(delta: float) -> void:
 	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
-
-
-## Wears outfit `index` (see OUTFITS); `ceremony` makes a moment of it.
-func set_outfit(index: int, ceremony := false) -> void:
-	outfit = clampi(index, 0, OUTFITS.size() - 1)
-	var look: Dictionary = OUTFITS[outfit]
-	_outfit_material.set_shader_parameter(&"cape", look.cape)
-	_outfit_material.set_shader_parameter(&"amount", 0.0 if outfit == 0 else 1.0)
-	if _aura == null:
-		_aura = CPUParticles2D.new()
-		_aura.amount = 10
-		_aura.lifetime = 0.8
-		_aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		_aura.emission_rect_extents = Vector2(5, 12)
-		_aura.direction = Vector2.UP
-		_aura.gravity = Vector2(0, -30)
-		_aura.initial_velocity_min = 4.0
-		_aura.initial_velocity_max = 12.0
-		_aura.color_ramp = Gradient.new()
-		_aura.color_ramp.set_color(1, Color(1, 1, 1, 0))
-		_aura.material = Combat.additive()
-		_aura.show_behind_parent = true
-		add_child(_aura)
-	_aura.emitting = look.aura != null
-	if look.aura != null:
-		_aura.color = Color(look.aura * 0.7, 0.7)
-	if not ceremony:
-		return
-	ImpactFx.spawn(get_parent(), global_position, look.cape * 2.0, 44.0)
-	Afterimage.spawn(get_parent(), _sprite)
-	FloatingText.spawn(get_parent(), global_position + Vector2(0, -40), "Nouvelle tenue : %s" % look.name, look.cape.lightened(0.4), 11)
-	GameFeel.shake(4.0, 0.3)
-	Sound.play(&"bell", 0.0)
 
 
 ## A jump that clips a ledge's corner with the head slides sideways past it instead of stopping.

@@ -12,7 +12,7 @@ const SWINGS := {
 	&"sword_crouch": [Vector2(52, 14), Vector2(30, 8), [30.0, -0.2, 0.6]],
 }
 ## The blade at rest: held low before her, point to the floor.
-const REST := {at = Vector2(5, -2), angle = 1.15, length = 24.0}
+const REST := {at = Vector2(2, -2), angle = 1.3, length = 24.0}
 const FINISHER_HOP := Vector2(90.0, -150.0)
 const AIR_BLADE_SPEED := 300.0
 

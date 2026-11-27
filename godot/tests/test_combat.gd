@@ -201,6 +201,16 @@ func test_a_boss_kneels_then_evolves() -> void:
 	made[0].queue_free()
 
 
+func test_each_boss_phase_has_its_own_music() -> void:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn"]:
+		var boss: Boss = load(scene).instantiate()
+		for phase in Boss.PHASES:
+			boss.phase = phase + 1
+			var track := Game.boss_track(boss)
+			t.ok(ResourceLoader.exists("res://assets/audio/music/%s.ogg" % track), "%s exists" % track)
+		boss.free()
+
+
 func test_a_pressed_boss_guards_until_its_guard_is_broken() -> void:
 	var made := _world()
 	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()

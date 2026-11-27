@@ -3,7 +3,6 @@ extends Node
 
 const START_ROOM := "res://scenes/rooms/gouffre.tscn"
 const BOSS_CIRE := 3
-const OUTFIT_DELAY := 1.6
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -29,7 +28,6 @@ func _ready() -> void:
 	bosses_down.assign(save.bosses_down)
 	bosses_met.assign(save.bosses_met)
 	checkpoint_room = save.room
-	player.set_outfit(bosses_down.size())
 	player.arsenal.rank = 1 + bosses_down.size()
 	load_room(checkpoint_room, &"shrine")
 	player.health.hp = player.health.max_hp
@@ -89,8 +87,14 @@ func _meet(boss: Boss, path: String) -> void:
 	intro.finished.connect(func() -> void:
 		if is_instance_valid(boss):
 			boss.set_physics_process(true)
-			Sound.music(boss.bestiary_id())  # each boss has its own theme, named after it
+			Sound.music(boss_track(boss))
 		player.set_physics_process(true))
+	boss.evolved.connect(func(_phase: int) -> void: Sound.music(boss_track(boss)))
+
+
+## Each boss has a theme per phase, named after it: hell_beast.ogg, then hell_beast_2, hell_beast_3.
+static func boss_track(boss: Boss) -> StringName:
+	return boss.bestiary_id() if boss.phase == 1 else StringName("%s_%d" % [boss.bestiary_id(), boss.phase])
 
 
 ## A boss stays down even if Ysolde dies before reaching the next Cierge votif. It leaves Cire
@@ -107,10 +111,6 @@ func _on_boss_defeated(boss: Boss) -> void:
 			player.arsenal.learn_technique(id)
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
-	# Each boss brought down is a turn in the story: Ysolde comes out of it changed.
-	get_tree().create_timer(OUTFIT_DELAY).timeout.connect(func() -> void:
-		if is_instance_valid(player) and not player.is_dead():
-			player.set_outfit(bosses_down.size(), true))
 	_save()
 
 

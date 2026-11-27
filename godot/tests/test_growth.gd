@@ -1,5 +1,5 @@
 extends RefCounted
-## Ysolde's outfits change with the story; her head slides past ledge corners.
+## Ysolde grows with the story; her head slides past ledge corners.
 
 var t
 
@@ -28,7 +28,7 @@ func test_a_jump_slides_past_a_ledge_corner() -> void:
 	world.queue_free()
 
 
-func test_bringing_down_a_boss_brings_a_new_outfit() -> void:
+func test_bringing_down_a_boss_raises_ysolde_s_level() -> void:
 	SaveGame.erase()
 	var game: Game = load("res://scenes/game.tscn").instantiate()
 	t.root.add_child(game)
@@ -36,17 +36,17 @@ func test_bringing_down_a_boss_brings_a_new_outfit() -> void:
 	game.player.dropped_in = false
 	game.load_room("res://scenes/rooms/ville_04.tscn", &"start")
 	await t.physics_frames(2)
-	t.eq(game.player.outfit, 0, "she starts as the bell-ringer")
+	t.eq(game.player.arsenal.rank, 1, "she starts at level 1")
 	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
 	mare.phase = Boss.PHASES
 	mare.take_hit(100000, 0.0)
-	await t.create_timer(Game.OUTFIT_DELAY + 0.2).timeout
-	t.eq(game.player.outfit, 1, "then wears the next outfit")
+	await t.physics_frames(2)
+	t.eq(game.player.arsenal.rank, 2, "one boss down, level 2")
 	game.queue_free()
 	await t.process_frame
 	var again: Game = load("res://scenes/game.tscn").instantiate()
 	t.root.add_child(again)
 	await t.process_frame
-	t.eq(again.player.outfit, 1, "and keeps it after a reload")
+	t.eq(again.player.arsenal.rank, 2, "and keeps it after a reload")
 	again.queue_free()
 	SaveGame.erase()

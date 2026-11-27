@@ -61,6 +61,10 @@ veranda.ogg	-	audio/music/hall.ogg
 cavern.ogg	-	audio/music/crypt.ogg
 metal9.wav	-	audio/music/hell_beast.ogg
 epicboss.wav	-	audio/music/nightmare.ogg
+metal2.zip	boss_battle_#2_metal_loop.wav	audio/music/hell_beast_2.ogg
+pursuit.wav	-	audio/music/hell_beast_3.ogg
+notanoption.ogg	-	audio/music/nightmare_2.ogg
+fight.wav	-	audio/music/nightmare_3.ogg
 swishes.zip	swishes/swish-4.wav	audio/sfx/swing.wav
 swishes.zip	swishes/swish-10.wav	audio/sfx/swing_heavy.wav
 swishes.zip	swishes/swish-12.wav	audio/sfx/bow.wav

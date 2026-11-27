@@ -16,6 +16,10 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Dark Cavern Ambient (musique des cryptes) | Paul Wortmann | CC0 1.0 | https://opengameart.org/content/dark-cavern-ambient | `godot/assets/audio/music/crypt.ogg` |
 | Boss Battle #9 [Metal] (thème de la Bête de Cierge) | nene | CC0 1.0 | https://opengameart.org/content/boss-battle-9-metal | `godot/assets/audio/music/hell_beast.ogg` (converti en Ogg) |
 | Epic Boss Battle (thème de la Jument) | Juhani Junkala | CC0 1.0 | https://opengameart.org/content/boss-battle-music | `godot/assets/audio/music/nightmare.ogg` (converti en Ogg) |
+| Boss Battle #2 [Symphonic Metal] (Bête de Cierge, phase 2) | nene | CC0 1.0 | https://opengameart.org/content/boss-battle-2-symphonic-metal | `godot/assets/audio/music/hell_beast_2.ogg` (converti en Ogg) |
+| Determined Pursuit (Bête de Cierge, phase 3) | Emma_MA | CC0 1.0 | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop | `godot/assets/audio/music/hell_beast_3.ogg` (converti en Ogg) |
+| RPG Battle Theme II – Fighting is not an option (Jument, phase 2) | CleytonKauffman | CC0 1.0 | https://opengameart.org/content/rpg-battle-theme-ii | `godot/assets/audio/music/nightmare_2.ogg` |
+| Fast Fight / Battle Music (Looped) (Jument, phase 3) | XCVG | CC0 1.0 | https://opengameart.org/content/fast-fight-battle-music-looped | `godot/assets/audio/music/nightmare_3.ogg` (converti en Ogg) |
 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
 | Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |

@@ -27,6 +27,10 @@ archives=(
   "cavern.ogg 3e364b94dc1fceff13d8d067af9f034f297cfa5d15ff9cecfbe02fd857801dce https://opengameart.org/sites/default/files/dark_cavern_ambient_001.ogg"
   "metal9.wav 1d82943900929e5714426e50a7456e8414353c3b61a4c7fb7fc8d4ebb2195570 https://opengameart.org/sites/default/files/boss_battle_9_metal_loop.wav"
   "epicboss.wav 35f75b4381dfbb053992876f7dfc567d9fd959d61b73954d5b1cd519753e7df1 https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav"
+  "metal2.zip 27845e601593ec3348488b0479111cda656a97127ef69a066256f7c967e125ab https://opengameart.org/sites/default/files/boss_battle_%232_metal_pack.zip"
+  "pursuit.wav e4f3be098b50213b56a60aefe60fffae79cd9f7c9008088f93c187ef1bbc856b https://opengameart.org/sites/default/files/determined_pursuit_loop.wav"
+  "notanoption.ogg 9730739f83f47247eb55d8acd7bac8e77725662c58adeb2d2cee3b48932d4b9f https://opengameart.org/sites/default/files/Fighting%20is%20not%20an%20option.ogg"
+  "fight.wav 4e9614d4bc07e91e4d279199fbef4ab1b02ec190e4c47f5d1741e44b25e87ba9 https://opengameart.org/sites/default/files/fight_looped.wav"
   "darkmemories.ogg 514c8f2ae4b2ff057cc46fd13106128c21125a3398aba5998f07062543ac075d https://opengameart.org/sites/default/files/Dark%20Memories.ogg"
 )
 
@@ -51,13 +55,16 @@ for line in manifest.read_text().splitlines():
     archive, member, dest = line.split("\t")
     target = out / dest
     target.parent.mkdir(parents=True, exist_ok=True)
-    if member == "-" and archive.endswith(".wav"):  # loops only published as WAV, kept small
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(cache / archive), "-c:a", "libvorbis", "-q:a", "5", str(target)], check=True)
-    elif member == "-":  # a single downloaded file, not an archive
-        target.write_bytes((cache / archive).read_bytes())
+    if member == "-":  # a single downloaded file, not an archive
+        data = (cache / archive).read_bytes()
     else:
         with zipfile.ZipFile(cache / archive) as z:
-            target.write_bytes(z.read(member))
+            data = z.read(member)
+    source = archive if member == "-" else member
+    if source.endswith(".wav") and dest.endswith(".ogg"):  # loops only published as WAV, kept small
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "wav", "-i", "pipe:", "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)
+    else:
+        target.write_bytes(data)
     print(dest)
 EOF
 python3 -I "$root/tools/assets/bare_hero.py" "$root/godot/assets/gothicvania/hero"
