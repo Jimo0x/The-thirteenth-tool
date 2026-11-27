@@ -102,6 +102,15 @@ func test_room_sets_the_music() -> void:
 	await t.physics_frames(1)
 	var sound = t.root.get_node(^"Sound")
 	t.eq(sound.current_track(), &"explore", "the moat plays the exploration theme")
+	game.load_room("res://scenes/rooms/crypte_02.tscn", &"start")
+	t.eq(sound.current_track(), &"crypt", "the crypt has its own")
+	game.bosses_met.append("res://scenes/rooms/crypte_03.tscn")  # the short intro, no words
 	game.load_room("res://scenes/rooms/crypte_03.tscn", &"start")
-	t.eq(sound.current_track(), &"boss", "the beast's arena plays the boss theme")
+	t.eq(sound.current_track(), &"", "the music falls silent as the beast is named")
+	await (t.root.get_tree().get_first_node_in_group(&"boss_intro") as BossIntro).finished
+	t.eq(sound.current_track(), &"hell_beast", "the beast fights to its own theme")
+	var beast: Boss = game.room.find_children("*", "Boss", false, false)[0]
+	beast.phase = Boss.PHASES
+	beast.take_hit(100000, 0.0)
+	t.eq(sound.current_track(), &"crypt", "and the crypt's comes back once it is down")
 	game.queue_free()

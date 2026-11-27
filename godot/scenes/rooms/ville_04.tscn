@@ -34,7 +34,7 @@ layout = "#......................................#
 ########################################
 ########################################"
 room_id = &"ville_04"
-music = &"boss"
+music = &"town"
 biome = &"town"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]

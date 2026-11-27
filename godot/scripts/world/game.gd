@@ -81,12 +81,14 @@ func _meet(boss: Boss, path: String) -> void:
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
 	player.arsenal.see(boss.bestiary_id())
+	Sound.music(&"")
 	var intro := BossIntro.play(self, boss, path not in bosses_met)
 	if path not in bosses_met:
 		bosses_met.append(path)
 	intro.finished.connect(func() -> void:
 		if is_instance_valid(boss):
 			boss.set_physics_process(true)
+			Sound.music(boss.bestiary_id())  # each boss has its own theme, named after it
 		player.set_physics_process(true))
 
 
@@ -94,6 +96,7 @@ func _meet(boss: Boss, path: String) -> void:
 ## and teaches its technique.
 func _on_boss_defeated(boss: Boss) -> void:
 	bosses_down.append(room.scene_file_path)
+	Sound.music(room.music)
 	player.arsenal.cire += BOSS_CIRE
 	var said := "+%d Cire" % BOSS_CIRE
 	for id: StringName in Techniques.ALL:

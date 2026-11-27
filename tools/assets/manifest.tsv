@@ -56,7 +56,11 @@ town.zip	GothicVania-town-files/PNG/environment/layers/middleground.png	gothicva
 shrine.ogg	-	audio/music/title.ogg
 darkmemories.ogg	-	audio/music/story.ogg
 dungeon.ogg	-	audio/music/explore.ogg
-castleboss.ogg	-	audio/music/boss.ogg
+town_waltz.ogg	-	audio/music/town.ogg
+veranda.ogg	-	audio/music/hall.ogg
+cavern.ogg	-	audio/music/crypt.ogg
+metal9.wav	-	audio/music/hell_beast.ogg
+epicboss.wav	-	audio/music/nightmare.ogg
 swishes.zip	swishes/swish-4.wav	audio/sfx/swing.wav
 swishes.zip	swishes/swish-10.wav	audio/sfx/swing_heavy.wav
 swishes.zip	swishes/swish-12.wav	audio/sfx/bow.wav

@@ -11,7 +11,11 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Dark Shrine Loop (musique du titre) | qubodup, yd | CC0 1.0 | https://opengameart.org/content/dark-shrine-loop | `godot/assets/audio/music/title.ogg` |
 | Dark Memories (musique de l'introduction) | sirolf2009 | CC0 1.0 | https://opengameart.org/content/dark-memories | `godot/assets/audio/music/story.ogg` |
 | Dungeon Ambience (musique d'exploration) | yd | CC0 1.0 | https://opengameart.org/content/dungeon-ambience | `godot/assets/audio/music/explore.ogg` |
-| Castle Boss (musique de boss) | madameberry | CC0 1.0 | https://opengameart.org/content/patreon-songs-castle-boss-and-solemn-tide | `godot/assets/audio/music/boss.ogg` |
+| Apparitions Ball (musique de la ville) | bobjt | CC0 1.0 | https://opengameart.org/content/apparitions-ball | `godot/assets/audio/music/town.ogg` |
+| Cursed Tower Veranda (musique du château) | bobjt | CC0 1.0 | https://opengameart.org/content/cursed-tower-veranda | `godot/assets/audio/music/hall.ogg` |
+| Dark Cavern Ambient (musique des cryptes) | Paul Wortmann | CC0 1.0 | https://opengameart.org/content/dark-cavern-ambient | `godot/assets/audio/music/crypt.ogg` |
+| Boss Battle #9 [Metal] (thème de la Bête de Cierge) | nene | CC0 1.0 | https://opengameart.org/content/boss-battle-9-metal | `godot/assets/audio/music/hell_beast.ogg` (converti en Ogg) |
+| Epic Boss Battle (thème de la Jument) | Juhani Junkala | CC0 1.0 | https://opengameart.org/content/boss-battle-music | `godot/assets/audio/music/nightmare.ogg` (converti en Ogg) |
 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
 | Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |

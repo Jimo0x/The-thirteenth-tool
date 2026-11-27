@@ -4,7 +4,7 @@
 # Licences and URLs: CREDITS.md. Manifest: tools/assets/manifest.tsv.
 set -euo pipefail
 
-for tool in curl python3 sha256sum; do
+for tool in curl python3 sha256sum ffmpeg; do
   command -v "$tool" >/dev/null || { echo "fetch: '$tool' is required but not installed" >&2; exit 1; }
 done
 
@@ -22,7 +22,11 @@ archives=(
   "swishes.zip 7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693 https://opengameart.org/sites/default/files/swishes.zip"
   "shrine.ogg 9580618dc851f70c3a11b5ff87672867de44cd38b35dabf926d6befde20e78d0 https://opengameart.org/sites/default/files/qubodup-yd-DarkShrineLoop-OpenGameArt.ogg"
   "dungeon.ogg 18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b https://opengameart.org/sites/default/files/dungeon002.ogg"
-  "castleboss.ogg 433f02dc7c4f8655e36de7391cb02d841411af642421c1df44f45499da877080 https://opengameart.org/sites/default/files/CastleBoss.ogg"
+  "town_waltz.ogg 4a1fe1256237bc300dc57cb0d80315cd26316a7e5c0a232cd60991931fec5965 https://opengameart.org/sites/default/files/apparitions_ball.ogg"
+  "veranda.ogg 877e1f7eb5eb5507039ad6a64b2e3f58d167e273afba52a25d7a8c19c9ec85f2 https://opengameart.org/sites/default/files/cursed_tower_veranda_loop.ogg"
+  "cavern.ogg 3e364b94dc1fceff13d8d067af9f034f297cfa5d15ff9cecfbe02fd857801dce https://opengameart.org/sites/default/files/dark_cavern_ambient_001.ogg"
+  "metal9.wav 1d82943900929e5714426e50a7456e8414353c3b61a4c7fb7fc8d4ebb2195570 https://opengameart.org/sites/default/files/boss_battle_9_metal_loop.wav"
+  "epicboss.wav 35f75b4381dfbb053992876f7dfc567d9fd959d61b73954d5b1cd519753e7df1 https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav"
   "darkmemories.ogg 514c8f2ae4b2ff057cc46fd13106128c21125a3398aba5998f07062543ac075d https://opengameart.org/sites/default/files/Dark%20Memories.ogg"
 )
 
@@ -37,7 +41,7 @@ for entry in "${archives[@]}"; do
 done
 
 python3 -I - "$cache" "$root/tools/assets/manifest.tsv" "$root/godot/assets" <<'EOF'
-import sys, zipfile
+import subprocess, sys, zipfile
 from pathlib import Path
 
 cache, manifest, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
@@ -47,7 +51,9 @@ for line in manifest.read_text().splitlines():
     archive, member, dest = line.split("\t")
     target = out / dest
     target.parent.mkdir(parents=True, exist_ok=True)
-    if member == "-":  # a single downloaded file, not an archive
+    if member == "-" and archive.endswith(".wav"):  # loops only published as WAV, kept small
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(cache / archive), "-c:a", "libvorbis", "-q:a", "5", str(target)], check=True)
+    elif member == "-":  # a single downloaded file, not an archive
         target.write_bytes((cache / archive).read_bytes())
     else:
         with zipfile.ZipFile(cache / archive) as z:
