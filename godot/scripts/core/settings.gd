@@ -29,7 +29,9 @@ const REBINDABLE := [
 	[&"dash", "Roulade"],
 	[&"parry", "Parade"],
 	[&"heal", "Se soigner (gourde)"],
+	[&"technique", "Technique spéciale"],
 	[&"swap_weapon", "Changer d'arme"],
+	[&"book", "Livre"],
 	[&"pause", "Pause"],
 ]
 

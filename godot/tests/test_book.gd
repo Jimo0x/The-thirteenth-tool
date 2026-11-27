@@ -1,0 +1,164 @@
+extends RefCounted
+## The Livre and what it shows: skills, techniques, the Lacot's grab, the knockout blow.
+
+var t
+
+
+func _world() -> Array:
+	var world := Node2D.new()
+	var floor_body := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(2000, 20)
+	floor_body.add_child(shape)
+	floor_body.position = Vector2(0, 50)
+	world.add_child(floor_body)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(0, 24)
+	world.add_child(player)
+	t.root.add_child(world)
+	return [world, player]
+
+
+func _hound(world: Node, x: float) -> Hound:
+	var hound: Hound = load("res://scenes/enemies/hound.tscn").instantiate()
+	hound.position = Vector2(x, 32)
+	world.add_child(hound)
+	return hound
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await t.physics_frames(2)
+	Input.action_release(action)
+
+
+## Book input is read in _process: hold across rendered frames.
+func _tap_frames(action: StringName) -> void:
+	Input.action_press(action)
+	await t.process_frame
+	await t.process_frame
+	Input.action_release(action)
+	await t.process_frame
+
+
+func test_skills_need_cire_and_the_skill_above() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(not arsenal.learn(&"vitalite"), "no Cire, no skill")
+	arsenal.cire = 3
+	t.ok(not arsenal.learn(&"gorgee"), "a skill needs the one above it")
+	t.ok(arsenal.learn(&"vitalite") and arsenal.learn(&"gorgee"), "with Cire, down the branch")
+	t.eq(arsenal.cire, 1, "each skill costs its Cire")
+	var again := Arsenal.new()
+	again.load_dict(arsenal.to_dict())
+	t.eq(again.skills.size(), 2, "skills are saved")
+
+
+func test_vitality_raises_max_health() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player.arsenal.cire = 1
+	player.arsenal.learn(&"vitalite")
+	t.eq(player.health.max_hp, Player.BASE_MAX_HP + 15, "Vitalité adds 15 hp")
+	made[0].queue_free()
+
+
+func test_pickups_are_taken_once() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(arsenal.collect("cire:ville_03:4:5"), "a drop of Cire is taken")
+	t.ok(not arsenal.collect("cire:ville_03:4:5"), "but only once")
+	t.eq(arsenal.cire, 1, "and counts one")
+	arsenal.collect("tourbillon:ville_03:9:9")
+	t.eq(arsenal.technique, &"tourbillon", "a scroll teaches its technique, held ready if none was")
+
+
+func test_a_technique_spends_fervour_and_hits() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 30.0)
+	await t.physics_frames(4)
+	player.arsenal.learn_technique(&"glas")
+	await _tap(&"technique")
+	t.eq(hound.health.hp, hound.max_hp, "without Ferveur nothing happens")
+	player.fervour = Techniques.FERVOUR_MAX
+	await _tap(&"technique")
+	await t.physics_frames(20)
+	t.ok(hound.health.hp < hound.max_hp, "the Glas wave hits")
+	t.ok(absf(player.fervour - (Techniques.FERVOUR_MAX - Techniques.COST)) < 1.0, "it costs a third of the Ferveur")
+	made[0].queue_free()
+
+
+func test_landing_blows_fills_fervour_and_the_bestiary() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 20.0)
+	await t.physics_frames(2)
+	hound.stagger(5.0)
+	await _tap(&"attack")
+	await t.physics_frames(10)
+	t.ok(player.fervour > 0.0, "a blow fills the Ferveur")
+	t.ok(&"hound" in player.arsenal.seen, "the hound enters the Bestiaire")
+	made[0].queue_free()
+
+
+func test_lacot_grabs_then_throws() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.swap()
+	var hound := _hound(made[0], 80.0)
+	await t.physics_frames(2)
+	hound.stagger(5.0)
+	await _tap(&"attack")
+	await t.physics_frames(16)
+	var moves := player.moveset() as LacotMoves
+	t.ok(moves.holding(), "the lash catches the hound")
+	t.ok(absf(hound.global_position.x - player.global_position.x) < 40.0, "and hauls it in front of Ysolde")
+	var before := hound.health.hp
+	await _tap(&"attack")
+	await t.physics_frames(2)
+	t.ok(not moves.holding(), "attacking again throws it")
+	t.ok(hound.health.hp < before, "the throw hurts")
+	t.ok(hound.velocity.y < 0.0, "and sends it flying")
+	made[0].queue_free()
+
+
+func test_fourth_punch_knocks_out() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	player.arsenal.give_weapon(&"gauntlets")
+	player.arsenal.equip(&"gauntlets", 0)
+	var hound := _hound(made[0], 18.0)
+	hound.max_hp = 999
+	await t.physics_frames(2)
+	hound.health.hp = 999
+	for i in 4:
+		hound.global_position.x = player.global_position.x + 14.0
+		hound.stagger(0.3)  # held still for the jab; the knockout must stun far longer
+		await _tap(&"attack")
+		await t.physics_frames(10)
+	t.ok(hound._stun_left > 1.0, "the fourth punch knocks it out")
+	made[0].queue_free()
+
+
+func test_the_book_pauses_equips_and_learns() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var book := Book.new()
+	made[0].add_child(book)
+	player.arsenal.give_weapon(&"bow")
+	player.arsenal.cire = 1
+	await t.process_frame
+	await _tap_frames(&"book")
+	t.ok(book.is_open() and t.paused, "the book opens and pauses")
+	book.cursor = Weapons.ALL.keys().find(&"bow")
+	await _tap_frames(&"attack")
+	t.eq(player.arsenal.slots[1], &"bow", "attack puts the weapon in hand B")
+	await _tap_frames(&"page_next")
+	t.eq(book.chapter, 1, "the next page is the skills")
+	await _tap_frames(&"jump")
+	t.ok(player.arsenal.has_skill(&"vitalite"), "confirm learns the skill")
+	await _tap_frames(&"book")
+	t.ok(not book.is_open() and not t.paused, "the book closes")
+	t.paused = false
+	made[0].queue_free()

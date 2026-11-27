@@ -7,6 +7,8 @@ var facing := 1
 var state := &"fall"
 var wall_jump_unlocked := false
 var roll_invulnerable := false
+## Pas de l'ombre stretches the invulnerable part of a roll.
+var roll_iframes_multiplier := 1.0
 ## Set by the body while a swing locks the feet (ground combo, crouch slash).
 var rooted := false
 ## Set from the worn Gigans.
@@ -118,7 +120,7 @@ func _step_roll(input: MotorInput, on_floor: bool, dt: float) -> void:
 	_roll_time -= dt
 	velocity.x = facing * phys.rollSpeed
 	velocity.y = 0.0 if on_floor else minf(velocity.y + phys.gravity * dt, phys.maxFall)
-	roll_invulnerable = _roll_time > phys.rollTime - phys.rollIFrames
+	roll_invulnerable = _roll_time > phys.rollTime - phys.rollIFrames * roll_iframes_multiplier
 	if _roll_time > 0.0:
 		return
 	if input.blocked_above and on_floor:

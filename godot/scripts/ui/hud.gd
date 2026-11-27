@@ -62,7 +62,22 @@ func _draw_hud() -> void:
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, 2.0)), HEALTH_COLOR.lightened(0.3))
 	_draw_weapons(player.arsenal, MARGIN + Vector2(0, 16))
 	_draw_flask(player.arsenal, MARGIN + Vector2(bar.size.x + 10, 0))
+	_draw_fervour(player, MARGIN + Vector2(0, 16 + SLOT_SIZE + 6))
 	_draw_boss()
+
+
+## Three notches of Ferveur under the weapons, one per technique; lit in the technique's colour
+## once one is ready.
+func _draw_fervour(player: Player, at: Vector2) -> void:
+	if player.arsenal.technique == &"":
+		return
+	var tint: Color = Techniques.ALL[player.arsenal.technique].color
+	var notch := Vector2(14, 3)
+	for i in 3:
+		var box := Rect2(at + Vector2(i * (notch.x + 2), 0), notch)
+		var fill := clampf((player.fervour - i * Techniques.COST) / Techniques.COST, 0.0, 1.0)
+		_canvas.draw_rect(box.grow(1.0), BACK_COLOR)
+		_canvas.draw_rect(Rect2(box.position, Vector2(notch.x * fill, notch.y)), tint if fill >= 1.0 else Color(tint, 0.45))
 
 
 ## The gourd beside the health bar: a bottle whose liquid shows what is left, and one pip per

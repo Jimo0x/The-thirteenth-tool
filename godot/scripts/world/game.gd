@@ -2,6 +2,7 @@ class_name Game
 extends Node
 
 const START_ROOM := "res://scenes/rooms/gouffre.tscn"
+const BOSS_CIRE := 3
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -15,6 +16,7 @@ var bosses_met: Array[String] = []
 
 
 func _ready() -> void:
+	add_child(Book.new())
 	player.death_finished.connect(_respawn)
 	var save := SaveGame.read()
 	if save.is_empty():
@@ -59,7 +61,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)
 	for boss in room.find_children("*", "Enemy", true, false).filter(func(enemy: Enemy) -> bool: return enemy.is_in_group(&"boss")):
-		boss.defeated.connect(_on_boss_defeated)
+		boss.defeated.connect(_on_boss_defeated.bind(boss))
 		_meet(boss, path)
 	for exit in room.find_children("*", "RoomExit"):
 		exit.entered.connect(load_room, CONNECT_DEFERRED)
@@ -71,11 +73,11 @@ func _on_rested() -> void:
 	_save()
 
 
-## A boss stays down even if Ysolde dies before reaching the next Cierge votif.
 ## Holds the boss and Ysolde still while the intro plays, then lets the fight begin.
 func _meet(boss: Enemy, path: String) -> void:
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
+	player.arsenal.see(boss.bestiary_id())
 	var intro := BossIntro.play(self, boss, path not in bosses_met)
 	if path not in bosses_met:
 		bosses_met.append(path)
@@ -85,8 +87,17 @@ func _meet(boss: Enemy, path: String) -> void:
 		player.set_physics_process(true))
 
 
-func _on_boss_defeated() -> void:
+## A boss stays down even if Ysolde dies before reaching the next Cierge votif. It leaves Cire
+## and teaches its technique.
+func _on_boss_defeated(boss: Enemy) -> void:
 	bosses_down.append(room.scene_file_path)
+	player.arsenal.cire += BOSS_CIRE
+	var said := "+%d Cire" % BOSS_CIRE
+	for id: StringName in Techniques.ALL:
+		if Techniques.ALL[id].boss == boss.bestiary_id():
+			player.arsenal.learn_technique(id)
+			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
+	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
 	_save()
 
 

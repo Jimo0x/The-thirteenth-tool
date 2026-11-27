@@ -22,7 +22,7 @@ const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtr
 const LAYOUTS := {
 	&"main": [150.0, 18.0, 11],
 	&"settings": [110.0, 14.0, 11],
-	&"controls": [44.0, 16.0, 11],
+	&"controls": [40.0, 13.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
 const CREDITS := [

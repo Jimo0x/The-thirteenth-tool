@@ -1,6 +1,8 @@
 class_name GauntletMoves
 extends Moveset
-## Four quick jabs. Down on the floor: uppercut (launches). Down in the air: slam into the floor.
+## Four quick jabs, the last a heavy blow that knocks the Redite out (and, from the Poings de fonte,
+## opens a gravity well that drags the others in). Down on the floor: uppercut (launches). Down
+## in the air: slam into the floor.
 
 const PUNCH_TIME := 0.16
 const FAST_PUNCH_TIME := 0.12
@@ -13,6 +15,10 @@ const SLAM_SPEED := 560.0
 const SLAM_RADIUS := 60.0
 const CHAIN_REACH := 72.0
 const PUNCHES := [&"fist_1", &"fist_2", &"fist_1", &"fist_2"]
+const KNOCKOUT_BOX := [Vector2(30, 26), Vector2(18, -4)]
+const KNOCKOUT_TIME := 0.26
+const KNOCKOUT_STUN := 1.4
+const WELL_RADIUS := 64.0
 
 var _length := 0.0
 var _hits: Array[Node] = []
@@ -20,6 +26,7 @@ var _combo := 0
 var _grace := 0.0
 var _queued := false
 var _slamming := false
+var _knockout := false
 
 
 func rooted() -> bool:
@@ -47,13 +54,21 @@ func start(input: MotorInput) -> void:
 		return
 	if _grace <= 0.0:
 		_combo = 0
+	_knockout = _combo == PUNCHES.size() - 1 and has(&"knockout")
 	_animation = PUNCHES[_combo]
 	_combo = (_combo + 1) % PUNCHES.size()
-	Sound.play(&"punch", 0.15, -4.0)
-	# The strips hold no gauntlet: a short bright smear shows the blow.
-	SlashFx.spawn(player.get_parent(), player.global_position + Vector2(player.motor.facing * 14.0, -4.0 + (_combo % 2) * 4.0), player.motor.facing, 10.0 * data().scale, -0.5, 0.5, color(), 3.0)
 	_grace = GRACE
 	_length = FAST_PUNCH_TIME if has(&"fast") else PUNCH_TIME
+	var fist := player.global_position + Vector2(player.motor.facing * 16.0, -4.0 + (_combo % 2) * 4.0)
+	if _knockout:
+		_length = KNOCKOUT_TIME
+		Sound.play(&"slam", 0.1, -6.0)
+		SlashFx.spawn(player.get_parent(), fist, player.motor.facing, 18.0 * data().scale, -0.7, 0.7, color(), 4.0)
+		if has(&"gravity"):
+			GravityWell.spawn(player.get_parent(), fist + Vector2(player.motor.facing * 16.0, 0.0), WELL_RADIUS * data().scale, damage(0.8), color(), 0.45)
+	else:
+		Sound.play(&"punch", 0.15, -4.0)
+		SlashFx.spawn(player.get_parent(), fist, player.motor.facing, 10.0 * data().scale, -0.5, 0.5, color(), 3.0)
 	_busy_left = _length
 
 
@@ -79,12 +94,15 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 	var progress := 1.0 - _busy_left / _length
 	if progress >= 0.2 and progress <= 0.7:
 		var uppercut := _animation == &"fist_uppercut"
-		var box: Array = UPPERCUT_BOX if uppercut else BOX
+		var box: Array = UPPERCUT_BOX if uppercut else KNOCKOUT_BOX if _knockout else BOX
 		var extra := effects()
 		if uppercut:
 			extra.launch = UPPERCUT_LAUNCH
+		if _knockout:
+			extra.stun = KNOCKOUT_STUN
 		var before := _hits.size()
-		player.hit_box(box[0], box[1], damage(1.6 if uppercut else 1.0), extra, _hits, color())
+		if player.hit_box(box[0], box[1], damage(1.6 if uppercut or _knockout else 1.0), extra, _hits, color()) and _knockout:
+			GameFeel.shake(4.0, 0.15)
 		if has(&"chain"):
 			for target in _hits.slice(before):
 				_chain_from(target)
@@ -92,8 +110,16 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 		return
 	var queued := _queued
 	_animation = &""
+	_knockout = false
 	if queued:
 		start(input)
+
+
+## 0 at rest, 1 at full stretch: how far the punching fist is thrown (GauntletFx draws it).
+func punch_extent() -> float:
+	if _slamming or not busy() or _length <= 0.0:
+		return 0.0
+	return sin(clampf(1.0 - _busy_left / _length, 0.0, 1.0) * PI)
 
 
 ## The storm level: a spark leaps from the struck Redite to the nearest other one.

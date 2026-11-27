@@ -11,6 +11,12 @@ signal parried
 const DRINK_TIME := 0.7
 const SIP_HEAL := 0.4
 const DRINK_COLOR := Color(1.3, 1.6, 0.9)
+const GENEROUS_SIP := 0.55
+## Ferveur: each blow that lands adds FERVOUR_PER_HIT; a technique spends Techniques.COST.
+const FERVOUR_PER_HIT := 4.0
+const FERVOUR_DRIFT := 1.5
+const TECHNIQUE_TIME := 0.35
+const TECHNIQUE_DAMAGE := 22.0
 ## How long Ysolde stays down after the fall into the chasm.
 const HARD_LANDING := 1.1
 const KNOCKBACK_TIME := 0.16
@@ -94,6 +100,8 @@ var _zip_target := Vector2.INF
 var dropped_in := false
 var _hard_landing_left := 0.0
 var _drinking_left := 0.0
+var fervour := 0.0
+var _technique_left := 0.0
 var _chain := 0
 var _chain_weapon := &""
 var _chain_left := 0.0
@@ -115,6 +123,7 @@ func _ready() -> void:
 		if _dead and _sprite.animation == &"death":
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
+	GauntletFx.attach(self)
 
 
 func _process(delta: float) -> void:
@@ -186,6 +195,8 @@ func _parry(source: Node) -> void:
 	_parry_left = 0.0
 	_parry_cooldown = 0.0
 	_riposte = STRONG_RIPOSTE if arsenal.wears(&"riposte") else RIPOSTE
+	if arsenal.has_skill(&"riposte_vive"):
+		fervour = minf(fervour + Techniques.COST, Techniques.FERVOUR_MAX)
 	if source is Projectile:
 		source.reflect()
 	elif source != null and source.has_method(&"stagger"):
@@ -233,6 +244,9 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 func landed_hit(target: Node) -> void:
 	hit_enemy.emit(target)
 	Sound.play(&"hit")
+	if target is Enemy:
+		arsenal.see(target.bestiary_id())
+	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0), Techniques.FERVOUR_MAX)
 	if _riposte > 1.0:
 		_riposte = 1.0
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 11)
@@ -325,6 +339,10 @@ func respawn_at(pos: Vector2) -> void:
 	_chain = 0
 	_chain_left = 0.0
 	_zip_target = Vector2.INF
+	fervour = 0.0
+	_technique_left = 0.0
+	_drinking_left = 0.0
+	_sprite.modulate = Color.WHITE
 	moveset().cancel()
 	_dead = false
 	_sprite.material = null
@@ -342,13 +360,16 @@ func _on_arsenal_changed() -> void:
 	_apply_gigans()
 
 
+## Gigans and skills: what they change on the body.
 func _apply_gigans() -> void:
 	var wanted := BASE_MAX_HP + (PALE_DAWN_HP if arsenal.wears(&"aube_pale") else 0)
+	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0)
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted
 	motor.run_multiplier = 1.1 if arsenal.wears(&"pelerin") else 1.0
 	motor.roll_cooldown_multiplier = 0.6 if arsenal.wears(&"roulade") else 1.0
+	motor.roll_iframes_multiplier = 1.5 if arsenal.has_skill(&"esquive") else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -360,6 +381,8 @@ func _physics_process(delta: float) -> void:
 	_parry_cooldown = maxf(0.0, _parry_cooldown - delta)
 
 	_chain_left = maxf(0.0, _chain_left - delta)
+	if arsenal.has_skill(&"recueillement"):
+		fervour = minf(fervour + FERVOUR_DRIFT * delta, Techniques.FERVOUR_MAX)
 	if _chain_left <= 0.0:
 		_chain = 0
 	# Swapping cuts the current move short: that is how weapons chain into each other.
@@ -376,10 +399,15 @@ func _physics_process(delta: float) -> void:
 	elif _drinking_left > 0.0:
 		_drink(delta)
 		input = MotorInput.new()
+	elif _technique_left > 0.0:
+		_technique_left -= delta
+		input = MotorInput.new()
 	elif Input.is_action_just_pressed(&"heal"):
 		_start_drinking()
+	elif Input.is_action_just_pressed(&"technique"):
+		_use_technique()
 	elif Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
-		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0)
+		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0) * (1.4 if arsenal.has_skill(&"garde") else 1.0)
 		_parry_cooldown = PARRY_RECOVERY
 		_sprite.play(&"parry")
 		_sprite.frame = 0
@@ -412,7 +440,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed(&"attack")
 	var moves := moveset()
 	var started := false
-	if pressed and _hard_landing_left <= 0.0 and _drinking_left <= 0.0 and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
+	if pressed and not _locked() and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
 		moves.start(input)
 		started = true
 		if moves.animation() != &"":
@@ -536,6 +564,8 @@ func _current_animation() -> StringName:
 func _overriding_animation() -> StringName:
 	if _hard_landing_left > 0.0:
 		return &"crouch"
+	if _technique_left > 0.0:
+		return &"sword_crouch"
 	if _knockback_time > 0.0:
 		return &"hurt"
 	if moveset().busy() and moveset().animation() != &"":
@@ -545,6 +575,38 @@ func _overriding_animation() -> StringName:
 	if motor.state == &"roll":
 		return &"roll"
 	return &""
+
+
+## Busy with something else than fighting: landing hard, drinking, a technique.
+func _locked() -> bool:
+	return _hard_landing_left > 0.0 or _drinking_left > 0.0 or _technique_left > 0.0
+
+
+## Spends a third of the Ferveur on the technique held ready (see Techniques).
+func _use_technique() -> void:
+	var id := arsenal.technique
+	if id == &"" or moveset().busy() or motor.state == &"roll" or is_zipping():
+		return
+	if fervour < Techniques.COST:
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Pas assez de Ferveur", Color(0.8, 0.7, 0.6), 11)
+		return
+	fervour -= Techniques.COST
+	var tint: Color = Techniques.ALL[id].color
+	var power := final_damage(&"technique", TECHNIQUE_DAMAGE * (1.4 if arsenal.has_skill(&"maitrise") else 1.0))
+	_technique_left = TECHNIQUE_TIME
+	match id:
+		&"glas":
+			Shockwave.spawn(get_parent(), global_position + Vector2(0, BODY_SIZE.y / 2.0), tint, 90.0, power, Combat.ENEMY, {stun = 1.5})
+			Sound.play(&"bell")
+			GameFeel.shake(6.0, 0.3)
+		&"gravite":
+			GravityWell.spawn(get_parent(), global_position + Vector2(motor.facing * 56.0, -6.0), 100.0, power, tint, 0.9)
+		&"tourbillon":
+			GravityWell.spawn(get_parent(), global_position, 110.0, power, tint, 0.45, false)
+			Sound.play(&"lash")
+	ImpactFx.spawn(get_parent(), global_position, tint, 30.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -26), Techniques.ALL[id].name, tint, 11)
+	GameFeel.hit_stop(0.06)
 
 
 func is_drinking() -> bool:
@@ -564,7 +626,7 @@ func _drink(delta: float) -> void:
 	if _drinking_left > 0.0:
 		return
 	_sprite.modulate = Color.WHITE
-	var amount := ceili(health.max_hp * SIP_HEAL)
+	var amount := ceili(health.max_hp * (GENEROUS_SIP if arsenal.has_skill(&"gorgee") else SIP_HEAL))
 	health.heal(amount)
 	arsenal.flask_sips -= 1
 	arsenal.changed.emit()

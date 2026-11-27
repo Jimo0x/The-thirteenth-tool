@@ -10,6 +10,8 @@ const ROWS := [
 	["Roulade", [&"dash"]],
 	["Parade", [&"parry"]],
 	["Boire à la gourde (se soigner)", [&"heal"]],
+	["Technique spéciale (coûte de la Ferveur)", [&"technique"]],
+	["Ouvrir le Livre (armes, compétences, techniques, bestiaire)", [&"book"]],
 	["Changer d'arme (en plein coup : enchaînement)", [&"swap_weapon"]],
 	["Pause", [&"pause"]],
 ]

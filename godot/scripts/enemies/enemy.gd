@@ -13,6 +13,9 @@ const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuni
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)
+## A grab (the Lacot, a gravity well) hauls a Redite this fast and holds it stunned this long.
+const YANK_SPEED := 380.0
+const GRAB_HOLD := 0.9
 
 static var _flash_shader: Shader
 
@@ -29,6 +32,8 @@ var _stun_left := 0.0
 var _burn_left := 0.0
 var _burn_tick := 0.0
 var _dead := false
+var _yank := Vector2.INF
+var _yank_speed := YANK_SPEED
 
 @onready var _contact: Area2D = $Contact
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -82,6 +87,24 @@ func apply_effects(effects: Dictionary) -> void:
 		stagger(0.5)
 
 
+## Hauled to a global point, stunned on arrival. Heavy Redites do not budge.
+func yank_to(point: Vector2, speed := YANK_SPEED) -> void:
+	if heavy or _dead:
+		return
+	_yank = point
+	_yank_speed = speed
+	stagger(GRAB_HOLD)
+
+
+func is_yanked() -> bool:
+	return _yank != Vector2.INF
+
+
+## The Bestiary entry: the script's file name (hound.gd -> &"hound").
+func bestiary_id() -> StringName:
+	return StringName(get_script().resource_path.get_file().get_basename())
+
+
 ## Off balance: it stops thinking and attacking for a while (a parry, a stunning blow).
 func stagger(seconds: float) -> void:
 	_stun_left = maxf(_stun_left, seconds)
@@ -109,6 +132,9 @@ func _physics_process(delta: float) -> void:
 		tint = STUN_TINT
 	_sprite.material.set_shader_parameter(&"tint", tint)
 	_sprite.material.set_shader_parameter(&"flash", 1.0 if _flash_left > 0.0 else 0.0)
+	if is_yanked():
+		_step_yank(delta)
+		return
 	_shove = move_toward(_shove, 0.0, SHOVE_DECAY * delta)
 	if not is_stunned():
 		_think(delta)
@@ -118,6 +144,18 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if not is_stunned():
 		_hurt_overlapping_player()
+
+
+func _step_yank(delta: float) -> void:
+	var to_point := _yank - global_position
+	if to_point.length() <= _yank_speed * delta:
+		_yank = Vector2.INF
+		velocity = Vector2.ZERO
+	else:
+		velocity = to_point.normalized() * _yank_speed
+	move_and_slide()
+	if is_on_wall() or is_on_ceiling():
+		_yank = Vector2.INF
 
 
 func _tick_burn(delta: float) -> void:

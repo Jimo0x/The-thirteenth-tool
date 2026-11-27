@@ -30,7 +30,7 @@ func test_empty_text_is_rejected() -> void:
 
 func test_unknown_glyph_is_rejected() -> void:
 	t.expect_error("unknown glyph")
-	var layout := RoomLayout.parse("..x.")
+	var layout := RoomLayout.parse("..Z.")
 	t.eq(layout.width, 0, "unknown glyph gives an empty layout")
 
 

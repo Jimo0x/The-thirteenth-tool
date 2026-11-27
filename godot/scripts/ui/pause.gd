@@ -26,7 +26,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed(&"pause"):
+	# The Livre pauses the game too, and its Escape must not open this menu as it closes.
+	var book_has_it := (get_tree().paused and not _menu.visible) or Book.last_closed_frame == Engine.get_process_frames()
+	if Input.is_action_just_pressed(&"pause") and not book_has_it:
 		get_tree().paused = not get_tree().paused
 		_label.visible = get_tree().paused
 		_menu.visible = get_tree().paused

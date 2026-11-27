@@ -21,13 +21,13 @@ const ALL := {
 	},
 	&"lacot": {
 		name = "Lacot",
-		blurb = "Corde-fouet de sonneuse. Longue portée ; s'accroche aux anneaux.",
+		blurb = "Corde-fouet de sonneuse. Saisit les Redites ; attaque à nouveau pour les projeter.",
 		levels = [
-			{title = "Lacot de chanvre", damage = 7, color = Color(1.3, 1.1, 0.8), scale = 1.0, reach = 96.0, techs = [&"grapple"]},
-			{title = "Lacot ferré", damage = 9, color = Color(1.3, 1.4, 1.5), scale = 1.1, reach = 112.0, techs = [&"grapple"]},
-			{title = "Lacot traqueur", damage = 10, color = Color(1.6, 1.3, 2.0), scale = 1.15, reach = 120.0, techs = [&"grapple", &"pull"]},
-			{title = "Lacot jumeau", damage = 12, color = Color(2.0, 1.2, 1.6), scale = 1.2, reach = 128.0, techs = [&"grapple", &"pull", &"double_lash"]},
-			{title = "Lacot de bronze", damage = 14, color = Color(2.4, 1.6, 0.6), scale = 1.3, reach = 136.0, techs = [&"grapple", &"pull", &"double_lash", &"stun"]},
+			{title = "Lacot de chanvre", damage = 7, color = Color(1.3, 1.1, 0.8), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
+			{title = "Lacot ferré", damage = 9, color = Color(1.3, 1.4, 1.5), scale = 1.1, reach = 112.0, techs = [&"grapple", &"grab"]},
+			{title = "Lacot traqueur", damage = 10, color = Color(1.6, 1.3, 2.0), scale = 1.15, reach = 120.0, techs = [&"grapple", &"grab", &"pull"]},
+			{title = "Lacot jumeau", damage = 12, color = Color(2.0, 1.2, 1.6), scale = 1.2, reach = 128.0, techs = [&"grapple", &"grab", &"pull", &"double_lash"]},
+			{title = "Lacot de bronze", damage = 14, color = Color(2.4, 1.6, 0.6), scale = 1.3, reach = 136.0, techs = [&"grapple", &"grab", &"pull", &"double_lash", &"stun"]},
 		],
 	},
 	&"bow": {
@@ -43,15 +43,24 @@ const ALL := {
 	},
 	&"gauntlets": {
 		name = "Gantelets",
-		blurb = "Quatre coups très rapides, à bout portant.",
+		blurb = "Gros poings à pointes. Le quatrième coup assomme ; plus tard, il attire tout.",
 		levels = [
-			{title = "Gantelets de cuir", damage = 6, color = Color(1.5, 1.2, 0.9), scale = 1.0, techs = []},
-			{title = "Gantelets cloutés", damage = 7, color = Color(1.5, 1.5, 1.6), scale = 1.05, techs = [&"fast"]},
-			{title = "Poings de fonte", damage = 8, color = Color(1.9, 1.3, 0.7), scale = 1.1, techs = [&"fast", &"uppercut"]},
-			{title = "Poings d'orage", damage = 10, color = Color(1.0, 1.7, 2.6), scale = 1.15, techs = [&"fast", &"uppercut", &"chain"]},
-			{title = "Poings du Beffroi", damage = 12, color = Color(2.5, 1.8, 0.7), scale = 1.25, techs = [&"fast", &"uppercut", &"chain", &"slam"]},
+			{title = "Gantelets de cuir", damage = 6, color = Color(1.5, 1.2, 0.9), scale = 1.0, techs = [&"knockout"]},
+			{title = "Gantelets cloutés", damage = 7, color = Color(1.5, 1.5, 1.6), scale = 1.05, techs = [&"knockout", &"fast"]},
+			{title = "Poings de fonte", damage = 8, color = Color(1.9, 1.3, 0.7), scale = 1.1, techs = [&"knockout", &"fast", &"uppercut", &"gravity"]},
+			{title = "Poings d'orage", damage = 10, color = Color(1.0, 1.7, 2.6), scale = 1.15, techs = [&"knockout", &"fast", &"uppercut", &"gravity", &"chain"]},
+			{title = "Poings du Beffroi", damage = 12, color = Color(2.5, 1.8, 0.7), scale = 1.25, techs = [&"knockout", &"fast", &"uppercut", &"gravity", &"chain", &"slam"]},
 		],
 	},
+}
+
+
+## What each tech is called in the Livre.
+const TECH_NAMES := {
+	&"air_blade": "Lame d'air", &"burn": "Brûlure", &"toll_wave": "Onde du glas",
+	&"grapple": "Grappin", &"grab": "Saisie et projection", &"pull": "Traction", &"double_lash": "Double fouet", &"stun": "Étourdir",
+	&"spread": "Éventail", &"blast": "Flèche explosive",
+	&"knockout": "Coup assommant", &"fast": "Rapidité", &"uppercut": "Uppercut", &"gravity": "Gravité", &"chain": "Arc d'orage", &"slam": "Écrasement",
 }
 
 

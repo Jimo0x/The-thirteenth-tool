@@ -8,6 +8,8 @@ const WORLD_LAYER := 1
 const HAZARD_LAYER := 1 << 5
 const BACKDROP_Z := -10
 const DECO_Z := 1
+## Layout glyph -> Pickup kind.
+const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon"}
 const ENTITIES := {
 	"h": preload("res://scenes/enemies/hound.tscn"),
 	"g": preload("res://scenes/enemies/ghost.tscn"),
@@ -276,9 +278,10 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
-		elif entity[0] == "t":
-			node = Tear.new()
-			node.id = "%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
+		elif Room.PICKUPS.has(entity[0]):
+			node = Pickup.new()
+			node.kind = Room.PICKUPS[entity[0]]
+			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "G":
 			node = Gate.new()
 		elif entity[0] in BOSS_GLYPHS and boss_down:

@@ -1,7 +1,9 @@
 class_name LacotMoves
 extends Moveset
 ## The Lacot: a long lash straight ahead (up: aimed up and forward). From the air, or aiming up,
-## it catches the nearest grapple ring in reach and hauls Ysolde to it.
+## it catches the nearest grapple ring in reach and hauls Ysolde to it. The first Redite it
+## strikes is caught and hauled in front of her; attack again while it hangs there to throw it
+## over her shoulder (up: straight up, for a juggle). A heavy one hauls her instead.
 
 const LASH_TIME := 0.36
 const OUT_PHASE := 0.4
@@ -11,12 +13,23 @@ const UP_ANGLE := -0.6
 const DOUBLE_LASH_DELAY := 0.12
 const PULL_STRENGTH := 220.0
 const STUN_TIME := 0.8
+## How long a caught Redite waits for the throw, and where it hangs.
+const GRAB_WINDOW := 0.8
+const HOLD_AT := Vector2(22, 0)
+const THROW_TIME := 0.3
+const THROW_LAUNCH := -300.0
+const THROW_UP_LAUNCH := -430.0
+const THROW_DISTANCE := 90.0
+const THROW_STRENGTH := 320.0
 
 var _cord: CordFx
 var _hits: Array[Node] = []
 var _ring: GrappleRing
 var _angle := 0.0
 var _second_lash := false
+var _grabbed: Enemy
+var _grab_left := 0.0
+var _throwing := false
 
 
 func rooted() -> bool:
@@ -29,6 +42,9 @@ func reach() -> float:
 
 func start(input: MotorInput) -> void:
 	_ensure_cord()
+	if holding():
+		_throw(input)
+		return
 	_hits.clear()
 	_second_lash = false
 	_angle = UP_ANGLE if input.up else 0.0
@@ -44,13 +60,31 @@ func start(input: MotorInput) -> void:
 	_cord.reach = reach()
 
 
+func holding() -> bool:
+	return _grab_left > 0.0 and is_instance_valid(_grabbed) and not _grabbed.is_dead()
+
+
 func cancel() -> void:
 	super()
+	_grabbed = null
+	_grab_left = 0.0
+	_throwing = false
 	if _cord != null:
 		_cord.extent = 0.0
 
 
 func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _released: bool) -> void:
+	if _throwing:
+		_busy_left -= delta
+		if _busy_left <= 0.0:
+			_throwing = false
+			_animation = &""
+		return
+	if holding():
+		_hold(delta)
+	elif _grabbed != null:
+		_grabbed = null
+		_cord.extent = 0.0
 	if not busy():
 		return
 	_busy_left -= delta
@@ -69,6 +103,10 @@ func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _releas
 		_cord.rotation = _angle * player.motor.facing
 		if _cord.extent > 0.6:
 			_lash_hits()
+			if _grabbed != null:
+				_busy_left = 0.0
+				_animation = &""
+				return
 	if _busy_left > 0.0:
 		return
 	_cord.extent = 0.0
@@ -91,7 +129,64 @@ func _lash_hits() -> void:
 		extra.pull_strength = PULL_STRENGTH
 	if has(&"stun"):
 		extra.stun = STUN_TIME
+	var before := _hits.size()
 	player.hit_rect(rect, damage(), extra, _hits, color())
+	if not has(&"grab"):
+		return
+	for target in _hits.slice(before):
+		if target is Enemy and not target.is_dead():
+			_catch(target)
+			return
+
+
+func _catch(enemy: Enemy) -> void:
+	Sound.play(&"lash", 0.1, -2.0)
+	if enemy.heavy:
+		# Too heavy to haul: the Lacot hauls Ysolde to it instead.
+		var side := signf(player.global_position.x - enemy.global_position.x)
+		player.zip_to(enemy.global_position + Vector2((side if side != 0.0 else -1.0) * 24.0, 0.0))
+		return
+	_grabbed = enemy
+	_grab_left = GRAB_WINDOW
+	enemy.yank_to(player.global_position + Vector2(HOLD_AT.x * player.motor.facing, HOLD_AT.y))
+
+
+## The cord stays taut on the caught Redite until the throw or the end of the window.
+func _hold(delta: float) -> void:
+	_grab_left -= delta
+	_cord.extent = 1.0
+	_cord.scale.x = 1.0
+	_cord.rotation = 0.0
+	_cord.position = Vector2(HAND.x * player.motor.facing, HAND.y)
+	_cord.target = _grabbed.global_position - player.global_position - _cord.position
+	if _grab_left <= 0.0:
+		_cord.extent = 0.0
+
+
+## Over the shoulder and down behind her; up throws it straight up for the next weapon to juggle.
+func _throw(input: MotorInput) -> void:
+	var enemy := _grabbed
+	_grabbed = null
+	_grab_left = 0.0
+	_cord.extent = 0.0
+	_throwing = true
+	_animation = &"sword_3"
+	_busy_left = THROW_TIME
+	var facing := player.motor.facing
+	var throw_effects := effects()
+	if input.up:
+		throw_effects.launch = THROW_UP_LAUNCH
+	else:
+		throw_effects.launch = THROW_LAUNCH
+		throw_effects.pull = player.global_position.x - facing * THROW_DISTANCE
+		throw_effects.pull_strength = THROW_STRENGTH
+	Combat.strike(enemy, damage(1.8), player.global_position.x, throw_effects)
+	player.landed_hit(enemy)
+	ImpactFx.spawn(player.get_parent(), enemy.global_position, color(), 26.0)
+	SlashFx.spawn(player.get_parent(), player.global_position + Vector2(0, -12), facing, 22.0 * data().scale, -2.4, 0.6, color(), 2.0)
+	GameFeel.hit_stop(0.08)
+	GameFeel.shake(4.0, 0.15)
+	Sound.play(&"slam", 0.1, -3.0)
 
 
 func _ensure_cord() -> void:

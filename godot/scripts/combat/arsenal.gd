@@ -1,7 +1,7 @@
 class_name Arsenal
 extends RefCounted
-## What Ysolde owns and wears: weapons with their levels, the two equipped slots, Gigans and
-## notches, and Bronze.
+## What Ysolde owns, wears and knows: weapons with their levels, the two equipped slots, Gigans
+## and notches, Bronze and Cire, skills, techniques, the gourd and the Redites she has faced.
 
 signal changed
 
@@ -19,13 +19,21 @@ var gigans_owned: Array[StringName] = []
 var gigans_worn: Array[StringName] = []
 var notches := START_NOTCHES
 var bronze := 0
-## Ids of the Larmes de cierge found (see Tear).
-var tears: Array[String] = []
 var flask_sips := FLASK_BASE
+## Cire: drops of votive wax that buy skills (see Skills).
+var cire := 0
+var skills: Array[StringName] = []
+## Techniques learnt, and the one held ready (see Techniques).
+var techniques: Array[StringName] = []
+var technique := &""
+## Redites faced at least once, for the Bestiaire.
+var seen: Array[StringName] = []
+## Pickups taken for good, as "kind:room:x:y" (see Pickup).
+var found: Array[String] = []
 
 
 func to_dict() -> Dictionary:
-	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, tears = tears}
+	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, cire = cire, skills = skills, techniques = techniques, technique = technique, seen = seen, found = found}
 
 
 ## Restores a saved Arsenal, dropping anything the game no longer has (a renamed Gigan, say).
@@ -49,13 +57,18 @@ func load_dict(data: Dictionary) -> void:
 		if id in gigans_owned and notches_used() + Gigans.ALL[id].cost <= notches:
 			gigans_worn.append(id)
 	bronze = maxi(0, data.get("bronze", 0))
-	tears.assign(data.get("tears", []))
+	cire = maxi(0, data.get("cire", 0))
+	skills.assign(data.get("skills", []).filter(func(id: StringName) -> bool: return Skills.ALL.has(id)))
+	techniques.assign(data.get("techniques", []).filter(func(id: StringName) -> bool: return Techniques.ALL.has(id)))
+	technique = data.get("technique", &"") if data.get("technique", &"") in techniques else &""
+	seen.assign(data.get("seen", []).filter(func(id: StringName) -> bool: return Bestiary.ALL.has(id)))
+	found.assign(data.get("found", []))
 	flask_sips = flask_capacity()
 	changed.emit()
 
 
 func flask_capacity() -> int:
-	return mini(FLASK_BASE + tears.size(), FLASK_MAX)
+	return mini(FLASK_BASE + found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size(), FLASK_MAX)
 
 
 func refill_flask() -> void:
@@ -63,13 +76,65 @@ func refill_flask() -> void:
 	changed.emit()
 
 
-## A new Larme de cierge: one sip more, poured in at once.
-func add_tear(id: String) -> void:
-	if id in tears:
-		return
-	tears.append(id)
-	flask_sips = mini(flask_sips + 1, flask_capacity())
+## Takes a Pickup for good and gives what it holds; false if it was already taken.
+func collect(id: String) -> bool:
+	if id in found:
+		return false
+	found.append(id)
+	match id.get_slice(":", 0):
+		"tear":
+			flask_sips = mini(flask_sips + 1, flask_capacity())
+		"cire":
+			cire += 1
+		var kind:
+			learn_technique(StringName(kind))
 	changed.emit()
+	return true
+
+
+func can_learn(id: StringName) -> bool:
+	var skill: Dictionary = Skills.ALL[id]
+	return id not in skills and cire >= skill.cost and (skill.needs == &"" or skill.needs in skills)
+
+
+## Spends Cire on a skill; false if it is known, too dear, or the one above it is missing.
+func learn(id: StringName) -> bool:
+	if not can_learn(id):
+		return false
+	cire -= Skills.ALL[id].cost
+	skills.append(id)
+	changed.emit()
+	return true
+
+
+func has_skill(id: StringName) -> bool:
+	return id in skills
+
+
+## The first technique learnt is held ready at once.
+func learn_technique(id: StringName) -> void:
+	if not Techniques.ALL.has(id):
+		push_error("Arsenal.learn_technique: no technique '%s' in Techniques.ALL." % id)
+		return
+	if id in techniques:
+		return
+	techniques.append(id)
+	if technique == &"":
+		technique = id
+	changed.emit()
+
+
+func equip_technique(id: StringName) -> bool:
+	if id not in techniques:
+		return false
+	technique = id
+	changed.emit()
+	return true
+
+
+func see(id: StringName) -> void:
+	if Bestiary.ALL.has(id) and id not in seen:
+		seen.append(id)
 
 
 func weapon() -> StringName:
