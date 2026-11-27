@@ -6,8 +6,8 @@ enum { EMPTY, SOLID, ONE_WAY, HAZARD }
 const GLYPHS := {".": EMPTY, "#": SOLID, "-": ONE_WAY, "^": HAZARD}
 ## Glyphs that place something in an empty cell; Room decides what each one spawns.
 ## torch, hound, ghost, fire skull, Bête de Cierge, grapple ring, forge, bow, gauntlets ("mains"),
-## Gigan altar.
-const ENTITY_GLYPHS := "*hgsBofamc"
+## Gigan altar, Cierge votif (save point), wolf, Jument de Minuit, boss gate.
+const ENTITY_GLYPHS := "*hgsBofamcvwNG"
 
 var width := 0
 var height := 0

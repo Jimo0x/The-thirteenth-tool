@@ -132,10 +132,17 @@ Le jeu est en cours de refonte dans `godot/` sous le titre **The Thirteenth Toll
 même soirée, et Ysolde, la sonneuse, est la seule à s'en souvenir. Le design de
 référence est `docs/superpowers/specs/2026-11-26-le-treizieme-coup-design.md`.
 
-On y trouve un écran titre (paramètres : volumes, couleur du menu, plein écran), une
-introduction racontée au premier lancement, quatre armes à cinq niveaux (épée, Lacot,
-arc, gantelets) que l'on enchaîne en changeant d'arme en plein coup, la parade, la
-roulade, le double saut, douze Gigans, la Forge et la Bête de Cierge.
+On y trouve un écran titre (Continuer / Nouvelle partie ; paramètres : volumes, couleur
+du menu, taille de la fenêtre, mise à l'échelle, plein écran, touches), une introduction
+racontée au premier lancement, quatre armes à cinq niveaux (épée, Lacot, arc, gantelets)
+que l'on enchaîne en changeant d'arme en plein coup, la parade, la roulade, le double
+saut, douze Gigans, la Forge, des Cierges votifs où l'on sauvegarde, et deux boss : la
+Bête de Cierge (crypte) et la Jument de Minuit (ville basse).
+
+La fenêtre s'ouvre au plus grand multiple de 480×270 qui tient sur l'écran (« Auto ») ;
+on peut choisir une taille fixe, ou « Plein cadre » pour remplir l'écran sans bandes
+noires au prix de pixels un peu inégaux. Préférences : `user://settings.cfg` ; partie :
+`user://save.cfg`.
 
 Prérequis : Linux x86_64, `curl`, `unzip`, `python3`.
 

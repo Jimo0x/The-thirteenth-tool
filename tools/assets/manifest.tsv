@@ -1,4 +1,4 @@
-# archive	member in archive	destination under godot/assets/gothicvania/
+# archive	member in archive	destination under godot/assets/
 patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-attack.png	gothicvania/hero/attack.png
 patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-idle.png	gothicvania/hero/idle.png
 patreon.zip	 gothicvania patreon collection/Gothic-hero-Files/PNG/gothic-hero-jump.png	gothicvania/hero/jump.png
@@ -25,6 +25,18 @@ patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hel
 patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-breath.png	gothicvania/hell_beast/breath.png
 patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/with-stroke/hell-beast-burn.png	gothicvania/hell_beast/burn.png
 patreon.zip	 gothicvania patreon collection/Hell-Beast-Files/PNG/fire-ball.png	gothicvania/fx/fire_ball.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-sky.png	gothicvania/town/sky.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-mountains.png	gothicvania/town/mountains.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-clouds.png	gothicvania/town/clouds.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-far-buildings.png	gothicvania/town/far_buildings.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-town.png	gothicvania/town/town.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/layers/night-town-background-forest.png	gothicvania/town/forest.png
+patreon.zip	 gothicvania patreon collection/Nightmare-Files/PNG/nightmare-idle.png	gothicvania/nightmare/idle.png
+patreon.zip	 gothicvania patreon collection/Nightmare-Files/PNG/nightmare-galloping.png	gothicvania/nightmare/gallop.png
+patreon.zip	 gothicvania patreon collection/wolf-runing-cycle/sprites/wolf-runing-cycle-skin.png	gothicvania/wolf/run.png
+patreon.zip	 gothicvania patreon collection/Gothic-Castle-Files/PNG/gothic-castle-preview.png	gothicvania/story/nave.png
+patreon.zip	 gothicvania patreon collection/Gothic-Horror-Files/PNG/PREVIEW-gothic-horror.png	gothicvania/story/old_town.png
+patreon.zip	 gothicvania patreon collection/night-town-background-files/night-town-background-previewx1.png	gothicvania/story/night_town.png
 
 # archive	member ('-' = the downloaded file itself)	destination under godot/assets/
 shrine.ogg	-	audio/music/title.ogg

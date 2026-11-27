@@ -13,17 +13,16 @@ const ENTITIES := {
 	"g": preload("res://scenes/enemies/ghost.tscn"),
 	"s": preload("res://scenes/enemies/fire_skull.tscn"),
 	"B": preload("res://scenes/enemies/hell_beast.tscn"),
+	"w": preload("res://scenes/enemies/wolf.tscn"),
+	"N": preload("res://scenes/enemies/nightmare.tscn"),
 }
+const BOSS_GLYPHS := "BN"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"gauntlets"}
-## The Old Dark Castle tileset. Tops and fills come in left/right pairs drawn to sit side by
-## side; `deco` tiles are the mossy caps that overhang into the empty cell above a top.
-const CASTLE := {
+## The Old Dark Castle tileset, used by every biome. Tops and fills come in left/right pairs
+## drawn to sit side by side; `deco` tiles are the mossy caps that overhang into the empty cell
+## above a top.
+const TILES := {
 	texture = preload("res://assets/gothicvania/castle/tileset.png"),
-	backdrop = preload("res://assets/gothicvania/castle/background.png"),
-	sky = Color("#0f2027"),
-	ambient = Color(0.8, 0.86, 0.92),
-	## The far wall is dimmed so the walkable stone in front reads at a glance.
-	backdrop_tint = Color(0.42, 0.5, 0.55),
 	top = [[Vector2i(41, 10), Vector2i(42, 10)], [Vector2i(26, 10), Vector2i(27, 10)]],
 	fill = [[Vector2i(41, 12), Vector2i(42, 12)], [Vector2i(44, 12), Vector2i(45, 12)], [Vector2i(41, 13), Vector2i(42, 13)], [Vector2i(32, 12), Vector2i(33, 12)]],
 	top_left = Vector2i(20, 10),
@@ -32,12 +31,34 @@ const CASTLE := {
 	fill_right = Vector2i(21, 12),
 	one_way = [Vector2i(29, 10), Vector2i(30, 10)],
 	blank = Vector2i(1, 1),
-	## Brightens the tiles above the dimmed backdrop.
-	tile_tint = Color(1.45, 1.5, 1.4),
 	## Thin rim on the stone faces that have no mossy cap (sides and undersides).
 	rim = Color("#6f8f6a"),
 	spike = Color("#d9e2d4"),
 	spike_shadow = Color("#6b7c76"),
+}
+const TOWN_DIR := "res://assets/gothicvania/town/"
+## What sets a biome apart: the sky colour, the light, the tint of the stone (brighter than the
+## dimmed backdrop so the walkable tiles read at a glance) and the backdrop layers, far to near,
+## as [texture, horizontal scroll, bottom edge on screen, tint].
+const BIOMES := {
+	&"castle": {
+		sky = Color("#0f2027"),
+		ambient = Color(0.8, 0.86, 0.92),
+		tile_tint = Color(1.45, 1.5, 1.4),
+		layers = [[preload("res://assets/gothicvania/castle/background.png"), 0.3, 270.0, Color(0.42, 0.5, 0.55)]],
+	},
+	&"town": {
+		sky = Color("#0c1a1c"),
+		ambient = Color(0.78, 0.86, 0.9),
+		tile_tint = Color(1.25, 1.3, 1.35),
+		layers = [
+			[preload(TOWN_DIR + "sky.png"), 0.0, 206.0, Color(1.1, 1.15, 1.2)],
+			[preload(TOWN_DIR + "clouds.png"), 0.04, 206.0, Color(1.1, 1.15, 1.2)],
+			[preload(TOWN_DIR + "mountains.png"), 0.08, 212.0, Color(1.0, 1.05, 1.1)],
+			[preload(TOWN_DIR + "far_buildings.png"), 0.16, 222.0, Color(0.85, 0.9, 0.95)],
+			[preload(TOWN_DIR + "town.png"), 0.3, 236.0, Color(0.8, 0.85, 0.9)],
+		],
+	},
 }
 const DECO_ROW_OFFSET := Vector2i(0, -1)
 
@@ -45,7 +66,12 @@ const DECO_ROW_OFFSET := Vector2i(0, -1)
 @export var room_id: StringName
 ## The track Sound plays while Ysolde is in the room.
 @export var music := &"explore"
+## A key of BIOMES.
+@export var biome := &"castle"
 
+## Set by Game before the room enters the tree when its boss is already down: the boss stays
+## away and the gates are open.
+var boss_down := false
 var bounds := Rect2i()
 var _layout: RoomLayout
 var _spawns := {}
@@ -91,16 +117,16 @@ static func pick_tile(room_layout: RoomLayout, x: int, y: int) -> Array[Vector2i
 	var none := Vector2i(-1, -1)
 	if open_up:
 		if open_left:
-			return [CASTLE.top_left, CASTLE.top_left + DECO_ROW_OFFSET]
+			return [TILES.top_left, TILES.top_left + DECO_ROW_OFFSET]
 		if open_right:
-			return [CASTLE.top_right, CASTLE.top_right + DECO_ROW_OFFSET]
-		var top: Vector2i = _pair(CASTLE.top, x, y)
+			return [TILES.top_right, TILES.top_right + DECO_ROW_OFFSET]
+		var top: Vector2i = _pair(TILES.top, x, y)
 		return [top, top + DECO_ROW_OFFSET]
 	if open_left:
-		return [CASTLE.fill_left, none]
+		return [TILES.fill_left, none]
 	if open_right:
-		return [CASTLE.fill_right, none]
-	return [_pair(CASTLE.fill, x, y), none]
+		return [TILES.fill_right, none]
+	return [_pair(TILES.fill, x, y), none]
 
 
 ## Pairs are chosen per two columns so their halves stay side by side.
@@ -124,8 +150,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _build_atmosphere() -> void:
+	var look: Dictionary = BIOMES[biome]
 	var tint := CanvasModulate.new()
-	tint.color = CASTLE.ambient
+	tint.color = look.ambient
 	add_child(tint)
 
 	var sky := Parallax2D.new()
@@ -133,38 +160,41 @@ func _build_atmosphere() -> void:
 	sky.scroll_scale = Vector2.ZERO
 	sky.z_index = BACKDROP_Z - 1
 	var fill := ColorRect.new()
-	fill.color = CASTLE.sky
+	fill.color = look.sky
 	fill.size = Vector2(get_viewport_rect().size)
 	sky.add_child(fill)
 	add_child(sky)
 
-	var texture: Texture2D = CASTLE.backdrop
-	var backdrop := Parallax2D.new()
-	backdrop.name = "Backdrop"
-	# Pinned to the screen vertically so it covers rooms of any height; its floor sits on the
-	# bottom edge of the view.
-	backdrop.scroll_scale = Vector2(0.3, 0.0)
-	backdrop.repeat_size = Vector2(texture.get_width(), 0)
-	backdrop.z_index = BACKDROP_Z
-	var sprite := Sprite2D.new()
-	sprite.texture = texture
-	sprite.centered = false
-	sprite.position.y = get_viewport_rect().size.y - texture.get_height()
-	sprite.self_modulate = CASTLE.backdrop_tint
-	backdrop.add_child(sprite)
-	add_child(backdrop)
+	for i in look.layers.size():
+		var layer: Array = look.layers[i]
+		var texture: Texture2D = layer[0]
+		var backdrop := Parallax2D.new()
+		backdrop.name = "Backdrop%d" % i
+		# Pinned to the screen vertically so it covers rooms of any height. Narrow strips repeat
+		# enough times to cross the screen.
+		backdrop.scroll_scale = Vector2(layer[1], 0.0)
+		backdrop.repeat_size = Vector2(texture.get_width(), 0)
+		backdrop.repeat_times = ceili(get_viewport_rect().size.x / texture.get_width()) + 1
+		backdrop.z_index = BACKDROP_Z
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.centered = false
+		sprite.position.y = layer[2] - texture.get_height()
+		sprite.self_modulate = layer[3]
+		backdrop.add_child(sprite)
+		add_child(backdrop)
 
 	add_child(Ambience.dust(Vector2(bounds.size)))
 
 
 func _build_tiles() -> void:
 	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
-	tiles.self_modulate = CASTLE.tile_tint
+	tiles.self_modulate = BIOMES[biome].tile_tint
 	# Invisible blocks under the drawn spikes, so a down-swing can bounce on them.
 	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
 	var deco := _make_layer(&"Deco", 0)
 	deco.z_index = DECO_Z
-	deco.self_modulate = CASTLE.tile_tint
+	deco.self_modulate = BIOMES[biome].tile_tint
 	for y in _layout.height:
 		for x in _layout.width:
 			match _layout.cell(x, y):
@@ -174,9 +204,9 @@ func _build_tiles() -> void:
 					if picked[1].x >= 0:
 						deco.set_cell(Vector2i(x, y - 1), 0, picked[1])
 				RoomLayout.HAZARD:
-					hazards.set_cell(Vector2i(x, y), 0, CASTLE.blank)
+					hazards.set_cell(Vector2i(x, y), 0, TILES.blank)
 				RoomLayout.ONE_WAY:
-					var plank: Vector2i = CASTLE.one_way[posmod(x, 2)]
+					var plank: Vector2i = TILES.one_way[posmod(x, 2)]
 					tiles.set_cell(Vector2i(x, y), 0, plank)
 					deco.set_cell(Vector2i(x, y - 1), 0, plank + DECO_ROW_OFFSET)
 
@@ -192,11 +222,11 @@ func _build_rims() -> void:
 					continue
 				var cell := Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE))
 				if not _layout.is_solid(x - 1, y):
-					rims.draw_rect(Rect2(cell.position, Vector2(1, TILE)), CASTLE.rim)
+					rims.draw_rect(Rect2(cell.position, Vector2(1, TILE)), TILES.rim)
 				if not _layout.is_solid(x + 1, y):
-					rims.draw_rect(Rect2(cell.position + Vector2(TILE - 1, 0), Vector2(1, TILE)), CASTLE.rim)
+					rims.draw_rect(Rect2(cell.position + Vector2(TILE - 1, 0), Vector2(1, TILE)), TILES.rim)
 				if not _layout.is_solid(x, y + 1):
-					rims.draw_rect(Rect2(cell.position + Vector2(0, TILE - 1), Vector2(TILE, 1)), CASTLE.rim))
+					rims.draw_rect(Rect2(cell.position + Vector2(0, TILE - 1), Vector2(TILE, 1)), TILES.rim))
 	add_child(rims)
 
 
@@ -210,7 +240,7 @@ func _build_spikes() -> void:
 			for i in 4:
 				var tooth := Polygon2D.new()
 				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -12), base + Vector2(i * 4 + 4, 0)])
-				tooth.color = CASTLE.spike if i % 2 == 0 else CASTLE.spike_shadow
+				tooth.color = TILES.spike if i % 2 == 0 else TILES.spike_shadow
 				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
 				add_child(tooth)
 
@@ -224,6 +254,14 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
+		elif entity[0] == "G":
+			node = Gate.new()
+		elif entity[0] in BOSS_GLYPHS and boss_down:
+			continue
+		elif entity[0] == "v":
+			node = Shrine.new()
+			# Ysolde wakes standing on the cell the shrine stands in.
+			_spawns[&"shrine"] = Vector2((entity[1].x + 0.5) * TILE, entity[1].y * TILE)
 		elif entity[0] == "c":
 			node = Relic.new()
 		elif RELIC_WEAPONS.has(entity[0]):
@@ -247,10 +285,10 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 		tile_set.set_physics_layer_collision_layer(0, collision_layer)
 		tile_set.set_physics_layer_collision_mask(0, 0)
 	var source := TileSetAtlasSource.new()
-	source.texture = CASTLE.texture
+	source.texture = TILES.texture
 	source.texture_region_size = Vector2i(TILE, TILE)
 	tile_set.add_source(source)  # before create_tile so tiles get the physics layer
-	var grid := Vector2i(CASTLE.texture.get_size()) / TILE
+	var grid := Vector2i(TILES.texture.get_size()) / TILE
 	var half := TILE / 2.0
 	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
 	for y in grid.y:
@@ -262,7 +300,7 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 			var data := source.get_tile_data(coords, 0)
 			data.add_collision_polygon(0)
 			data.set_collision_polygon_points(0, 0, square)
-			data.set_collision_polygon_one_way(0, 0, coords in CASTLE.one_way)
+			data.set_collision_polygon_one_way(0, 0, coords in TILES.one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

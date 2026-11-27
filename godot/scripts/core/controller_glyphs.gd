@@ -20,18 +20,26 @@ const PAD_NAMES := {
 	Family.GENERIC: {bottom = "Bouton bas", right = "Bouton droit", left = "Bouton gauche", top = "Bouton haut", lb = "Bouton d'épaule G", rb = "Bouton d'épaule D", start = "Start"},
 }
 
-const PAD_TEMPLATES := {
-	move_left = "Stick gauche / Croix directionnelle",
-	move_right = "Stick gauche / Croix directionnelle",
-	move_up = "Stick gauche / Croix directionnelle",
-	move_down = "Stick gauche / Croix directionnelle",
-	jump = "{bottom}",
-	attack = "{left}",
-	dash = "{right} / {rb}",
-	parry = "{top}",
-	swap_weapon = "{lb}",
-	pause = "{start}",
+## Positional name of each SDL button, looked up in PAD_NAMES.
+const BUTTON_SLOTS := {
+	JOY_BUTTON_A: &"bottom",
+	JOY_BUTTON_B: &"right",
+	JOY_BUTTON_X: &"left",
+	JOY_BUTTON_Y: &"top",
+	JOY_BUTTON_LEFT_SHOULDER: &"lb",
+	JOY_BUTTON_RIGHT_SHOULDER: &"rb",
+	JOY_BUTTON_START: &"start",
 }
+const OTHER_BUTTONS := {
+	JOY_BUTTON_BACK: "Select",
+	JOY_BUTTON_LEFT_STICK: "Stick gauche (clic)",
+	JOY_BUTTON_RIGHT_STICK: "Stick droit (clic)",
+	JOY_BUTTON_DPAD_UP: "Croix haut",
+	JOY_BUTTON_DPAD_DOWN: "Croix bas",
+	JOY_BUTTON_DPAD_LEFT: "Croix gauche",
+	JOY_BUTTON_DPAD_RIGHT: "Croix droite",
+}
+const STICK_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 
 static func family_from_name(joy_name: String) -> Family:
@@ -51,7 +59,26 @@ static func family_from_name(joy_name: String) -> Family:
 static func label(action: StringName, family: Family) -> String:
 	if family == Family.KEYBOARD:
 		return _keyboard_label(action)
-	return PAD_TEMPLATES[action].format(PAD_NAMES[family])
+	if action in STICK_ACTIONS and _pad_buttons(action).all(func(button: int) -> bool: return button >= JOY_BUTTON_DPAD_UP and button <= JOY_BUTTON_DPAD_RIGHT):
+		return "Stick gauche / Croix directionnelle"
+	var names: Array[String] = []
+	for button in _pad_buttons(action):
+		names.append(button_name(button, family))
+	return " / ".join(names)
+
+
+static func button_name(button: int, family: Family) -> String:
+	if BUTTON_SLOTS.has(button):
+		return PAD_NAMES[family][BUTTON_SLOTS[button]]
+	return OTHER_BUTTONS.get(button, "Bouton %d" % button)
+
+
+static func key_name(physical_keycode: Key) -> String:
+	return _key_name(physical_keycode)
+
+
+static func _pad_buttons(action: StringName) -> Array:
+	return InputMap.action_get_events(action).filter(func(event: InputEvent) -> bool: return event is InputEventJoypadButton).map(func(event: InputEventJoypadButton) -> int: return event.button_index)
 
 
 ## Built from the InputMap so it matches the player's layout (ZQSD on AZERTY, WASD on QWERTY).

@@ -1,11 +1,14 @@
 extends Node
-## The player's preferences, kept in user://settings.cfg: volumes, menu colour, fullscreen, and
-## whether the opening story has been seen.
+## The player's preferences, kept in user://settings.cfg: volumes, menu colour, display
+## (window size, scaling, fullscreen), key bindings, and whether the story has been seen.
 
 signal changed
 
 const PATH := "user://settings.cfg"
 const VOLUME_STEPS := 10
+const BASE_SIZE := Vector2i(480, 270)
+## Room left for the window frame and the taskbar when picking the automatic size.
+const SCREEN_MARGIN := Vector2i(0, 48)
 ## Menu colours the player can pick from, as [name, colour].
 const ACCENTS := [
 	["Bronze", Color("#d4a24a")],
@@ -15,14 +18,38 @@ const ACCENTS := [
 	["Cierge", Color("#f0d68a")],
 	["Lierre", Color("#7fc08a")],
 ]
+## Actions the player can rebind, with their names in the menu.
+const REBINDABLE := [
+	[&"move_left", "Gauche"],
+	[&"move_right", "Droite"],
+	[&"move_up", "Haut"],
+	[&"move_down", "Bas"],
+	[&"jump", "Sauter"],
+	[&"attack", "Attaquer"],
+	[&"dash", "Roulade"],
+	[&"parry", "Parade"],
+	[&"swap_weapon", "Changer d'arme"],
+	[&"pause", "Pause"],
+]
 
 var music_volume := 7
 var sfx_volume := 8
 var accent := 0
 var fullscreen := false
+## 0: the largest whole multiple of 480×270 that fits the screen.
+var window_scale := 0
+## Whole multiples only (sharp pixels, black borders) or stretched to fill the screen.
+var pixel_perfect := true
 var story_seen := false
 ## Tests turn this off so they never touch the player's real file.
 var persist := true
+## Which gamepad the bindings answer; -1 is every pad. Tests use a fake one so a real pad
+## plugged into the machine cannot press buttons behind their backs.
+var joypad_device := -1
+
+## action -> [physical keycodes, joypad buttons], only for the actions the player changed.
+var _bindings := {}
+var _applied_display := []
 
 
 func _ready() -> void:
@@ -38,6 +65,18 @@ func accent_name() -> String:
 	return ACCENTS[accent][0]
 
 
+## The largest window scale that fits the screen the window is on.
+func max_scale() -> int:
+	if DisplayServer.get_name() == "headless":
+		return 1
+	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size - SCREEN_MARGIN
+	return maxi(1, mini(usable.x / BASE_SIZE.x, usable.y / BASE_SIZE.y))
+
+
+func scale_in_use() -> int:
+	return clampi(window_scale, 1, max_scale()) if window_scale > 0 else max_scale()
+
+
 func load_file() -> void:
 	var file := ConfigFile.new()
 	var error := file.load(PATH)
@@ -50,10 +89,14 @@ func load_file() -> void:
 	sfx_volume = clampi(file.get_value("audio", "sfx", sfx_volume), 0, VOLUME_STEPS)
 	accent = clampi(file.get_value("menu", "accent", accent), 0, ACCENTS.size() - 1)
 	fullscreen = file.get_value("display", "fullscreen", fullscreen)
+	window_scale = maxi(0, file.get_value("display", "scale", window_scale))
+	pixel_perfect = file.get_value("display", "pixel_perfect", pixel_perfect)
 	story_seen = file.get_value("story", "seen", story_seen)
+	_bindings = file.get_value("controls", "bindings", {})
+	apply_bindings()
 
 
-## Applies the values (buses, window) and writes them down.
+## Applies the values (buses, window, bindings are live already) and writes them down.
 func save() -> void:
 	apply()
 	changed.emit()
@@ -64,7 +107,10 @@ func save() -> void:
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("menu", "accent", accent)
 	file.set_value("display", "fullscreen", fullscreen)
+	file.set_value("display", "scale", window_scale)
+	file.set_value("display", "pixel_perfect", pixel_perfect)
 	file.set_value("story", "seen", story_seen)
+	file.set_value("controls", "bindings", _bindings)
 	var error := file.save(PATH)
 	if error != OK:
 		push_error("Settings: could not write %s (%s); preferences will not survive a restart." % [PATH, error_string(error)])
@@ -72,8 +118,104 @@ func save() -> void:
 
 func apply() -> void:
 	Sound.set_volumes(float(music_volume) / VOLUME_STEPS, float(sfx_volume) / VOLUME_STEPS)
+	var root := get_tree().root
+	root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if pixel_perfect else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	if DisplayServer.get_name() == "headless":
 		return
-	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-	if DisplayServer.window_get_mode() != mode:
-		DisplayServer.window_set_mode(mode)
+	# Only touch the window when the display settings changed, so saving a volume does not
+	# move it.
+	var display := [fullscreen, scale_in_use()]
+	if display == _applied_display:
+		return
+	_applied_display = display
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var size := BASE_SIZE * scale_in_use()
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+
+
+## Makes `event` (a key or a gamepad button) the first binding of its kind for `action`. An
+## action that already used it gets the replaced binding instead, so nothing is left unbound.
+func rebind(action: StringName, event: InputEvent) -> void:
+	var is_key := event is InputEventKey
+	if not is_key and not event is InputEventJoypadButton:
+		push_error("Settings.rebind: only keys and gamepad buttons can be bound, got %s." % event)
+		return
+	var code: int = event.physical_keycode if is_key else event.button_index
+	var mine := _codes(action, is_key)
+	var previous: int = mine[0] if not mine.is_empty() else -1
+	for pair in REBINDABLE:
+		var other: StringName = pair[0]
+		if other == action:
+			continue
+		var theirs := _codes(other, is_key)
+		var index := theirs.find(code)
+		if index == -1:
+			continue
+		if previous == -1:
+			theirs.remove_at(index)
+		else:
+			theirs[index] = previous
+		_store(other, is_key, theirs)
+	mine.erase(code)
+	mine.insert(0, code)
+	_store(action, is_key, mine)
+
+
+func reset_bindings() -> void:
+	_bindings.clear()
+	apply_bindings()
+
+
+## The InputMap from the project, then the player's changes on top.
+func apply_bindings() -> void:
+	InputMap.load_from_project_settings()
+	for action in InputMap.get_actions():
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				event.device = joypad_device
+	for action: StringName in _bindings:
+		if not InputMap.has_action(action):
+			push_error("Settings: saved binding for unknown action \"%s\" ignored." % action)
+			continue
+		_set_events(action, _bindings[action][0], _bindings[action][1])
+
+
+func _codes(action: StringName, keys: bool) -> Array:
+	var codes := []
+	for event in InputMap.action_get_events(action):
+		if keys and event is InputEventKey:
+			codes.append(event.physical_keycode)
+		elif not keys and event is InputEventJoypadButton:
+			codes.append(event.button_index)
+	return codes
+
+
+func _store(action: StringName, keys: bool, codes: Array) -> void:
+	var key_codes := codes if keys else _codes(action, true)
+	var pad_codes := _codes(action, false) if keys else codes
+	_bindings[action] = [key_codes, pad_codes]
+	_set_events(action, key_codes, pad_codes)
+
+
+## Replaces the keys and buttons of `action`; stick motions stay as they are.
+func _set_events(action: StringName, keys: Array, pads: Array) -> void:
+	var motions := InputMap.action_get_events(action).filter(func(event: InputEvent) -> bool: return event is InputEventJoypadMotion)
+	InputMap.action_erase_events(action)
+	for code in keys:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.device = -1
+		InputMap.action_add_event(action, key)
+	for code in pads:
+		var button := InputEventJoypadButton.new()
+		button.button_index = code
+		button.device = joypad_device
+		InputMap.action_add_event(action, button)
+	for motion in motions:
+		InputMap.action_add_event(action, motion)

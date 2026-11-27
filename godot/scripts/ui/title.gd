@@ -1,7 +1,7 @@
 class_name Title
 extends Control
 ## The title screen: the castle at midnight, the name of the game, and the menu (play,
-## settings, credits, quit). The menu colour is the one picked in the settings.
+## settings, controls, credits, quit). The menu colour is the one picked in the settings.
 
 signal play_requested
 
@@ -11,15 +11,20 @@ const BACKDROP := preload("res://assets/gothicvania/castle/background.png")
 const NAME := "THE THIRTEENTH TOLL"
 const SUBTITLE := "Le Treizième Coup"
 const TITLE_SIZE := 30
-const ITEM_SIZE := 12
-const ROW := 18.0
-const MENU_TOP := 150.0
 const INK := Color("#e9d9b8")
 const DIM := Color("#7d7262")
 const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
-const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Plein écran", "Revoir l'introduction", "Retour"]
+const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédits", "Quitter"]
+const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Commandes", "Revoir l'introduction", "Retour"]
+## Baseline of the first row, row height and text size of each page.
+const LAYOUTS := {
+	&"main": [150.0, 18.0, 12],
+	&"settings": [114.0, 15.0, 11],
+	&"controls": [44.0, 16.0, 11],
+	&"credits": [260.0, 18.0, 12],
+}
 const CREDITS := [
 	"Une histoire de cloche, de deuil et de minuit.",
 	"",
@@ -35,6 +40,10 @@ var page := &"main"
 var cursor := 0
 var _time := 0.0
 var _leaving := false
+## Set while the controls page waits for the key or button to bind.
+var _waiting := false
+## Set after a first press on "Nouvelle partie" while a save exists: the second one erases it.
+var _erase_armed := false
 var _backdrop: TextureRect
 var _title: Label
 var _subtitle: Label
@@ -137,27 +146,47 @@ func _process(delta: float) -> void:
 	var accent := Settings.accent_color()
 	_title.modulate = accent.lerp(Color.WHITE, 0.3) * (1.35 + 0.15 * sin(_time * 1.3))
 	_subtitle.modulate = Color(INK, 0.75)
+	_title.visible = page != &"controls"
+	_subtitle.visible = page != &"controls"
 	_menu.queue_redraw()
-	if _leaving:
+	if _leaving or _waiting:
 		return
 	var rows := _rows().size()
 	if MenuInput.down():
 		_move(1, rows)
 	elif MenuInput.up():
 		_move(-1, rows)
-	elif MenuInput.sideways() != 0 and page == &"settings":
+	elif MenuInput.sideways() != 0 and page == &"settings" and cursor < 6:
 		_adjust(MenuInput.sideways())
 	elif MenuInput.confirm():
 		_choose()
-	elif MenuInput.back() and page != &"main":
-		_open(&"main")
+	elif MenuInput.back() and page == &"controls":
+		_open(&"settings", "Commandes")
+	elif MenuInput.back() and page == &"settings":
+		_open(&"main", "Paramètres")
+	elif MenuInput.back() and page == &"credits":
+		_open(&"main", "Crédits")
+
+
+## The next key or gamepad button after choosing an action is its new binding.
+func _input(event: InputEvent) -> void:
+	if not _waiting or not event.is_pressed() or event.is_echo():
+		return
+	if not (event is InputEventKey or event is InputEventJoypadButton):
+		return
+	get_viewport().set_input_as_handled()
+	Settings.rebind(Settings.REBINDABLE[cursor][0], event)
+	Settings.save()
+	_waiting = false
+	Sound.play(&"menu_move", 0.0, -4.0)
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _leaving:
+	if _leaving or _waiting:
 		return
 	if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-		var row := floori((event.position.y - _menu_top() + ROW * 0.7) / ROW)
+		var row_height: float = LAYOUTS[page][1]
+		var row := floori((event.position.y - LAYOUTS[page][0] + row_height * 0.7) / row_height)
 		if row < 0 or row >= _rows().size():
 			return
 		if row != cursor:
@@ -171,40 +200,68 @@ func _rows() -> Array:
 	match page:
 		&"settings":
 			return SETTINGS
+		&"controls":
+			return Settings.REBINDABLE.map(func(pair: Array) -> String: return pair[1]) + ["Réinitialiser", "Retour"]
 		&"credits":
 			return ["Retour"]
-	return MAIN
+	return MAIN_WITH_SAVE if SaveGame.exists() else MAIN
 
 
 func _move(step: int, rows: int) -> void:
 	cursor = (cursor + step + rows) % rows
+	_erase_armed = false
 	Sound.play(&"menu_move", 0.05, -6.0)
 
 
-func _open(next: StringName) -> void:
+## `row` names the row to land on (the one the player came from), or the first one.
+func _open(next: StringName, row := "") -> void:
 	page = next
-	cursor = 0
+	cursor = maxi(0, _rows().find(row))
+	_erase_armed = false
 	Sound.play(&"menu_move", 0.0, -4.0)
 
 
 func _choose() -> void:
+	var row: String = _rows()[cursor]
+	if page == &"main":
+		match row:
+			"Jouer", "Continuer":
+				_play()
+			"Nouvelle partie" when not _erase_armed:
+				_erase_armed = true
+				Sound.play(&"menu_move", 0.0, -4.0)
+			"Nouvelle partie":
+				SaveGame.erase()
+				_play()
+			"Paramètres":
+				_open(&"settings")
+			"Crédits":
+				_open(&"credits")
+			"Quitter":
+				get_tree().quit()
+		return
 	match [page, cursor]:
-		[&"main", 0]:
-			_play()
-		[&"main", 1]:
-			_open(&"settings")
-		[&"main", 2]:
-			_open(&"credits")
-		[&"main", 3]:
-			get_tree().quit()
-		[&"settings", 4]:
+		[&"settings", 6]:
+			_open(&"controls")
+		[&"settings", 7]:
 			Settings.story_seen = false
 			Settings.save()
 			_play()
-		[&"settings", 5], [&"credits", 0]:
-			_open(&"main")
+		[&"settings", 8]:
+			_open(&"main", "Paramètres")
+		[&"credits", 0]:
+			_open(&"main", "Crédits")
 		[&"settings", _]:
 			_adjust(1)
+		[&"controls", var action] when action < Settings.REBINDABLE.size():
+			_waiting = true
+			Sound.play(&"menu_move", 0.0, -4.0)
+		[&"controls", var action] when action == Settings.REBINDABLE.size():
+			Settings.reset_bindings()
+			Settings.save()
+			Sound.play(&"menu_move", 0.0, -4.0)
+		[&"controls", _]:
+			_open(&"settings", "Commandes")
 
 
 func _adjust(step: int) -> void:
@@ -216,6 +273,11 @@ func _adjust(step: int) -> void:
 		2:
 			Settings.accent = (Settings.accent + step + Settings.ACCENTS.size()) % Settings.ACCENTS.size()
 		3:
+			var choices := Settings.max_scale() + 1  # 0 is "Auto"
+			Settings.window_scale = (Settings.window_scale + step + choices) % choices
+		4:
+			Settings.pixel_perfect = not Settings.pixel_perfect
+		5:
 			Settings.fullscreen = not Settings.fullscreen
 		_:
 			return
@@ -242,17 +304,23 @@ func _draw_menu() -> void:
 	if page == &"credits":
 		for i in CREDITS.size():
 			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 10, INK)
+	if page == &"controls":
+		_menu.draw_string(font, Vector2(0, 24), "Commandes", HORIZONTAL_ALIGNMENT_CENTER, 480, 16, accent * 1.3)
+		var hint := "Appuie sur la touche ou le bouton voulu…" if _waiting else "Choisis une action, puis appuie sur sa nouvelle touche."
+		_menu.draw_string(font, Vector2(0, 258), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 9, INK if _waiting else DIM)
 	var rows := _rows()
-	var top := _menu_top()
+	var top: float = LAYOUTS[page][0]
+	var row_height: float = LAYOUTS[page][1]
+	var font_size: int = LAYOUTS[page][2]
 	for i in rows.size():
 		var selected := i == cursor
 		var text: String = rows[i] + _value(i)
-		var y := top + i * ROW
+		var y := top + i * row_height
 		var color := accent.lerp(Color.WHITE, 0.25) * 1.3 if selected else DIM
-		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, ITEM_SIZE, 4, Color.BLACK)
-		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, ITEM_SIZE, color)
+		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
+		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
 		if selected:
-			var half := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, ITEM_SIZE).x / 2.0 + 12.0
+			var half := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0 + 12.0
 			var sway := 2.0 * sin(_time * 4.0)
 			for side in [-1.0, 1.0]:
 				var at := Vector2(240.0 + side * (half + sway), y - 4.0)
@@ -260,17 +328,15 @@ func _draw_menu() -> void:
 				_menu.draw_line(at + Vector2(side * 5.0, 0), at + Vector2(side * 18.0, 0), Color(accent, 0.6), 1.0)
 
 
-## Baseline of the first row: settings start higher (more rows), credits lower (text above).
-func _menu_top() -> float:
-	match page:
-		&"settings":
-			return MENU_TOP - 24.0
-		&"credits":
-			return MENU_TOP + 110.0
-	return MENU_TOP
-
-
 func _value(row: int) -> String:
+	if page == &"main":
+		return " : effacer la sauvegarde ?" if _erase_armed and row == cursor else ""
+	if page == &"controls":
+		if row >= Settings.REBINDABLE.size():
+			return ""
+		if _waiting and row == cursor:
+			return "   …"
+		return "   " + ControllerGlyphs.label(Settings.REBINDABLE[row][0], InputDevice.family)
 	if page != &"settings":
 		return ""
 	match row:
@@ -281,6 +347,12 @@ func _value(row: int) -> String:
 		2:
 			return "   < %s >" % Settings.accent_name()
 		3:
+			var scale := Settings.scale_in_use()
+			var size := "%d×%d" % [Settings.BASE_SIZE.x * scale, Settings.BASE_SIZE.y * scale]
+			return "   < %s >" % ("Auto (%s)" % size if Settings.window_scale == 0 else size)
+		4:
+			return "   < %s >" % ("Pixels nets" if Settings.pixel_perfect else "Plein cadre")
+		5:
 			return "   %s" % ("Oui" if Settings.fullscreen else "Non")
 	return ""
 

@@ -30,12 +30,50 @@ func test_title_settings_change_and_play_is_requested() -> void:
 	t.eq(settings.accent, (accent_before + 1) % settings.ACCENTS.size(), "right picks the next menu colour")
 	await _tap(&"dash")
 	t.eq(title.page, &"main", "back returns to the main menu")
+	t.eq(title.cursor, 1, "on the row it came from")
+	await _tap(&"move_up")
 	var played := [false]
 	title.play_requested.connect(func() -> void: played[0] = true)
 	await _tap(&"jump")
 	t.ok(played[0], "Jouer starts the game")
 	settings.music_volume = before
 	settings.accent = accent_before
+	title.queue_free()
+
+
+func test_new_game_asks_before_erasing_the_save() -> void:
+	SaveGame.write("res://scenes/rooms/crypte_01.tscn", Arsenal.new(), [])
+	var title: Title = load("res://scenes/title.tscn").instantiate()
+	t.root.add_child(title)
+	await t.process_frame
+	t.eq(title._rows()[0], "Continuer", "a save turns Jouer into Continuer")
+	await _tap(&"move_down")
+	await _tap(&"jump")
+	t.ok(SaveGame.exists(), "the first press on Nouvelle partie only asks")
+	await _tap(&"jump")
+	t.ok(not SaveGame.exists(), "the second erases the save")
+	title.queue_free()
+
+
+func test_a_key_can_be_rebound_from_the_controls_page() -> void:
+	var settings = t.root.get_node(^"Settings")
+	var title: Title = load("res://scenes/title.tscn").instantiate()
+	t.root.add_child(title)
+	await t.process_frame
+	title.page = &"settings"
+	title.cursor = 6
+	await _tap(&"jump")
+	t.eq(title.page, &"controls", "Commandes opens the controls page")
+	title.cursor = 7  # Parade
+	await _tap(&"jump")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_P
+	key.pressed = true
+	Input.parse_input_event(key)
+	await t.process_frame
+	t.ok(InputMap.action_has_event(&"parry", key), "the next key becomes the parry key")
+	settings.reset_bindings()
+	t.ok(not InputMap.action_has_event(&"parry", key), "Réinitialiser restores the defaults")
 	title.queue_free()
 
 

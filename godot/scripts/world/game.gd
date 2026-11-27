@@ -4,20 +4,36 @@ extends Node
 const START_ROOM := "res://scenes/rooms/douves_01.tscn"
 
 var room: Room
+## The room of the last lit Cierge votif, or "" before the first one.
+var checkpoint_room := ""
+## Rooms whose boss is down for good.
+var bosses_down: Array[String] = []
 
 @onready var player: Player = $Player
 
 
 func _ready() -> void:
 	player.death_finished.connect(_respawn)
-	load_room(START_ROOM, &"start")
+	var save := SaveGame.read()
+	if save.is_empty():
+		load_room(START_ROOM, &"start")
+		return
+	player.arsenal.load_dict(save.arsenal)
+	bosses_down.assign(save.bosses_down)
+	checkpoint_room = save.room
+	load_room(checkpoint_room, &"shrine")
+	player.health.hp = player.health.max_hp
 
 
-## Until the hub exists, dying replays the room from its scene: enemies are back as
-## they were.
+## Dying wakes Ysolde at the last Cierge votif (or the start of the room before she lit one),
+## with the room's enemies back as they were.
 func _respawn() -> void:
-	load_room(room.scene_file_path, &"start")
-	player.respawn_at(room.spawn_position(&"start"))
+	if checkpoint_room == "":
+		load_room(room.scene_file_path, &"start")
+		player.respawn_at(room.spawn_position(&"start"))
+		return
+	load_room(checkpoint_room, &"shrine")
+	player.respawn_at(room.spawn_position(&"shrine"))
 
 
 func load_room(path: String, spawn: StringName) -> void:
@@ -25,6 +41,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		remove_child(room)
 		room.queue_free()
 	room = load(path).instantiate()
+	room.boss_down = path in bosses_down
 	player.room = room
 	add_child(room)
 	move_child(room, 0)
@@ -32,6 +49,26 @@ func load_room(path: String, spawn: StringName) -> void:
 	player.set_camera_limits(room.bounds)
 	Sound.music(room.music)
 	player.snap_camera()
+	for shrine: Shrine in room.find_children("*", "Shrine", true, false):
+		shrine.lit = path == checkpoint_room
+		shrine.rested.connect(_on_rested)
+	for boss in room.find_children("*", "Enemy", true, false).filter(func(enemy: Enemy) -> bool: return enemy.is_in_group(&"boss")):
+		boss.defeated.connect(_on_boss_defeated)
 	for exit in room.find_children("*", "RoomExit"):
 		exit.entered.connect(load_room, CONNECT_DEFERRED)
 		exit.ignore_until_left()
+
+
+func _on_rested() -> void:
+	checkpoint_room = room.scene_file_path
+	_save()
+
+
+## A boss stays down even if Ysolde dies before reaching the next Cierge votif.
+func _on_boss_defeated() -> void:
+	bosses_down.append(room.scene_file_path)
+	_save()
+
+
+func _save() -> void:
+	SaveGame.write(checkpoint_room if checkpoint_room != "" else START_ROOM, player.arsenal, bosses_down)

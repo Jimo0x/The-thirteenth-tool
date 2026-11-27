@@ -262,3 +262,20 @@ en R3 : sauvegarde de l'Arsenal entre parties, autel qui ouvre un cran, son.
   « Enchaînement ×N ». « Parade ! » et « Riposte ! » s'affichent au-dessus d'Ysolde.
 - **Double saut** : un saut en l'air, deux ailes de lumière s'ouvrent et perdent des plumes.
 - **Son** : autoload `Sound`, bus Music et Sfx ; musique par salle (`Room.music`).
+
+### 8.8 Ajouts du 2026-11-27 (suite)
+
+- **Cierges votifs** (glyphe `v`) : Haut pour se recueillir, PV pleins, partie sauvegardée
+  (`user://save.cfg` : salle, Arsenal, boss vaincus). La mort ramène au dernier cierge
+  allumé, ennemis de la salle remis en place. Au titre : Continuer / Nouvelle partie (la
+  seconde demande confirmation avant d'effacer). Un boss vaincu est sauvegardé tout de suite.
+- **Affichage** : taille de fenêtre auto (plus grand multiple de 480×270 qui tient sur
+  l'écran) ou fixe ; « Pixels nets » (échelle entière) ou « Plein cadre » (fractionnaire).
+- **Commandes** : toutes les actions se remappent au clavier et à la manette ; une touche
+  prise à une autre action lui laisse l'ancienne, rien ne reste sans touche.
+- **Introduction** : chaque tableau a son décor (ville de nuit, nef, vieille ville, château).
+- **La ville basse** (`ville_01..03`, biome `town`, ville de nuit en parallaxe) : loups
+  pâles (`w`) qui s'accroupissent puis bondissent ; **la Jument de Minuit** (`N`), jument du
+  corbillard : se cabre, galope jusqu'au mur et s'y assomme (fenêtre pour frapper) ; sous
+  50 % elle galope plus vite et le feu monte dans son sillage. Une herse (`G`) garde l'alcôve
+  (cierge + autel de Gigan) et la sortie de la crypte jusqu'à la mort du boss.

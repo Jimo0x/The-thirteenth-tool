@@ -127,11 +127,11 @@ func test_outside_counts_as_solid_for_tiling() -> void:
 func test_tiles_follow_their_neighbours() -> void:
 	var layout := RoomLayout.parse("......\n.####.\n.####.\n######")
 	var none := Vector2i(-1, -1)
-	t.eq(Room.pick_tile(layout, 1, 1)[0], Room.CASTLE.top_left, "top-left corner")
-	t.eq(Room.pick_tile(layout, 4, 1)[0], Room.CASTLE.top_right, "top-right corner")
-	t.ok(Room.pick_tile(layout, 2, 1)[0] in Room.CASTLE.top.reduce(func(all, pair): return all + pair, []), "a top in the middle")
+	t.eq(Room.pick_tile(layout, 1, 1)[0], Room.TILES.top_left, "top-left corner")
+	t.eq(Room.pick_tile(layout, 4, 1)[0], Room.TILES.top_right, "top-right corner")
+	t.ok(Room.pick_tile(layout, 2, 1)[0] in Room.TILES.top.reduce(func(all, pair): return all + pair, []), "a top in the middle")
 	t.eq(Room.pick_tile(layout, 2, 1)[1], Room.pick_tile(layout, 2, 1)[0] + Vector2i(0, -1), "and its cap above")
-	t.eq(Room.pick_tile(layout, 1, 2), [Room.CASTLE.fill_left, none], "a left wall face")
+	t.eq(Room.pick_tile(layout, 1, 2), [Room.TILES.fill_left, none], "a left wall face")
 	t.eq(Room.pick_tile(layout, 2, 3)[1], none, "buried tiles have no cap")
 
 

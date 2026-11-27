@@ -18,6 +18,34 @@ var notches := START_NOTCHES
 var bronze := 0
 
 
+func to_dict() -> Dictionary:
+	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze}
+
+
+## Restores a saved Arsenal, dropping anything the game no longer has (a renamed Gigan, say).
+func load_dict(data: Dictionary) -> void:
+	var saved_levels: Dictionary = data.get("levels", {})
+	levels = {}
+	for id: StringName in saved_levels:
+		if Weapons.ALL.has(id):
+			levels[id] = clampi(saved_levels[id], 1, Weapons.MAX_LEVEL)
+	for id in [&"sword", &"lacot"]:
+		if not levels.has(id):
+			levels[id] = 1
+	var saved_slots: Array = data.get("slots", [])
+	if saved_slots.size() == SLOTS and saved_slots.all(func(id: StringName) -> bool: return levels.has(id)) and saved_slots[0] != saved_slots[1]:
+		slots.assign(saved_slots)
+	active = clampi(data.get("active", 0), 0, SLOTS - 1)
+	gigans_owned.assign(data.get("gigans_owned", []).filter(func(id: StringName) -> bool: return Gigans.ALL.has(id)))
+	notches = maxi(START_NOTCHES, data.get("notches", START_NOTCHES))
+	gigans_worn.clear()
+	for id: StringName in data.get("gigans_worn", []):
+		if id in gigans_owned and notches_used() + Gigans.ALL[id].cost <= notches:
+			gigans_worn.append(id)
+	bronze = maxi(0, data.get("bronze", 0))
+	changed.emit()
+
+
 func weapon() -> StringName:
 	return slots[active]
 

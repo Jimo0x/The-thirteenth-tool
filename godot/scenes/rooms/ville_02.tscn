@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 32)
+
+[node name="ville_02" type="Node2D"]
+script = ExtResource("room")
+layout = "............................................................
+............................................................
+............................................................
+....................o.........o.........o...................
+............................................................
+............................................................
+............................................................
+......*....................................*................
+..............................................#####.........
+..........................................w...#####.........
+...............####.....---.....---......######.......----..
+...........w...####......................######.............
+...............####..............s.......######.............
+...............####......................######......v......
+###################^^^^^^^^^^^^^^^^^^^^^^###################
+############################################################
+############################################################"
+room_id = &"ville_02"
+biome = &"town"
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(24, 208)
+
+[node name="from_next" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(936, 208)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(8, 208)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/ville_01.tscn"
+target_spawn = &"from_next"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(952, 208)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/ville_03.tscn"
+target_spawn = &"start"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")

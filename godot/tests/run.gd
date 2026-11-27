@@ -15,11 +15,12 @@ const JOYPAD_DEVICE := 8
 
 func _initialize() -> void:
 	root.get_node(^"GameFeel").hit_stop_time_scale = 1.0
-	root.get_node(^"Settings").persist = false
-	for action in InputMap.get_actions():
-		for event in InputMap.action_get_events(action):
-			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-				event.device = JOYPAD_DEVICE
+	var settings := root.get_node(^"Settings")
+	settings.persist = false
+	settings.joypad_device = JOYPAD_DEVICE
+	settings.reset_bindings()  # the project's bindings, not the player's
+	SaveGame.path = "user://test_save.cfg"
+	SaveGame.erase()
 	_run_all()
 
 
@@ -43,6 +44,7 @@ func _run_all() -> void:
 			if assertions == 0:
 				_report(false, "no assertions - test errored or asserts nothing")
 			await _settle()
+	SaveGame.erase()
 	print("%d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)
 

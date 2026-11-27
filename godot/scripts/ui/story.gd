@@ -1,26 +1,31 @@
 class_name Story
 extends Control
 ## The opening story, told once on the first game (and again from the settings): six slow
-## tableaux over the castle at night. Confirm shows the whole line, then the next one; holding
+## tableaux over the town, the marsh and the castle at night. Confirm shows the whole line, then the next one; holding
 ## back skips everything.
 
 signal finished
 
 const GAME := "res://scenes/game.tscn"
-const BACKDROP := preload("res://assets/gothicvania/castle/background.png")
+const TOWN := preload("res://assets/gothicvania/story/night_town.png")
+const OLD_TOWN := preload("res://assets/gothicvania/story/old_town.png")
+const NAVE := preload("res://assets/gothicvania/story/nave.png")
+const CASTLE := preload("res://assets/gothicvania/castle/background.png")
+## Where the bottom of each picture sits, just above the text.
+const PICTURE_BOTTOM := 190.0
 const LETTERS_PER_SECOND := 38.0
 const SKIP_HOLD := 1.0
 const FADE := 0.8
 const INK := Color("#e9d9b8")
 const BRONZE := Color(1.9, 1.3, 0.6)
-## [text, backdrop tint, bell glow (0 = no bell)].
+## [text, picture, row of the picture set on PICTURE_BOTTOM, tint, bell glow (0 = no bell)].
 const SLIDES := [
-	["Sainte-Vesprée dormait sur sa falaise, au-dessus du marais. Dans son beffroi veillait la Veuve, la grande cloche que Bertrand Fondeur avait coulée avec sa fille, Ysolde, la sonneuse.", Color(0.35, 0.4, 0.55), 0.6],
-	["On disait que le bronze de la Veuve cachait un métal volé : celui d'une relique qui exauce le vœu de qui la fait sonner.", Color(0.4, 0.33, 0.3), 1.0],
-	["Un soir d'automne, le petit Aubin, le frère d'Ysolde, se noya dans le marais. Cette nuit-là, quelqu'un monta au beffroi et sonna la Veuve en refusant que la nuit finisse.", Color(0.2, 0.28, 0.42), 0.0],
-	["La cloche entendit. Au douzième coup de minuit, la ville recommença la même soirée. Puis encore. Puis encore. Trois cents nuits ont passé.", Color(0.3, 0.3, 0.42), 1.6],
-	["Les habitants revivent ce soir sans le savoir. Usés par la répétition, ils sont devenus des Redites, réduits à un seul geste qu'ils répètent sans fin.", Color(0.42, 0.22, 0.24), 0.0],
-	["Ysolde est la seule à se souvenir de chaque nuit. Elle croit savoir ce qu'il faut faire : monter au beffroi avant le douzième coup, et briser la cloche.", Color(0.36, 0.3, 0.42), 0.9],
+	["Sainte-Vesprée dormait sur sa falaise, au-dessus du marais. Dans son beffroi veillait la Veuve, la grande cloche que Bertrand Fondeur avait coulée avec sa fille, Ysolde, la sonneuse.", TOWN, 224, Color(1.35, 1.4, 1.5), 0.6],
+	["On disait que le bronze de la Veuve cachait un métal volé : celui d'une relique qui exauce le vœu de qui la fait sonner.", NAVE, 180, Color(1.15, 0.9, 0.7), 1.0],
+	["Un soir d'automne, le petit Aubin, le frère d'Ysolde, se noya dans le marais. Cette nuit-là, quelqu'un monta au beffroi et sonna la Veuve en refusant que la nuit finisse.", OLD_TOWN, 176, Color(0.6, 0.7, 1.0), 0.0],
+	["La cloche entendit. Au douzième coup de minuit, la ville recommença la même soirée. Puis encore. Puis encore. Trois cents nuits ont passé.", CASTLE, 280, Color(0.55, 0.55, 0.75), 1.6],
+	["Les habitants revivent ce soir sans le savoir. Usés par la répétition, ils sont devenus des Redites, réduits à un seul geste qu'ils répètent sans fin.", TOWN, 224, Color(1.5, 1.0, 1.0), 0.0],
+	["Ysolde est la seule à se souvenir de chaque nuit. Elle croit savoir ce qu'il faut faire : monter au beffroi avant le douzième coup, et briser la cloche.", NAVE, 180, Color(0.9, 0.85, 1.1), 0.9],
 ]
 
 var slide := 0
@@ -41,7 +46,6 @@ func _ready() -> void:
 	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(sky)
 	_backdrop = TextureRect.new()
-	_backdrop.texture = BACKDROP
 	add_child(_backdrop)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -74,8 +78,11 @@ func _show(index: int) -> void:
 	_shown = 0.0
 	_text.text = SLIDES[index][0]
 	_text.visible_characters = 0
-	_backdrop.modulate = SLIDES[index][1]
-	_backdrop.position = Vector2(-120.0 * index / SLIDES.size(), -24)
+	var picture: Texture2D = SLIDES[index][1]
+	_backdrop.texture = picture
+	_backdrop.modulate = SLIDES[index][3]
+	# Wide pictures start a third of the way in and drift right to left.
+	_backdrop.position = Vector2(-maxf(0.0, picture.get_width() - 480.0) / 3.0, PICTURE_BOTTOM - SLIDES[index][2])
 	var fade := create_tween()
 	fade.tween_property(_veil, "color:a", 0.0, FADE)
 
@@ -141,7 +148,7 @@ func _draw_scene() -> void:
 	# Vignette bands top and bottom, like a frame around the tableau.
 	_canvas.draw_rect(Rect2(0, 0, 480, 22), Color.BLACK)
 	_canvas.draw_rect(Rect2(0, 176, 480, 94), Color(0, 0, 0, 0.82))
-	var glow: float = SLIDES[slide][2]
+	var glow: float = SLIDES[slide][4]
 	if glow > 0.0:
 		_draw_bell(Vector2(240, 92 + 2.0 * sin(_time * 1.4)), glow)
 	var font := get_theme_default_font()
