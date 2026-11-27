@@ -77,9 +77,7 @@ func test_a_key_can_be_rebound_from_the_controls_page() -> void:
 	title.queue_free()
 
 
-func test_story_advances_and_marks_itself_seen() -> void:
-	var settings = t.root.get_node(^"Settings")
-	settings.story_seen = false
+func test_story_advances_and_can_be_skipped() -> void:
 	var story: Story = load("res://scenes/story.tscn").instantiate()
 	t.root.add_child(story)
 	await t.process_frame
@@ -92,7 +90,6 @@ func test_story_advances_and_marks_itself_seen() -> void:
 	t.eq(story.slide, 1, "the second moves to the next tableau")
 	story.skip()
 	t.ok(done[0], "skipping ends the story")
-	t.ok(settings.story_seen, "and it is not told again")
 	story.queue_free()
 
 

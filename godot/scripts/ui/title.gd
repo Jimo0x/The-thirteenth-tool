@@ -56,9 +56,6 @@ func _ready() -> void:
 	_build()
 	Sound.music(&"title")
 	Settings.changed.connect(_menu.queue_redraw)
-	# The very first launch tells the story before showing the menu.
-	if not Settings.story_seen:
-		_story_first.call_deferred()
 	_veil.color.a = 1.0
 	create_tween().tween_property(_veil, "color:a", 0.0, 1.2)
 
@@ -229,13 +226,13 @@ func _choose() -> void:
 	if page == &"main":
 		match row:
 			"Jouer", "Continuer":
-				_play()
+				_play(not SaveGame.exists())
 			"Nouvelle partie" when not _erase_armed:
 				_erase_armed = true
 				Sound.play(&"menu_move", 0.0, -4.0)
 			"Nouvelle partie":
 				SaveGame.erase()
-				_play()
+				_play(true)
 			"Paramètres":
 				_open(&"settings")
 			"Crédits":
@@ -288,8 +285,8 @@ func _adjust(step: int) -> void:
 	Sound.play(&"menu_move", 0.0, -4.0)
 
 
-## Rings the bell, fades out, then the game.
-func _play() -> void:
+## Rings the bell, fades out, then the game; a new game is told the story first.
+func _play(new_game: bool) -> void:
 	_leaving = true
 	Sound.play(&"bell", 0.0)
 	Sound.music(&"")
@@ -298,7 +295,8 @@ func _play() -> void:
 	fade.tween_property(_veil, "color:a", 1.0, FADE)
 	fade.tween_callback(func() -> void:
 		if get_tree().current_scene == self:
-			get_tree().change_scene_to_file(GAME))
+			Story.next_scene = GAME
+			get_tree().change_scene_to_file(STORY if new_game else GAME))
 
 
 func _leave_to(scene: String) -> void:
@@ -375,7 +373,3 @@ func _value(row: int) -> String:
 func _gauge(volume: int) -> String:
 	return "|".repeat(volume) + ".".repeat(Settings.VOLUME_STEPS - volume)
 
-
-func _story_first() -> void:
-	if get_tree().current_scene == self:
-		get_tree().change_scene_to_file(STORY)
