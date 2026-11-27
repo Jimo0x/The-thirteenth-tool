@@ -115,6 +115,9 @@ const DECO_ROW_OFFSET := Vector2i(0, -1)
 ## Set by Game before the room enters the tree when its boss is already down: the boss stays
 ## away and the gates are open.
 var boss_down := false
+## Set by Game: the cells of the enemies Ysolde has killed here since she last rested. Shared
+## with Game, so the room adds its own dead to it.
+var slain: Array = []
 var bounds := Rect2i()
 var _tiles: Dictionary
 var _layout: RoomLayout
@@ -314,10 +317,10 @@ func _place_entities() -> void:
 			node = Pickup.new()
 			node.kind = Room.PICKUPS[entity[0]]
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
+		elif (entity[0] == "G" or entity[0] in BOSS_GLYPHS) and boss_down:
+			continue
 		elif entity[0] == "G":
 			node = Gate.new()
-		elif entity[0] in BOSS_GLYPHS and boss_down:
-			continue
 		elif entity[0] == "v":
 			node = Shrine.new()
 			# Ysolde wakes standing on the cell the shrine stands in.
@@ -328,7 +331,10 @@ func _place_entities() -> void:
 			node = Relic.new()
 			node.weapon = RELIC_WEAPONS[entity[0]]
 		elif ENTITIES.has(entity[0]):
+			if entity[1] in slain:
+				continue
 			node = ENTITIES[entity[0]].instantiate()
+			node.died.connect(slain.append.bind(entity[1]))
 		else:
 			push_error("Room %s: no scene for glyph \"%s\" yet. Add it to Room.ENTITIES." % [room_id, entity[0]])
 			continue

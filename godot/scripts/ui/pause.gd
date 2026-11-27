@@ -33,7 +33,8 @@ func _process(_delta: float) -> void:
 		_label.visible = get_tree().paused
 		_menu.visible = get_tree().paused
 		_cursor = 0
-	if not get_tree().paused:
+	# Paused by the Livre, this menu is hidden and must not read the Livre's keys.
+	if not _menu.visible:
 		return
 	var arsenal := _arsenal()
 	if arsenal == null:

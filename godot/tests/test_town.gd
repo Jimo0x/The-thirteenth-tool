@@ -68,7 +68,7 @@ func test_boss_gate_opens_and_the_boss_stays_down() -> void:
 	game.load_room("res://scenes/rooms/ville_04.tscn", &"start")
 	await t.physics_frames(2)
 	var gates: Array = game.room.find_children("*", "Gate", false, false)
-	t.eq(gates.size(), 2, "the alcove is barred")
+	t.eq(gates.size(), 6, "the way in and the alcove are barred")
 	t.ok(not gates[0].is_open(), "while the mare lives")
 	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
 	mare.phase = Boss.PHASES

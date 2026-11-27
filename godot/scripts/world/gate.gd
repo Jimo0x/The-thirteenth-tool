@@ -1,6 +1,7 @@
 class_name Gate
 extends StaticBody2D
-## A portcullis cell that bars a boss's room until the boss is down, then rises.
+## A portcullis cell that shuts a boss's room, way in and way out, until the boss is down, then
+## rises. Once the boss is gone for good the room has no gates.
 
 const RISE := 0.8
 

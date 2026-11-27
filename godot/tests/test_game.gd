@@ -143,3 +143,42 @@ func test_the_fall_into_the_chasm_ends_in_a_hard_landing() -> void:
 	t.ok(game.player.velocity.x > 0.0, "then gets up and walks")
 	Input.action_release(&"move_right")
 	game.queue_free()
+
+
+func test_slain_enemies_stay_dead_until_ysolde_rests() -> void:
+	SaveGame.erase()
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
+	var hounds: Array = game.room.find_children("*", "Hound", false, false)
+	var count := hounds.size()
+	hounds[0].take_hit(100000, 0.0)
+	await t.physics_frames(2)
+	game.load_room("res://scenes/rooms/douves_01.tscn", &"from_next")
+	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
+	t.eq(game.room.find_children("*", "Hound", false, false).size(), count - 1, "the dead hound is still dead on return")
+	game._on_rested()
+	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
+	t.eq(game.room.find_children("*", "Hound", false, false).size(), count, "resting brings it back")
+	game.queue_free()
+	SaveGame.erase()
+
+
+## The Livre pauses the game too: its keys must not drive the hidden pause menu, whose last row
+## goes back to the title.
+func test_the_book_keys_do_not_reach_the_pause_menu() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	var pause = game.get_node(^"Pause")
+	for action: StringName in [&"book", &"page_next", &"move_up", &"move_up", &"jump", &"map", &"move_down", &"jump", &"jump"]:
+		Input.action_press(action)
+		await t.process_frame
+		await t.process_frame
+		Input.action_release(action)
+		await t.process_frame
+	t.eq(pause._cursor, 0, "the pause menu cursor never moved")
+	t.ok(game.is_inside_tree(), "still in the game")
+	t.paused = false
+	game.queue_free()

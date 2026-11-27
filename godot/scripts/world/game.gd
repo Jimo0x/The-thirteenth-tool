@@ -11,6 +11,8 @@ var checkpoint_room := ""
 var bosses_down: Array[String] = []
 ## Rooms whose boss has already spoken: the next meetings skip the words, not the name.
 var bosses_met: Array[String] = []
+## Room path -> cells of the enemies killed there. They stay dead until Ysolde rests or dies.
+var slain := {}
 
 ## The world is drawn at 480×270 in its own viewport, scaled up whole pixels at a time, so the
 ## pixel art stays crisp; the HUD, the Livre and the dialogues sit outside it, at full resolution.
@@ -37,8 +39,9 @@ func _ready() -> void:
 
 
 ## Dying wakes Ysolde at the last Cierge votif (or the start of the room before she lit one),
-## with the room's enemies back as they were.
+## with every enemy back.
 func _respawn() -> void:
+	slain.clear()
 	player.arsenal.refill_flask()
 	if checkpoint_room == "":
 		load_room(room.scene_file_path, &"start")
@@ -54,6 +57,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		room.queue_free()
 	room = load(path).instantiate()
 	room.boss_down = path in bosses_down
+	room.slain = slain.get_or_add(path, [])
 	player.arsenal.visit(path)
 	player.room = room
 	world.add_child(room)
@@ -74,6 +78,7 @@ func load_room(path: String, spawn: StringName) -> void:
 
 
 func _on_rested() -> void:
+	slain.clear()
 	checkpoint_room = room.scene_file_path
 	_save()
 

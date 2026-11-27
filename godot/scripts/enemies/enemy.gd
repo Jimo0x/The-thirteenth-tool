@@ -3,6 +3,8 @@ extends CharacterBody2D
 ## A Redite: takes hits with a white flash and a shove, hurts the player on contact, burns, can be
 ## stunned, pulled and launched by the weapons, and bursts into sparks and Bronze at zero hp.
 
+signal died
+
 const FLASH_TIME := 0.1
 const HIT_SHOVE := 90.0
 const SHOVE_DECAY := 600.0
@@ -203,6 +205,7 @@ func _on_stagger() -> void:
 
 func _die() -> void:
 	_dead = true
+	died.emit()
 	var burst := Sprite2D.new()
 	burst.texture = DEATH_SPARK
 	burst.hframes = 7
