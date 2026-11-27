@@ -13,8 +13,14 @@ const FLASK_MAX := 6
 const SLOTS := 2
 
 ## weapon id -> level
-var levels := {&"sword": 1, &"lacot": 1}
-var slots: Array[StringName] = [&"sword", &"lacot"]
+## An empty hand: Ysolde starts with the sword alone.
+const NONE := &""
+
+var levels := {&"sword": 1}
+var slots: Array[StringName] = [&"sword", NONE]
+## Ysolde's level: 1, plus one per boss brought down (Game keeps it). Weapon stands stay sealed
+## below a weapon's `unlock` level.
+var rank := 1
 var active := 0
 var gigans_owned: Array[StringName] = []
 var gigans_worn: Array[StringName] = []
@@ -48,13 +54,17 @@ func load_dict(data: Dictionary) -> void:
 	for id: StringName in saved_levels:
 		if Weapons.ALL.has(id):
 			levels[id] = clampi(saved_levels[id], 1, Weapons.MAX_LEVEL)
-	for id in [&"sword", &"lacot"]:
-		if not levels.has(id):
-			levels[id] = 1
+	if not levels.has(&"sword"):
+		levels[&"sword"] = 1
 	var saved_slots: Array = data.get("slots", [])
-	if saved_slots.size() == SLOTS and saved_slots.all(func(id: StringName) -> bool: return levels.has(id)) and saved_slots[0] != saved_slots[1]:
+	if saved_slots.size() == SLOTS and saved_slots.all(func(id: StringName) -> bool: return id == NONE or levels.has(id)) and saved_slots[0] != saved_slots[1] and saved_slots[0] != NONE:
 		slots.assign(saved_slots)
+	else:
+		var others: Array = levels.keys().filter(func(id: StringName) -> bool: return id != &"sword")
+		slots.assign([&"sword", others[0] if not others.is_empty() else NONE])
 	active = clampi(data.get("active", 0), 0, SLOTS - 1)
+	if slots[active] == NONE:
+		active = 0
 	gigans_owned.assign(data.get("gigans_owned", []).filter(func(id: StringName) -> bool: return Gigans.ALL.has(id)))
 	notches = maxi(START_NOTCHES, data.get("notches", START_NOTCHES))
 	gigans_worn.clear()
@@ -166,16 +176,27 @@ func level(weapon_id: StringName) -> int:
 	return levels.get(weapon_id, 0)
 
 
+## Draws the other hand's weapon; nothing happens while that hand is empty.
 func swap() -> void:
-	active = (active + 1) % SLOTS
+	if slots[1 - active] == NONE:
+		return
+	active = 1 - active
 	changed.emit()
 
 
+## A new weapon goes to an empty hand if there is one.
 func give_weapon(weapon_id: StringName) -> void:
 	if levels.has(weapon_id):
 		return
 	levels[weapon_id] = 1
+	var empty := slots.find(NONE)
+	if empty != -1:
+		slots[empty] = weapon_id
 	changed.emit()
+
+
+func unlocked(weapon_id: StringName) -> bool:
+	return rank >= Weapons.ALL[weapon_id].unlock
 
 
 ## Puts an owned weapon in a slot; if it already sits in the other one, the two trade places.

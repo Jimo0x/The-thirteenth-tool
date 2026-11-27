@@ -10,6 +10,8 @@ const UPGRADE_COST := [0, 60, 140, 260, 420]
 const ALL := {
 	&"sword": {
 		name = "Épée",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 1,
 		blurb = "Combo de trois coups. Le dernier bondit.",
 		levels = [
 			{title = "Épée d'acier", damage = 10, color = Color(1.35, 1.55, 1.85), scale = 1.0, techs = []},
@@ -21,6 +23,8 @@ const ALL := {
 	},
 	&"lacot": {
 		name = "Lacot",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 1,
 		blurb = "Corde-fouet de sonneuse. Saisit les Redites ; attaque à nouveau pour les projeter.",
 		levels = [
 			{title = "Lacot de chanvre", damage = 7, color = Color(1.8, 1.3, 0.75), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
@@ -32,6 +36,8 @@ const ALL := {
 	},
 	&"bow": {
 		name = "Arc",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 2,
 		blurb = "Tire à distance. Maintenir pour une flèche chargée qui perce.",
 		levels = [
 			{title = "Arc de frêne elfique", damage = 8, color = Color(1.35, 1.9, 1.45), scale = 1.0, techs = []},
@@ -43,6 +49,8 @@ const ALL := {
 	},
 	&"axe": {
 		name = "Hache",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 3,
 		blurb = "Lente et lourde. Une taille, puis un coup vertical qui brise les gardes.",
 		levels = [
 			{title = "Hache de bûcheron", damage = 12, color = Color(1.7, 1.3, 0.85), scale = 1.0, techs = [&"guard_break"]},

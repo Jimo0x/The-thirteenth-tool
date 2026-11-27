@@ -3,11 +3,28 @@ extends RefCounted
 var t
 
 
-func test_starts_with_sword_and_lacot_and_swaps() -> void:
+func test_starts_with_the_sword_alone_and_swaps_once_armed() -> void:
 	var arsenal := Arsenal.new()
 	t.eq(arsenal.weapon(), &"sword", "the sword is drawn")
 	arsenal.swap()
-	t.eq(arsenal.weapon(), &"lacot", "swap draws the Lacot")
+	t.eq(arsenal.weapon(), &"sword", "with an empty hand, swap does nothing")
+	arsenal.give_weapon(&"lacot")
+	t.eq(arsenal.slots[1], &"lacot", "a new weapon fills the empty hand")
+	arsenal.swap()
+	t.eq(arsenal.weapon(), &"lacot", "swap draws it")
+
+
+func test_weapons_unlock_with_ysolde_s_level() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(arsenal.unlocked(&"lacot") and not arsenal.unlocked(&"bow"), "at level 1 only the Lacot is free")
+	arsenal.rank = 3
+	t.ok(arsenal.unlocked(&"bow") and arsenal.unlocked(&"axe"), "two bosses down, the bow and the axe too")
+
+
+func test_an_old_save_with_an_empty_hand_loads() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.load_dict({levels = {&"sword": 1, &"bow": 2}, slots = [&"sword", &"gauntlets"]})
+	t.eq(arsenal.slots, [&"sword", &"bow"] as Array[StringName], "an unknown weapon makes way for an owned one")
 
 
 func test_equip_trades_places_and_refuses_unowned() -> void:

@@ -305,7 +305,8 @@ func _draw_arsenal(arsenal: Arsenal) -> void:
 		if i == cursor:
 			_canvas.draw_rect(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, ROW - 2), Color(PAPER_SHADE, 0.9))
 		if not owned:
-			_text(Vector2(LEFT.position.x + 40, top + 18), "— ? —", FADED)
+			var unlock: int = Weapons.ALL[weapon].unlock
+			_text(Vector2(LEFT.position.x + 40, top + 18), "— ? —" if arsenal.unlocked(weapon) else "— scellée · niveau %d —" % unlock, FADED)
 			continue
 		var level := arsenal.level(weapon)
 		_draw_weapon_icon(weapon, Vector2(LEFT.position.x + 20, top + ROW / 2.0 - 1), _on_paper(Weapons.level_data(weapon, level).color), 2.0)
@@ -325,6 +326,7 @@ func _draw_upgrade_path(weapon: StringName, arsenal: Arsenal) -> void:
 	if not arsenal.levels.has(weapon):
 		_draw_title(RIGHT, "???")
 		_paragraph(RIGHT.position + Vector2(12, 60), "Une arme qu'Ysolde n'a pas encore trouvée.", FADED, RIGHT.size.x - 24)
+		_paragraph(RIGHT.position + Vector2(12, 96), "Ysolde est au niveau %d ; chaque boss abattu l'élève d'un niveau." % arsenal.rank, RED_INK, RIGHT.size.x - 24)
 		return
 	_draw_title(RIGHT, Weapons.ALL[weapon].name)
 	var level := arsenal.level(weapon)

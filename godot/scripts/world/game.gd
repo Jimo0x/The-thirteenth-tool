@@ -30,6 +30,7 @@ func _ready() -> void:
 	bosses_met.assign(save.bosses_met)
 	checkpoint_room = save.room
 	player.set_outfit(bosses_down.size())
+	player.arsenal.rank = 1 + bosses_down.size()
 	load_room(checkpoint_room, &"shrine")
 	player.health.hp = player.health.max_hp
 
@@ -96,6 +97,8 @@ func _meet(boss: Boss, path: String) -> void:
 ## and teaches its technique.
 func _on_boss_defeated(boss: Boss) -> void:
 	bosses_down.append(room.scene_file_path)
+	player.arsenal.rank = 1 + bosses_down.size()
+	FloatingText.spawn(room, player.global_position + Vector2(0, -52), "Niveau %d" % player.arsenal.rank, Color(2.0, 1.7, 1.0), 12)
 	Sound.music(room.music)
 	player.arsenal.cire += BOSS_CIRE
 	var said := "+%d Cire" % BOSS_CIRE

@@ -16,6 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
+	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
 	t.root.add_child(world)
 	return [world, player]
 
@@ -148,6 +149,9 @@ func test_relic_and_forge() -> void:
 	var altar := Relic.new()
 	altar.position = Vector2(-4, 24)
 	made[0].add_child(altar)
+	await t.physics_frames(2)
+	t.ok(not player.arsenal.levels.has(&"bow"), "at level 1 the bow's stand is sealed")
+	player.arsenal.rank = Weapons.ALL[&"bow"].unlock
 	await t.physics_frames(2)
 	t.ok(player.arsenal.levels.has(&"bow"), "the bow is taken")
 	t.eq(player.arsenal.gigans_owned.size(), 1, "and a Gigan")

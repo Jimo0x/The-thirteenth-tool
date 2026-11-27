@@ -83,11 +83,15 @@ func _draw_menu() -> void:
 	at.y += ROW_HEIGHT + 2
 	for slot in Arsenal.SLOTS:
 		var weapon := arsenal.slots[slot]
-		var level := arsenal.level(weapon)
-		var data := Weapons.level_data(weapon, level)
 		var selected := _cursor == slot
-		Hud.draw_weapon(_menu, weapon, at + Vector2(6, -3), data.color)
-		_text(font, at + Vector2(18, 0), "%s  %s  · niv. %d" % ["< " + "AB"[slot] + " >" if selected else "  " + "AB"[slot] + "  ", data.title, level], INK if selected else DIM)
+		var hand: String = "< " + "AB"[slot] + " >" if selected else "  " + "AB"[slot] + "  "
+		if weapon == Arsenal.NONE:
+			_text(font, at + Vector2(18, 0), "%s  main vide" % hand, INK if selected else DIM)
+		else:
+			var level := arsenal.level(weapon)
+			var data := Weapons.level_data(weapon, level)
+			Hud.draw_weapon(_menu, weapon, at + Vector2(6, -3), data.color)
+			_text(font, at + Vector2(18, 0), "%s  %s  · niv. %d" % [hand, data.title, level], INK if selected else DIM)
 		at.y += ROW_HEIGHT
 	at.y += 6
 	_text(font, at, "Gigans  %d / %d crans" % [arsenal.notches_used(), arsenal.notches], Settings.accent_color())
@@ -111,7 +115,8 @@ func _description(arsenal: Arsenal) -> String:
 	if _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size():
 		return "La nuit recommencera depuis les douves."
 	if _cursor < Arsenal.SLOTS:
-		return Weapons.ALL[arsenal.slots[_cursor]].blurb
+		var weapon := arsenal.slots[_cursor]
+		return "D'autres armes attendent sur leurs présentoirs." if weapon == Arsenal.NONE else Weapons.ALL[weapon].blurb
 	return Gigans.ALL[arsenal.gigans_owned[_cursor - Arsenal.SLOTS]].text
 
 

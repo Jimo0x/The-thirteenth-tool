@@ -31,12 +31,16 @@ func _ready() -> void:
 	glow.energy = 0.5
 	add_child(glow)
 	_label = Label.new()
-	_label.text = Weapons.ALL[weapon].name if weapon != &"" else Gigans.ALL.get(_gigan, {name = "Autel des Gigans"}).name
+	_label.text = _name()
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.size = Vector2(160, 12)
 	_label.position = Vector2(-80, -30)
 	_label.visible = false
 	add_child(_label)
+
+
+func _name() -> String:
+	return Weapons.ALL[weapon].name if weapon != &"" else Gigans.ALL.get(_gigan, {name = "Autel des Gigans"}).name
 
 
 func _next_gigan(arsenal: Arsenal) -> StringName:
@@ -58,7 +62,9 @@ func _process(delta: float) -> void:
 		return
 	var distance := player.global_position.distance_to(global_position)
 	_label.visible = distance < PICKUP_RANGE * 4.0
-	if distance > PICKUP_RANGE:
+	var sealed := weapon != &"" and not player.arsenal.unlocked(weapon)
+	_label.text = "Scellé · niveau %d" % Weapons.ALL[weapon].unlock if sealed else _name()
+	if distance > PICKUP_RANGE or sealed:
 		return
 	if weapon != &"":
 		player.arsenal.give_weapon(weapon)
@@ -81,4 +87,11 @@ func _draw() -> void:
 		draw_arc(bob, 3.0, 0.0, TAU, 12, GIGAN_COLOR, 1.5)
 		return
 	draw_rect(Rect2(-6, 6, 12, 2), Color(0.4, 0.33, 0.28))
-	Hud.draw_weapon(self, weapon, bob, Weapons.level_data(weapon, 1).color)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var sealed := player != null and not player.arsenal.unlocked(weapon)
+	Hud.draw_weapon(self, weapon, Vector2(0, -4) if sealed else bob, Color(0.5, 0.45, 0.5) if sealed else Weapons.level_data(weapon, 1).color)
+	if sealed:  # two chains crossed over it, and a lock
+		for side in [-1.0, 1.0]:
+			draw_line(Vector2(-9 * side, -12), Vector2(9 * side, 4), Color(0.55, 0.5, 0.45), 1.5)
+		draw_rect(Rect2(-2.5, -5, 5, 4), Color(0.75, 0.6, 0.3))
+		draw_arc(Vector2(0, -5), 2.0, PI, TAU, 6, Color(0.75, 0.6, 0.3), 1.0)

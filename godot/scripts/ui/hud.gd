@@ -140,9 +140,10 @@ func _draw_weapons(arsenal: Arsenal) -> void:
 	var held := arsenal.slots[arsenal.active]
 	var spare := arsenal.slots[1 - arsenal.active]
 	_draw_disc(SPARE, SPARE_RADIUS)
-	_canvas.draw_set_transform(SPARE, 0.0, Vector2.ONE * 0.6)
-	draw_weapon(_canvas, spare, Vector2.ZERO, Color(Weapons.level_data(spare, arsenal.level(spare)).color.clamp().darkened(0.3), 0.9))
-	_canvas.draw_set_transform(Vector2.ZERO)
+	if spare != Arsenal.NONE:
+		_canvas.draw_set_transform(SPARE, 0.0, Vector2.ONE * 0.6)
+		draw_weapon(_canvas, spare, Vector2.ZERO, Color(Weapons.level_data(spare, arsenal.level(spare)).color.clamp().darkened(0.3), 0.9))
+		_canvas.draw_set_transform(Vector2.ZERO)
 	_draw_disc(MEDALLION, MEDALLION_RADIUS)
 	var tint: Color = Weapons.level_data(held, arsenal.level(held)).color
 	draw_weapon(_canvas, held, MEDALLION, tint)

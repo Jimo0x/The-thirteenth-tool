@@ -16,6 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
+	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
 	t.root.add_child(world)
 	return [world, player]
 

@@ -19,7 +19,7 @@ const ENTITIES := {
 	"N": preload("res://scenes/enemies/nightmare.tscn"),
 }
 const BOSS_GLYPHS := "BN"
-const RELIC_WEAPONS := {"a": &"bow", "m": &"axe"}
+const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
 ## above it.
