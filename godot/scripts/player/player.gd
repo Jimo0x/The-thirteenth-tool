@@ -137,6 +137,8 @@ func _ready() -> void:
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
 	GauntletFx.attach(self)
+	BowFx.attach(self)
+	CoilFx.attach(self)
 	_outfit_material = ShaderMaterial.new()
 	_outfit_material.shader = Shader.new()
 	_outfit_material.shader.code = OUTFIT_SHADER
@@ -170,6 +172,15 @@ func is_dead() -> bool:
 
 func is_parrying() -> bool:
 	return _parry_left > 0.0
+
+
+## Squashes the sprite for a beat; it springs back on its own.
+func squash(amount: Vector2) -> void:
+	_sprite.scale = amount
+
+
+func sprite() -> AnimatedSprite2D:
+	return _sprite
 
 
 func moveset() -> Moveset:

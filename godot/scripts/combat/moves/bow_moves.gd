@@ -29,23 +29,20 @@ func start(_input: MotorInput) -> void:
 	_drawing = true
 	_draw_time = 0.0
 	_animation = &"bow_draw"
-	_bow.color = color()
-	_bow.visible = true
 
 
 func cancel() -> void:
 	super()
 	_drawing = false
 	if _bow != null:
-		_bow.visible = false
+		_bow.draw_amount = 0.0
 
 
 func tick(delta: float, input: MotorInput, _pressed: bool, held: bool, _released: bool) -> void:
 	if _drawing:
 		_draw_time += delta
 		_bow.draw_amount = minf(_draw_time / FULL_DRAW, 1.0)
-		_bow.scale.x = player.motor.facing
-		_bow.rotation = (UP_ANGLE if input.up else 0.0) * player.motor.facing
+		_bow.aim = UP_ANGLE if input.up else 0.0
 		# In the air there is no time to draw: it looses at once.
 		if not held or not player.is_on_floor():
 			_loose(input)
@@ -54,7 +51,6 @@ func tick(delta: float, input: MotorInput, _pressed: bool, held: bool, _released
 		_busy_left -= delta
 		if _busy_left <= 0.0:
 			_animation = &""
-			_bow.visible = false
 
 
 func _loose(input: MotorInput) -> void:
@@ -81,8 +77,5 @@ func _loose(input: MotorInput) -> void:
 
 
 func _ensure_bow() -> void:
-	if _bow != null and is_instance_valid(_bow):
-		return
-	_bow = BowFx.new()
-	_bow.position = Vector2(0, -6)
-	player.add_child(_bow)
+	if _bow == null:
+		_bow = player.get_node(^"Bow")

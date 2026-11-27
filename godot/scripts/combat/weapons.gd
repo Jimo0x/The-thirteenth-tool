@@ -12,7 +12,7 @@ const ALL := {
 		name = "Épée",
 		blurb = "Combo de trois coups. Le dernier bondit.",
 		levels = [
-			{title = "Épée d'acier", damage = 10, color = Color(1.6, 1.6, 1.55), scale = 1.0, techs = []},
+			{title = "Épée d'acier", damage = 10, color = Color(1.35, 1.55, 1.85), scale = 1.0, techs = []},
 			{title = "Lame d'argent", damage = 13, color = Color(1.2, 1.5, 2.0), scale = 1.1, techs = []},
 			{title = "Lame de l'Aube", damage = 15, color = Color(2.2, 1.8, 0.9), scale = 1.15, techs = [&"air_blade"]},
 			{title = "Lame Ardente", damage = 18, color = Color(2.4, 0.9, 0.35), scale = 1.25, techs = [&"air_blade", &"burn"]},
@@ -23,7 +23,7 @@ const ALL := {
 		name = "Lacot",
 		blurb = "Corde-fouet de sonneuse. Saisit les Redites ; attaque à nouveau pour les projeter.",
 		levels = [
-			{title = "Lacot de chanvre", damage = 7, color = Color(1.3, 1.1, 0.8), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
+			{title = "Lacot de chanvre", damage = 7, color = Color(1.8, 1.3, 0.75), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
 			{title = "Lacot ferré", damage = 9, color = Color(1.3, 1.4, 1.5), scale = 1.1, reach = 112.0, techs = [&"grapple", &"grab"]},
 			{title = "Lacot traqueur", damage = 10, color = Color(1.6, 1.3, 2.0), scale = 1.15, reach = 120.0, techs = [&"grapple", &"grab", &"pull"]},
 			{title = "Lacot jumeau", damage = 12, color = Color(2.0, 1.2, 1.6), scale = 1.2, reach = 128.0, techs = [&"grapple", &"grab", &"pull", &"double_lash"]},
@@ -34,7 +34,7 @@ const ALL := {
 		name = "Arc",
 		blurb = "Tire à distance. Maintenir pour une flèche chargée qui perce.",
 		levels = [
-			{title = "Arc de frêne", damage = 8, color = Color(1.4, 1.3, 1.1), scale = 1.0, techs = []},
+			{title = "Arc de frêne", damage = 8, color = Color(1.55, 1.6, 1.15), scale = 1.0, techs = []},
 			{title = "Arc de chasse", damage = 11, color = Color(1.3, 1.6, 1.2), scale = 1.05, techs = []},
 			{title = "Arc en éventail", damage = 12, color = Color(1.2, 1.5, 2.1), scale = 1.1, techs = [&"spread"]},
 			{title = "Arc des braises", damage = 14, color = Color(2.4, 1.0, 0.4), scale = 1.15, techs = [&"spread", &"burn"]},
@@ -45,7 +45,7 @@ const ALL := {
 		name = "Gantelets",
 		blurb = "Gros poings à pointes. Le quatrième coup assomme ; plus tard, il attire tout.",
 		levels = [
-			{title = "Gantelets de cuir", damage = 6, color = Color(1.5, 1.2, 0.9), scale = 1.0, techs = [&"knockout"]},
+			{title = "Gantelets de cuir", damage = 6, color = Color(1.8, 1.15, 0.75), scale = 1.0, techs = [&"knockout"]},
 			{title = "Gantelets cloutés", damage = 7, color = Color(1.5, 1.5, 1.6), scale = 1.05, techs = [&"knockout", &"fast"]},
 			{title = "Poings de fonte", damage = 8, color = Color(1.9, 1.3, 0.7), scale = 1.1, techs = [&"knockout", &"fast", &"uppercut", &"gravity"]},
 			{title = "Poings d'orage", damage = 10, color = Color(1.0, 1.7, 2.6), scale = 1.15, techs = [&"knockout", &"fast", &"uppercut", &"gravity", &"chain"]},
