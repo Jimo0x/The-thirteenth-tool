@@ -48,8 +48,24 @@ for entry in "${archives[@]}"; do
 done
 
 python3 -I - "$cache" "$root/tools/assets/manifest.tsv" "$root/godot/assets" <<'EOF'
-import subprocess, sys, zipfile
+import fnmatch, io, re, subprocess, sys, zipfile
 from pathlib import Path
+from PIL import Image
+
+
+def strip(z, pattern):
+    """Numbered frames matching `pattern`, side by side in frame order, as PNG bytes."""
+    names = sorted(fnmatch.filter(z.namelist(), pattern), key=lambda n: int(re.findall(r"\d+", n.rsplit("/", 1)[-1])[-1]))
+    if not names:
+        sys.exit(f"fetch: no frames match {pattern}")
+    frames = [Image.open(io.BytesIO(z.read(n))).convert("RGBA") for n in names]
+    sheet = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame, (i * frames[0].width, 0))
+    out = io.BytesIO()
+    sheet.save(out, "PNG")
+    return out.getvalue()
+
 
 cache, manifest, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 for line in manifest.read_text().splitlines():
@@ -62,7 +78,7 @@ for line in manifest.read_text().splitlines():
         data = (cache / archive).read_bytes()
     else:
         with zipfile.ZipFile(cache / archive) as z:
-            data = z.read(member)
+            data = strip(z, member) if "*" in member else z.read(member)  # frames joined into a strip
     source = archive if member == "-" else member
     if source.endswith(".wav") and dest.endswith(".ogg"):  # loops only published as WAV, kept small
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "wav", "-i", "pipe:", "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)

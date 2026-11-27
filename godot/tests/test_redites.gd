@@ -1,0 +1,69 @@
+extends RefCounted
+## The Redites of the cemetery, the church and the marsh.
+
+var t
+
+
+## A long floor with its top at y = 40, `scene` at `at` and, optionally, the player.
+func _world(scene: String, at: Vector2, player_x := INF) -> Array:
+	var world := Node2D.new()
+	var floor_body := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(2000, 20)
+	floor_body.add_child(shape)
+	floor_body.position = Vector2(0, 50)
+	world.add_child(floor_body)
+	var redite: Enemy = load(scene).instantiate()
+	redite.position = at
+	world.add_child(redite)
+	if player_x != INF:
+		var player: Player = load("res://scenes/player/player.tscn").instantiate()
+		player.position = Vector2(player_x, 24)
+		world.add_child(player)
+	t.root.add_child(world)
+	return [world, redite]
+
+
+func test_the_buried_skeleton_cannot_be_struck_until_it_rises() -> void:
+	var made := _world("res://scenes/enemies/skeleton.tscn", Vector2(0, 20))
+	var skeleton: Skeleton = made[1]
+	await t.physics_frames(10)
+	t.eq(skeleton.state, &"buried", "lies still with no one around")
+	t.ok(Combat.overlapping(skeleton, Rect2(-20, 0, 40, 40), 0xFFFFFFFF).filter(func(n: Node) -> bool: return n == skeleton).is_empty(), "no blow finds it under the earth")
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(60, 24)
+	made[0].add_child(player)
+	await t.physics_frames(3)
+	t.eq(skeleton.state, &"rise", "it claws up when she comes near")
+	await t.physics_frames(60)
+	t.eq(skeleton.state, &"walk", "then walks")
+	t.ok(not Combat.overlapping(skeleton, Rect2(-20, 0, 40, 40), 0xFFFFFFFF).filter(func(n: Node) -> bool: return n == skeleton).is_empty(), "and can be struck")
+	t.ok(skeleton.position.x > 0.0, "towards her")
+	made[0].queue_free()
+
+
+func test_the_burning_ghoul_runs_faster_until_struck() -> void:
+	var made := _world("res://scenes/enemies/burning_ghoul.tscn", Vector2(0, 20), 400.0)
+	var ghoul: BurningGhoul = made[1]
+	await t.physics_frames(5)
+	t.eq(ghoul.speed, 0.0, "too far to have seen her")
+	made[0].get_node(^"Player").position.x = 150.0
+	await t.physics_frames(30)
+	var early := ghoul.speed
+	await t.physics_frames(30)
+	t.ok(ghoul.speed > early and early > 0.0, "it gathers speed once it has seen her")
+	ghoul.take_hit(1, 200.0)
+	t.eq(ghoul.speed, BurningGhoul.START_SPEED, "a blow knocks the run out of it")
+	made[0].queue_free()
+
+
+func test_the_spider_hangs_until_she_passes_beneath() -> void:
+	var made := _world("res://scenes/enemies/spider.tscn", Vector2(0, -60), 200.0)
+	var spider: Spider = made[1]
+	await t.physics_frames(20)
+	t.ok(spider.hanging and spider.position.y < -50.0, "it waits on its thread")
+	made[0].get_node(^"Player").position.x = 10.0
+	await t.physics_frames(60)
+	t.ok(not spider.hanging and spider.is_on_floor(), "and drops when she is beneath")
+	made[0].queue_free()

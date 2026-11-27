@@ -102,3 +102,7 @@ swamp.zip	Gothicvania Swamp files/Evironment/background.png	gothicvania/swamp/ba
 swamp.zip	Gothicvania Swamp files/Evironment/mid-layer-01.png	gothicvania/swamp/mid-layer-01.png
 swamp.zip	Gothicvania Swamp files/Evironment/mid-layer-02.png	gothicvania/swamp/mid-layer-02.png
 swamp.zip	Gothicvania Swamp files/Evironment/trees.png	gothicvania/swamp/trees.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Sprites/skeleton/skeleton-*.png	gothicvania/skeleton/walk.png
+cemetery.zip	gothicvania-cemetery-files/PNG/Sprites/skeleton-rise/skeleton-rise-*.png	gothicvania/skeleton/rise.png
+church.zip	gothicvania church files/SPRITES/burning-ghoul/spritesheet/v1/burning-ghoul.png	gothicvania/burning_ghoul/walk.png
+swamp.zip	Gothicvania Swamp files/Sprites/Spider/walk/spider*.png	gothicvania/spider/walk.png

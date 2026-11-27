@@ -531,13 +531,15 @@ func _draw_bestiary(arsenal: Arsenal) -> void:
 	_draw_title(LEFT, "Bestiaire")
 	_text(LEFT.position + Vector2(10, 46), "%d / %d rencontrés" % [arsenal.seen.size(), Bestiary.ALL.size()], FADED)
 	var ids: Array = Bestiary.ALL.keys()
+	var first := LEFT.position.y + 56
+	var row := minf(24.0, (LEFT.end.y - 4.0 - first) / ids.size())
 	for i in ids.size():
 		var id: StringName = ids[i]
-		var top := LEFT.position.y + 56 + i * 24
+		var top := first + i * row
 		if i == cursor:
-			_canvas.draw_rect(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, 22), Color(PAPER_SHADE, 0.9))
+			_canvas.draw_rect(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, row - 2), Color(PAPER_SHADE, 0.9))
 		var seen := id in arsenal.seen
-		_text(Vector2(LEFT.position.x + 14, top + 15), Bestiary.ALL[id].name if seen else "— ? —", INK if seen else FADED)
+		_text(Vector2(LEFT.position.x + 14, top + row / 2.0 + 3), Bestiary.ALL[id].name if seen else "— ? —", INK if seen else FADED)
 	var selected: StringName = ids[cursor]
 	var data: Dictionary = Bestiary.ALL[selected]
 	if selected not in arsenal.seen:

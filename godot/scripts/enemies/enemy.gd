@@ -33,6 +33,9 @@ const ECHOES := {
 	&"ghost": ["Il a dit qu'il rentrerait avant les vêpres.", "Je peux descendre du rempart, maintenant ?"],
 	&"fire_skull": ["J'ai tiré la corde, moi aussi. Avant toi.", "Ça ne brûle plus."],
 	&"wolf": ["La montagne sentait la neige, cette nuit-là.", "Je me souviens du froid. C'était doux."],
+	&"skeleton": ["Corentin m'avait promis une croix. Il n'a jamais eu le temps.", "On m'a enterré un mardi. Il pleuvait. C'était bien."],
+	&"burning_ghoul": ["J'étais à la messe de neuf heures. Le Père chantait faux.", "J'ai voulu sauver la nappe de l'autel. Bête que j'étais."],
+	&"spider": ["…", "Le saule. Aubin y grimpait. Je le regardais."],
 }
 const GRAB_HOLD := 0.9
 

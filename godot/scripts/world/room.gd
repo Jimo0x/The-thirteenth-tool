@@ -17,6 +17,9 @@ const ENTITIES := {
 	"B": preload("res://scenes/enemies/hell_beast.tscn"),
 	"w": preload("res://scenes/enemies/wolf.tscn"),
 	"N": preload("res://scenes/enemies/nightmare.tscn"),
+	"z": preload("res://scenes/enemies/skeleton.tscn"),
+	"j": preload("res://scenes/enemies/burning_ghoul.tscn"),
+	"i": preload("res://scenes/enemies/spider.tscn"),
 }
 const BOSS_GLYPHS := "BN"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
