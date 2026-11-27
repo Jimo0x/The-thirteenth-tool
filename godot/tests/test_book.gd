@@ -123,21 +123,22 @@ func test_lacot_grabs_then_throws() -> void:
 	made[0].queue_free()
 
 
-func test_fourth_punch_knocks_out() -> void:
+func test_the_axe_chop_breaks_guard() -> void:
 	var made := _world()
 	var player: Player = made[1]
-	player.arsenal.give_weapon(&"gauntlets")
-	player.arsenal.equip(&"gauntlets", 0)
-	var hound := _hound(made[0], 18.0)
+	player.arsenal.give_weapon(&"axe")
+	player.arsenal.equip(&"axe", 0)
+	var hound := _hound(made[0], 20.0)
 	hound.max_hp = 999
 	await t.physics_frames(2)
 	hound.health.hp = 999
-	for i in 4:
-		hound.global_position.x = player.global_position.x + 14.0
-		hound.stagger(0.3)  # held still for the jab; the knockout must stun far longer
+	for i in 2:
+		hound.global_position.x = player.global_position.x + 20.0
+		hound.stagger(0.2)  # held still for the blow; the chop must stun far longer
 		await _tap(&"attack")
-		await t.physics_frames(10)
-	t.ok(hound._stun_left > 1.0, "the fourth punch knocks it out")
+		await t.physics_frames(int(AxeMoves.SWINGS[AxeMoves.COMBO[i]].time * 60.0) - 2)
+	t.ok(hound._stun_left > 0.8, "the overhead chop leaves it reeling")
+	t.ok(hound.health.hp < 999, "and the axe bites")
 	made[0].queue_free()
 
 

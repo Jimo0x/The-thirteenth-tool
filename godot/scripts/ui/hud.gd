@@ -52,13 +52,10 @@ static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, col
 			canvas.draw_line(at + Vector2(-1, -6), at + Vector2(-1, 6), Color(color, color.a * 0.8), 1.0)
 			canvas.draw_line(at + Vector2(-3, 0), at + Vector2(5, 0), color, 1.0)
 			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(4, -2), at + Vector2(7, 0), at + Vector2(4, 2)]), color)
-		&"gauntlets":
-			canvas.draw_rect(Rect2(at + Vector2(-5, -3), Vector2(3, 6)), bronze.darkened(0.3))
-			canvas.draw_rect(Rect2(at + Vector2(-2, -4), Vector2(6, 8)), color.darkened(0.25))
-			canvas.draw_rect(Rect2(at + Vector2(-2, -4), Vector2(6, 2)), color)
-			canvas.draw_rect(Rect2(at + Vector2(3, -4), Vector2(2, 8)), bronze)
-			for y in [-3.0, 0.0, 3.0]:
-				canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(5, y - 1), at + Vector2(8, y), at + Vector2(5, y + 1)]), color.lightened(0.3))
+		&"axe":
+			canvas.draw_line(at + Vector2(-5, 6), at + Vector2(3, -5), bronze.darkened(0.2), 2.0)
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(4, -8), at + Vector2(7, -4), at + Vector2(6, 2), at + Vector2(2, -1)]), color)
+			canvas.draw_line(at + Vector2(4, -8), at + Vector2(7, -4), color.lightened(0.5), 1.0)
 
 
 func _ready() -> void:

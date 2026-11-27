@@ -46,14 +46,14 @@ static var ANIMS := [
 	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false},
 	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false},
 	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false},
-	{name = &"fist_1", texture = load(HERO + "attack-bare.png"), count = 6, first = 2, take = 2, fps = 18.0, loop = false},
-	{name = &"fist_2", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 18.0, loop = false},
-	{name = &"fist_uppercut", texture = load(HERO + "jump-attack-bare.png"), count = 6, take = 4, fps = 14.0, loop = false, align = &"center"},
-	{name = &"fist_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center"},
+	{name = &"axe_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 15.0, loop = false},
+	{name = &"axe_2", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 11.0, loop = false, align = &"center"},
+	{name = &"axe_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center"},
+	{name = &"axe_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center"},
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
 const ONE_SHOTS: Array[StringName] = [&"land"]
-static var MOVESETS := {&"sword": SwordMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"gauntlets": GauntletMoves}
+static var MOVESETS := {&"sword": SwordMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"axe": AxeMoves}
 const BASE_MAX_HP := 100
 const PALE_DAWN_HP := 25
 const PARRY_WINDOW := 0.18
@@ -141,7 +141,7 @@ func _ready() -> void:
 		if _dead and _sprite.animation == &"death":
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
-	GauntletFx.attach(self)
+	AxeFx.attach(self)
 	BowFx.attach(self)
 	CoilFx.attach(self)
 	_outfit_material = ShaderMaterial.new()

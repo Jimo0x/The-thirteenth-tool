@@ -134,7 +134,7 @@ référence est `docs/superpowers/specs/2026-11-26-le-treizieme-coup-design.md`.
 
 On y trouve un écran titre (Continuer / Nouvelle partie ; paramètres : volumes, couleur
 du menu, taille de la fenêtre, mise à l'échelle, plein écran, touches), une introduction
-racontée au premier lancement, quatre armes à cinq niveaux (épée, Lacot, arc, gantelets)
+racontée à chaque nouvelle partie, quatre armes à cinq niveaux (épée, Lacot, arc, hache)
 que l'on enchaîne en changeant d'arme en plein coup, la parade, la roulade, le double
 saut, douze Gigans, la Forge, des Cierges votifs où l'on sauvegarde, et deux boss : la
 Bête de Cierge (crypte) et la Jument de Minuit (ville basse).

@@ -115,7 +115,7 @@ func test_bronze_flies_to_the_player() -> void:
 	made[0].queue_free()
 
 
-func test_bow_shoots_and_gauntlets_uppercut() -> void:
+func test_bow_shoots_and_the_axe_slams() -> void:
 	var made := _world()
 	var player: Player = made[1]
 	player.arsenal.give_weapon(&"bow")
@@ -124,15 +124,17 @@ func test_bow_shoots_and_gauntlets_uppercut() -> void:
 	await _tap(&"attack")
 	await t.physics_frames(2)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "an arrow flies")
-	player.arsenal.give_weapon(&"gauntlets")
-	player.arsenal.levels[&"gauntlets"] = 3
-	player.arsenal.equip(&"gauntlets", 0)
+	player.arsenal.give_weapon(&"axe")
+	player.arsenal.levels[&"axe"] = 2
+	player.arsenal.equip(&"axe", 0)
 	await t.physics_frames(20)
+	player.launch(Vector2(0, -300))
+	await t.physics_frames(4)
 	Input.action_press(&"move_down")
 	await _tap(&"attack")
 	Input.action_release(&"move_down")
-	await t.physics_frames(3)
-	t.ok(player.velocity.y < 0.0, "level three gauntlets uppercut")
+	await t.physics_frames(2)
+	t.ok(player.velocity.y > 300.0, "the Hache d'armes drags her down into a slam")
 	made[0].queue_free()
 
 
@@ -199,12 +201,12 @@ func test_putting_the_bow_away_hides_it() -> void:
 	var made := _world()
 	var player: Player = made[1]
 	player.arsenal.give_weapon(&"bow")
-	player.arsenal.give_weapon(&"gauntlets")
+	player.arsenal.give_weapon(&"axe")
 	player.arsenal.equip(&"bow", 0)
 	await t.physics_frames(5)
 	Input.action_press(&"attack")
 	await t.physics_frames(10)
-	player.arsenal.equip(&"gauntlets", 0)
+	player.arsenal.equip(&"axe", 0)
 	Input.action_release(&"attack")
 	await t.physics_frames(2)
 	await _tap(&"attack")

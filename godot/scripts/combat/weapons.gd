@@ -41,17 +41,18 @@ const ALL := {
 			{title = "Arc du Tocsin", damage = 16, color = Color(2.2, 2.0, 0.8), scale = 1.2, techs = [&"spread", &"burn", &"blast"]},
 		],
 	},
-	&"gauntlets": {
-		name = "Gantelets",
-		blurb = "Gros poings à pointes. Le quatrième coup assomme ; plus tard, il attire tout.",
+	&"axe": {
+		name = "Hache",
+		blurb = "Lente et lourde. Une taille, puis un coup vertical qui brise les gardes.",
 		levels = [
-			{title = "Gantelets de cuir", damage = 6, color = Color(1.8, 1.15, 0.75), scale = 1.0, techs = [&"knockout"]},
-			{title = "Gantelets cloutés", damage = 7, color = Color(1.5, 1.5, 1.6), scale = 1.05, techs = [&"knockout", &"fast"]},
-			{title = "Poings de fonte", damage = 8, color = Color(1.9, 1.3, 0.7), scale = 1.1, techs = [&"knockout", &"fast", &"uppercut", &"gravity"]},
-			{title = "Poings d'orage", damage = 10, color = Color(1.0, 1.7, 2.6), scale = 1.15, techs = [&"knockout", &"fast", &"uppercut", &"gravity", &"chain"]},
-			{title = "Poings du Beffroi", damage = 12, color = Color(2.5, 1.8, 0.7), scale = 1.25, techs = [&"knockout", &"fast", &"uppercut", &"gravity", &"chain", &"slam"]},
+			{title = "Hache de bûcheron", damage = 12, color = Color(1.7, 1.3, 0.85), scale = 1.0, techs = [&"guard_break"]},
+			{title = "Hache d'armes", damage = 15, color = Color(1.45, 1.6, 1.85), scale = 1.05, techs = [&"guard_break", &"slam"]},
+			{title = "Hache de fonte", damage = 18, color = Color(1.9, 1.25, 0.7), scale = 1.1, techs = [&"guard_break", &"slam", &"gravity"]},
+			{title = "Hache d'orage", damage = 21, color = Color(1.0, 1.7, 2.6), scale = 1.15, techs = [&"guard_break", &"slam", &"gravity", &"chain"]},
+			{title = "Hache du Beffroi", damage = 25, color = Color(2.5, 1.8, 0.7), scale = 1.25, techs = [&"guard_break", &"slam", &"gravity", &"chain", &"quake"]},
 		],
 	},
+
 }
 
 
@@ -60,7 +61,7 @@ const TECH_NAMES := {
 	&"air_blade": "Lame d'air", &"burn": "Brûlure", &"toll_wave": "Onde du glas",
 	&"grapple": "Grappin", &"grab": "Saisie et projection", &"pull": "Traction", &"double_lash": "Double fouet", &"stun": "Étourdir",
 	&"spread": "Éventail", &"blast": "Flèche explosive",
-	&"knockout": "Coup assommant", &"fast": "Rapidité", &"uppercut": "Uppercut", &"gravity": "Gravité", &"chain": "Arc d'orage", &"slam": "Écrasement",
+	&"guard_break": "Brise-garde", &"slam": "Écrasement", &"gravity": "Gravité", &"chain": "Arc d'orage", &"quake": "Séisme",
 }
 
 

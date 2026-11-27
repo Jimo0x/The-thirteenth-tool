@@ -9,6 +9,8 @@ const SHOVE_DECAY := 600.0
 const BURN_TICK := 0.5
 const BURN_TIME := 3.0
 const BURN_DAMAGE := 3
+## A guard-breaking blow (axe chop, sword finisher) leaves a Redite reeling this long.
+const GUARD_BREAK_STUN := 1.2
 const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.6), flash), c.a);\n}\n"
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
@@ -81,6 +83,8 @@ func apply_effects(effects: Dictionary) -> void:
 		_burn_left = BURN_TIME
 	if effects.has("stun"):
 		stagger(effects.stun)
+	if effects.get("guard_break", false):
+		stagger(GUARD_BREAK_STUN)
 	if heavy:
 		return
 	if effects.has("pull"):
