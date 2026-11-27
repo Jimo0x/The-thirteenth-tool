@@ -34,7 +34,8 @@ func start(input: MotorInput) -> void:
 	_angle = UP_ANGLE if input.up else 0.0
 	_ring = null
 	if has(&"grapple") and (input.up or not player.is_on_floor()):
-		_ring = GrappleRing.nearest(player, reach())
+		var facing := int(input.right) - int(input.left)
+		_ring = GrappleRing.pick(player, reach(), facing if facing != 0 else player.motor.facing)
 	_animation = &"lacot_lash"
 	_busy_left = LASH_TIME
 	Sound.play(&"lash")

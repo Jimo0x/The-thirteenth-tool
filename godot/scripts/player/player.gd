@@ -7,6 +7,8 @@ signal death_finished
 signal hit_enemy(enemy: Node)
 signal parried
 
+## How long Ysolde stays down after the fall into the chasm.
+const HARD_LANDING := 1.1
 const KNOCKBACK_TIME := 0.16
 const HURT_POP := -160.0
 ## Standing body; rolling and crouching use LOW_SIZE with the feet kept in place.
@@ -84,6 +86,9 @@ var _parry_left := 0.0
 var _parry_cooldown := 0.0
 var _riposte := 1.0
 var _zip_target := Vector2.INF
+## Set by Game on a new game: Ysolde is thrown into the chasm and lands hard.
+var dropped_in := false
+var _hard_landing_left := 0.0
 var _chain := 0
 var _chain_weapon := &""
 var _chain_left := 0.0
@@ -178,7 +183,7 @@ func _parry(source: Node) -> void:
 	elif source != null and source.has_method(&"stagger"):
 		source.stagger(PARRY_STAGGER)
 	ImpactFx.spawn(get_parent(), global_position + Vector2(motor.facing * 10, -4), PARRY_COLOR, 22.0)
-	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Parade !", PARRY_COLOR, 12)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Parade !", PARRY_COLOR, 11)
 	Sound.play(&"parry", 0.05)
 	GameFeel.hit_stop(0.14)
 	GameFeel.shake(3.0, 0.15)
@@ -222,7 +227,7 @@ func landed_hit(target: Node) -> void:
 	Sound.play(&"hit")
 	if _riposte > 1.0:
 		_riposte = 1.0
-		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 12)
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 11)
 	var weapon := arsenal.weapon()
 	if _chain_left > 0.0 and weapon != _chain_weapon:
 		_chain = mini(_chain + 1, CHAIN_MAX)
@@ -357,7 +362,10 @@ func _physics_process(delta: float) -> void:
 	var facing_before_hurt := motor.facing
 	var state_before := motor.state
 	var input := _read_input()
-	if Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
+	if _hard_landing_left > 0.0:
+		_hard_landing_left -= delta
+		input = MotorInput.new()
+	elif Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
 		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0)
 		_parry_cooldown = PARRY_RECOVERY
 		_sprite.play(&"parry")
@@ -391,7 +399,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed(&"attack")
 	var moves := moveset()
 	var started := false
-	if pressed and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
+	if pressed and _hard_landing_left <= 0.0 and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
 		moves.start(input)
 		started = true
 		if moves.animation() != &"":
@@ -460,7 +468,9 @@ func _place_sprite(rolling: bool) -> void:
 
 func _tick_effects(state_before: StringName, delta: float) -> void:
 	var feet := global_position + Vector2(0.0, BODY_SIZE.y / 2.0)
-	if is_on_floor() and not _was_on_floor:
+	if is_on_floor() and not _was_on_floor and dropped_in:
+		_land_hard(feet)
+	elif is_on_floor() and not _was_on_floor:
 		_sprite.scale = LAND_SQUASH
 		Dust.spawn(get_parent(), feet, &"land")
 		_play_once(&"land")
@@ -511,6 +521,8 @@ func _current_animation() -> StringName:
 
 
 func _overriding_animation() -> StringName:
+	if _hard_landing_left > 0.0:
+		return &"crouch"
 	if _knockback_time > 0.0:
 		return &"hurt"
 	if moveset().busy() and moveset().animation() != &"":
@@ -520,6 +532,20 @@ func _overriding_animation() -> StringName:
 	if motor.state == &"roll":
 		return &"roll"
 	return &""
+
+
+## The end of the fall into the chasm: a crater of dust, the ground shakes, and Ysolde stays down
+## on one knee for a moment before the player gets her back.
+func _land_hard(feet: Vector2) -> void:
+	dropped_in = false
+	_hard_landing_left = HARD_LANDING
+	_sprite.scale = LAND_SQUASH * Vector2(1.2, 0.8)
+	for i in 3:
+		Dust.spawn(get_parent(), feet + Vector2((i - 1) * 10.0, 0.0), &"land")
+	ImpactFx.spawn(get_parent(), feet, Color(1.4, 1.3, 1.2), 36.0)
+	GameFeel.shake(7.0, 0.45)
+	GameFeel.hit_stop(0.12)
+	Sound.play(&"slam", 0.0)
 
 
 func _play_once(animation: StringName) -> void:

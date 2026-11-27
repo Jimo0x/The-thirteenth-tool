@@ -10,7 +10,7 @@ const STORY := "res://scenes/story.tscn"
 const BACKDROP := preload("res://assets/gothicvania/castle/background.png")
 const NAME := "THE THIRTEENTH TOLL"
 const SUBTITLE := "Le Treizième Coup"
-const TITLE_SIZE := 30
+const TITLE_SIZE := 33
 const INK := Color("#e9d9b8")
 const DIM := Color("#7d7262")
 const PAN_SPEED := 6.0
@@ -20,10 +20,10 @@ const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédit
 const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
-	&"main": [150.0, 18.0, 12],
+	&"main": [150.0, 18.0, 11],
 	&"settings": [114.0, 15.0, 11],
 	&"controls": [44.0, 16.0, 11],
-	&"credits": [260.0, 18.0, 12],
+	&"credits": [260.0, 18.0, 11],
 }
 const CREDITS := [
 	"Une histoire de cloche, de deuil et de minuit.",
@@ -56,6 +56,9 @@ func _ready() -> void:
 	_build()
 	Sound.music(&"title")
 	Settings.changed.connect(_menu.queue_redraw)
+	# The very first launch tells the story before showing the menu.
+	if not Settings.story_seen:
+		_story_first.call_deferred()
 	_veil.color.a = 1.0
 	create_tween().tween_property(_veil, "color:a", 0.0, 1.2)
 
@@ -85,7 +88,7 @@ func _build() -> void:
 	environment.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	add_child(environment)
 	_title = _label(NAME, TITLE_SIZE, Vector2(0, 48))
-	_subtitle = _label(SUBTITLE, 12, Vector2(0, 88))
+	_subtitle = _label(SUBTITLE, 11, Vector2(0, 88))
 	_menu = Control.new()
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -244,9 +247,7 @@ func _choose() -> void:
 		[&"settings", 6]:
 			_open(&"controls")
 		[&"settings", 7]:
-			Settings.story_seen = false
-			Settings.save()
-			_play()
+			_leave_to(STORY)
 		[&"settings", 8]:
 			_open(&"main", "Paramètres")
 		[&"credits", 0]:
@@ -285,7 +286,7 @@ func _adjust(step: int) -> void:
 	Sound.play(&"menu_move", 0.0, -4.0)
 
 
-## Rings the bell, fades out, then the story (first time) or the game.
+## Rings the bell, fades out, then the game.
 func _play() -> void:
 	_leaving = true
 	Sound.play(&"bell", 0.0)
@@ -295,7 +296,17 @@ func _play() -> void:
 	fade.tween_property(_veil, "color:a", 1.0, FADE)
 	fade.tween_callback(func() -> void:
 		if get_tree().current_scene == self:
-			get_tree().change_scene_to_file(GAME if Settings.story_seen else STORY))
+			get_tree().change_scene_to_file(GAME))
+
+
+func _leave_to(scene: String) -> void:
+	_leaving = true
+	Sound.music(&"")
+	var fade := create_tween()
+	fade.tween_property(_veil, "color:a", 1.0, FADE)
+	fade.tween_callback(func() -> void:
+		if get_tree().current_scene == self:
+			get_tree().change_scene_to_file(scene))
 
 
 func _draw_menu() -> void:
@@ -303,11 +314,11 @@ func _draw_menu() -> void:
 	var accent := Settings.accent_color()
 	if page == &"credits":
 		for i in CREDITS.size():
-			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 10, INK)
+			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK)
 	if page == &"controls":
-		_menu.draw_string(font, Vector2(0, 24), "Commandes", HORIZONTAL_ALIGNMENT_CENTER, 480, 16, accent * 1.3)
+		_menu.draw_string(font, Vector2(0, 24), "Commandes", HORIZONTAL_ALIGNMENT_CENTER, 480, 22, accent * 1.3)
 		var hint := "Appuie sur la touche ou le bouton voulu…" if _waiting else "Choisis une action, puis appuie sur sa nouvelle touche."
-		_menu.draw_string(font, Vector2(0, 258), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 9, INK if _waiting else DIM)
+		_menu.draw_string(font, Vector2(0, 258), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK if _waiting else DIM)
 	var rows := _rows()
 	var top: float = LAYOUTS[page][0]
 	var row_height: float = LAYOUTS[page][1]
@@ -359,3 +370,8 @@ func _value(row: int) -> String:
 
 func _gauge(volume: int) -> String:
 	return "|".repeat(volume) + ".".repeat(Settings.VOLUME_STEPS - volume)
+
+
+func _story_first() -> void:
+	if get_tree().current_scene == self:
+		get_tree().change_scene_to_file(STORY)

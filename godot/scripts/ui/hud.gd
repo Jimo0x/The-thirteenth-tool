@@ -13,7 +13,7 @@ const LOSS_DRAIN := 0.6
 const SLOT_SIZE := 18.0
 const BRONZE_COLOR := Color("#e0a050")
 const BOSS_BAR := Vector2(300, 5)
-const FONT_SIZE := 10
+const FONT_SIZE := 11
 
 var _shown_loss := 1.0
 

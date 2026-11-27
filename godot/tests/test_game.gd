@@ -7,7 +7,9 @@ func test_game_loads_rooms_and_places_player() -> void:
 	var game = load("res://scenes/game.tscn").instantiate()
 	t.root.add_child(game)
 	await t.physics_frames(1)
-	t.eq(game.room.room_id, &"douves_01", "starts in the moat")
+	t.eq(game.room.room_id, &"gouffre", "a new game starts in the chasm")
+	t.ok(game.player.dropped_in, "thrown from the top")
+	t.near(game.player.global_position.y, game.room.spawn_position(&"sky").y, 8.0, "high above its floor")
 	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
 	t.eq(game.room.room_id, &"douves_02", "room switched")
 	t.eq(game.player.global_position, game.room.spawn_position(&"start"), "player at spawn")
@@ -52,6 +54,7 @@ func test_player_lies_dead_until_the_death_animation_ends() -> void:
 func test_arriving_on_an_exit_does_not_fire_it_until_left() -> void:
 	var game = load("res://scenes/game.tscn").instantiate()
 	t.root.add_child(game)
+	game.load_room("res://scenes/rooms/douves_01.tscn", &"start")
 	await t.physics_frames(3)  # past the arrival grace Game gives every exit
 	var exit_position: Vector2 = game.room.get_node("ExitForward").global_position
 	game.player.global_position = exit_position
@@ -120,3 +123,23 @@ func _tap_pause() -> void:
 	Input.action_release(&"pause")
 	await t.process_frame
 	await t.process_frame
+
+
+func test_the_fall_into_the_chasm_ends_in_a_hard_landing() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	var landed := false
+	for i in 400:
+		await t.physics_frames(1)
+		if not game.player.dropped_in:
+			landed = true
+			break
+	t.ok(landed, "Ysolde reaches the bottom")
+	t.ok(game.player.is_on_floor(), "on the floor")
+	Input.action_press(&"move_right")
+	await t.physics_frames(20)
+	t.near(game.player.velocity.x, 0.0, 0.1, "and stays down a moment, whatever the player presses")
+	await t.physics_frames(int(Player.HARD_LANDING * 60.0))
+	t.ok(game.player.velocity.x > 0.0, "then gets up and walks")
+	Input.action_release(&"move_right")
+	game.queue_free()

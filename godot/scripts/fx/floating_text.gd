@@ -6,7 +6,7 @@ const RISE := 18.0
 const LIFETIME := 0.8
 
 
-static func spawn(parent: Node, at: Vector2, text: String, tint: Color, font_size := 10) -> FloatingText:
+static func spawn(parent: Node, at: Vector2, text: String, tint: Color, font_size := 11) -> FloatingText:
 	var label := FloatingText.new()
 	label.text = text
 	label.modulate = tint

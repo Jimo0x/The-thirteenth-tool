@@ -1,12 +1,12 @@
 class_name Story
 extends Control
-## The opening story, told once on the first game (and again from the settings): six slow
+## The opening story, told on the very first launch before the title (and again from the settings): six slow
 ## tableaux over the town, the marsh and the castle at night. Confirm shows the whole line, then the next one; holding
 ## back skips everything.
 
 signal finished
 
-const GAME := "res://scenes/game.tscn"
+const TITLE := "res://scenes/title.tscn"
 const TOWN := preload("res://assets/gothicvania/story/night_town.png")
 const OLD_TOWN := preload("res://assets/gothicvania/story/old_town.png")
 const NAVE := preload("res://assets/gothicvania/story/nave.png")
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text.add_theme_font_size_override(&"font_size", 12)
+	_text.add_theme_font_size_override(&"font_size", 11)
 	_text.position = Vector2(50, 186)
 	_text.size = Vector2(380, 70)
 	add_child(_text)
@@ -141,7 +141,7 @@ func _finish() -> void:
 	fade.tween_property(_veil, "color:a", 1.0, FADE)
 	fade.tween_callback(func() -> void:
 		if get_tree().current_scene == self:
-			get_tree().change_scene_to_file(GAME))
+			get_tree().change_scene_to_file(TITLE))
 
 
 func _draw_scene() -> void:
@@ -155,7 +155,7 @@ func _draw_scene() -> void:
 	if _hold > 0.0:
 		var at := Vector2(452, 252)
 		_canvas.draw_arc(at, 7.0, -PI / 2.0, -PI / 2.0 + TAU * _hold / SKIP_HOLD, 24, INK, 2.0)
-		_canvas.draw_string(font, Vector2(300, 256), "Passer", HORIZONTAL_ALIGNMENT_RIGHT, 140, 10, INK)
+		_canvas.draw_string(font, Vector2(300, 256), "Passer", HORIZONTAL_ALIGNMENT_RIGHT, 140, 11, INK)
 	elif _text.visible_characters >= _text.text.length():
 		var bob := Vector2(240, 258 + 1.5 * sin(_time * 4.0))
 		_canvas.draw_colored_polygon(PackedVector2Array([bob + Vector2(-4, -2), bob + Vector2(4, -2), bob + Vector2(0, 2)]), Color(INK, 0.7))

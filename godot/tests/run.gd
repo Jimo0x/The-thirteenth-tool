@@ -52,6 +52,7 @@ func _run_all() -> void:
 ## Between tests: the last test's queue_free()d nodes leave the tree before the next one looks
 ## for "the" player.
 func _settle() -> void:
+	root.get_node(^"GameFeel").shake(0.0, 0.0)  # a shake left by one test must not move the next one's camera
 	await process_frame
 
 

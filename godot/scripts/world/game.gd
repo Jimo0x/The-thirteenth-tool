@@ -1,7 +1,7 @@
 class_name Game
 extends Node
 
-const START_ROOM := "res://scenes/rooms/douves_01.tscn"
+const START_ROOM := "res://scenes/rooms/gouffre.tscn"
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -16,7 +16,9 @@ func _ready() -> void:
 	player.death_finished.connect(_respawn)
 	var save := SaveGame.read()
 	if save.is_empty():
-		load_room(START_ROOM, &"start")
+		# A new game opens on Ysolde thrown from the top of the chasm.
+		load_room(START_ROOM, &"sky")
+		player.dropped_in = true
 		return
 	player.arsenal.load_dict(save.arsenal)
 	bosses_down.assign(save.bosses_down)

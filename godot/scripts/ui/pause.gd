@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const PANEL := Rect2(60, 40, 360, 190)
 const ROW_HEIGHT := 12.0
-const FONT_SIZE := 10
+const FONT_SIZE := 11
 const INK := Color("#e9d9b8")
 const DIM := Color("#8a7d68")
 const BACK := Color(0.06, 0.03, 0.05, 0.88)
