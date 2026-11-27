@@ -25,7 +25,7 @@ var _card := -1.0
 var _canvas: Control
 
 
-static func play(parent: Node, boss: Enemy, with_words: bool) -> BossIntro:
+static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
 	var intro := BossIntro.new()
 	intro.lines = boss.intro_lines() if with_words else []
 	intro.boss_name = boss.title()

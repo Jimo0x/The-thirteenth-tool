@@ -32,6 +32,9 @@ var _stun_left := 0.0
 var _burn_left := 0.0
 var _burn_tick := 0.0
 var _dead := false
+## The colour the sprite is drawn in when nothing (burn, stun) overrides it; bosses change it
+## as they evolve.
+var base_tint := Color.WHITE
 var _yank := Vector2.INF
 var _yank_speed := YANK_SPEED
 
@@ -125,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	_tick_burn(delta)
 	if _dead:
 		return
-	var tint := Color.WHITE
+	var tint := base_tint
 	if _burn_left > 0.0:
 		tint = BURN_TINT
 	elif is_stunned():

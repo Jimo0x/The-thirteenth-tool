@@ -60,7 +60,7 @@ func load_room(path: String, spawn: StringName) -> void:
 	for shrine: Shrine in room.find_children("*", "Shrine", true, false):
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)
-	for boss in room.find_children("*", "Enemy", true, false).filter(func(enemy: Enemy) -> bool: return enemy.is_in_group(&"boss")):
+	for boss: Boss in room.find_children("*", "Boss", true, false):
 		boss.defeated.connect(_on_boss_defeated.bind(boss))
 		_meet(boss, path)
 	for exit in room.find_children("*", "RoomExit"):
@@ -74,7 +74,7 @@ func _on_rested() -> void:
 
 
 ## Holds the boss and Ysolde still while the intro plays, then lets the fight begin.
-func _meet(boss: Enemy, path: String) -> void:
+func _meet(boss: Boss, path: String) -> void:
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
 	player.arsenal.see(boss.bestiary_id())
@@ -89,7 +89,7 @@ func _meet(boss: Enemy, path: String) -> void:
 
 ## A boss stays down even if Ysolde dies before reaching the next Cierge votif. It leaves Cire
 ## and teaches its technique.
-func _on_boss_defeated(boss: Enemy) -> void:
+func _on_boss_defeated(boss: Boss) -> void:
 	bosses_down.append(room.scene_file_path)
 	player.arsenal.cire += BOSS_CIRE
 	var said := "+%d Cire" % BOSS_CIRE

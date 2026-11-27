@@ -51,10 +51,10 @@ func test_mare_gallops_into_the_wall_and_staggers() -> void:
 	made[0].queue_free()
 
 
-func test_enraged_mare_leaves_fire_in_her_wake() -> void:
+func test_the_spectral_mare_leaves_fire_in_her_wake() -> void:
 	var made := _world("res://scenes/enemies/nightmare.tscn", Vector2(300, 0))
 	var mare: Nightmare = made[1]
-	mare.health.hp = mare.health.max_hp / 3
+	mare.phase = 2
 	await t.physics_frames(int((Nightmare.REST + Nightmare.REAR) * 60.0) + 40)
 	t.ok(made[0].find_children("*", "FirePillar", false, false).size() > 0, "fire rises behind her")
 	made[0].queue_free()
@@ -71,6 +71,7 @@ func test_boss_gate_opens_and_the_boss_stays_down() -> void:
 	t.eq(gates.size(), 2, "the alcove is barred")
 	t.ok(not gates[0].is_open(), "while the mare lives")
 	var mare: Nightmare = game.room.find_children("*", "Nightmare", false, false)[0]
+	mare.phase = Boss.PHASES
 	mare.take_hit(100000, 0.0)
 	await t.physics_frames(2)
 	t.ok(gates[0].is_open(), "her death raises the gate")

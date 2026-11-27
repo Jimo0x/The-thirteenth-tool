@@ -170,8 +170,28 @@ func test_beast_raises_fire_and_dies() -> void:
 	beast.defeated.connect(func() -> void: defeated[0] = true)
 	await t.physics_frames(int((HellBeast.REST + HellBeast.BREATH_WINDUP) * 60.0) + 10)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "it breathes fire")
+	beast.phase = Boss.PHASES
 	beast.take_hit(10000, 0.0)
 	t.ok(defeated[0], "defeated")
+	made[0].queue_free()
+
+
+func test_a_boss_kneels_then_evolves() -> void:
+	var made := _world()
+	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
+	beast.position = Vector2(200, 16)
+	made[0].add_child(beast)
+	await t.physics_frames(2)
+	beast.take_hit(10000, 0.0)
+	t.ok(not beast.is_dead(), "a huge blow only ends the first phase")
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "it stops at two thirds")
+	t.ok(beast.kneeling(), "and it kneels")
+	beast.take_hit(50, 0.0)
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "kneeling, it takes no blows")
+	await t.physics_frames(int(Boss.KNEEL_TIME * 60.0) + 4)
+	t.eq(beast.phase, 2, "then rises in its second form")
+	t.ok(beast.base_tint != Color.WHITE, "changed")
+	t.ok(beast.get_node("Sprite").scale.x > 1.0, "and bigger")
 	made[0].queue_free()
 
 
