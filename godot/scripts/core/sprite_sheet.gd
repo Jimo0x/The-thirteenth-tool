@@ -11,8 +11,9 @@ extends RefCounted
 ## - `body_x`: the body sits this far right of that centre in the strip (a cape trailing behind);
 ##   the frames shift left by as much so the body stands over the anchor.
 
-const CANVAS := Vector2i(160, 128)
-const ANCHOR := Vector2i(80, 112)
+## Wide and tall enough for the largest frame (the Cocher's breath, 240×192 with its body offset).
+const CANVAS := Vector2i(320, 224)
+const ANCHOR := Vector2i(160, 208)
 
 
 ## `anims`: [{name, texture, count, fps, loop, first = 0, take = count, align = &"feet", body_x = 0}, ...]

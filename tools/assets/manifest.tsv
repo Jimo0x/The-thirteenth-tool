@@ -106,3 +106,8 @@ cemetery.zip	gothicvania-cemetery-files/PNG/Sprites/skeleton/skeleton-*.png	goth
 cemetery.zip	gothicvania-cemetery-files/PNG/Sprites/skeleton-rise/skeleton-rise-*.png	gothicvania/skeleton/rise.png
 church.zip	gothicvania church files/SPRITES/burning-ghoul/spritesheet/v1/burning-ghoul.png	gothicvania/burning_ghoul/walk.png
 swamp.zip	Gothicvania Swamp files/Sprites/Spider/walk/spider*.png	gothicvania/spider/walk.png
+heavyboss2.ogg	-	audio/music/cocher.ogg
+hardboss1.ogg	-	audio/music/cocher_2.ogg
+patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-idle.png	gothicvania/cocher/idle.png
+patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-attack.png	gothicvania/cocher/breath.png
+patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-attack-no-breath.png	gothicvania/cocher/swing.png

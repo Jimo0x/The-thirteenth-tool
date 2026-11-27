@@ -335,4 +335,8 @@ Les fins attendent le beffroi.
 - **Souvenirs** (glyphe `e`) : une lueur pâle là où quelque chose s'est passé cette nuit-là.
   Haut pour se souvenir ; le texte, fixé par salle (`Souvenir.TEXTS`), s'affiche dans le cadre
   de dialogue. Le premier souvenir est gardé dans la sauvegarde, la lueur pâlit ensuite.
-- Le Cocher, boss du marais, n'est pas encore là : le ponton est la place prévue pour son combat.
+- **Le Cocher** (sprite « Demon » du pack Patreon, CC0) garde le ponton : le cocher du corbillard,
+  arrivé trop tard la nuit d'Aubin. Ce n'est plus le cheval (c'est la Jument, en ville). Deux
+  phases : lanternes de feu-follet lancées en éventail, souffle froid devant lui (la tête
+  s'embrase d'abord), montée puis plongée là où se tenait Ysolde ; en phase II, pluie de lanternes
+  et plongées doublées. Musiques : Heavy Boss Battle 2 et Hard Boss Battle 1 (MintoDog, CC0).

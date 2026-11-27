@@ -11,6 +11,7 @@ const ALL := {
 	&"burning_ghoul": {name = "Goule ardente", lore = "Un paroissien resté dans la chapelle quand elle a brûlé. Il brûle encore, et il court toujours vers la sortie.", tip = "Plus il court, plus il va vite. Un coup lui coupe l'élan.", sprite = "res://assets/gothicvania/burning_ghoul/walk.png", frames = 8},
 	&"spider": {name = "Araignée du saule", lore = "Elle tisse dans le saule du ponton. Elle a vu Aubin glisser, et n'a rien pu faire.", tip = "Elle tombe quand tu passes dessous : lève les yeux.", sprite = "res://assets/gothicvania/spider/walk.png", frames = 4},
 	&"hell_beast": {name = "La Bête de Cierge", lore = "Le sacristain qui laissa brûler la chapelle et garda la flamme trois cents nuits.", tip = "Feu soufflé, colonnes de flammes : ne reste pas où il regarde.", sprite = "res://assets/gothicvania/hell_beast/idle.png", frames = 6},
+	&"cocher": {name = "Le Cocher", lore = "Il menait le corbillard la nuit où Aubin s'est noyé. Il est arrivé trop tard, et revient chaque nuit, trop tard encore.", tip = "Sa tête s'embrase avant le souffle : passe derrière lui. Quand il monte, il va plonger là où tu es.", sprite = "res://assets/gothicvania/cocher/idle.png", frames = 6},
 	&"nightmare": {name = "La Jument de Minuit", lore = "La jument du corbillard. Elle ramène Aubin du marais, chaque nuit.", tip = "Elle se cabre puis galope jusqu'au mur : frappe-la quand elle s'y assomme.", sprite = "res://assets/gothicvania/nightmare/idle.png", frames = 4},
 }
 

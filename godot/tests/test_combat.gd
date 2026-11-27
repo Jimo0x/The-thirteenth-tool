@@ -182,6 +182,21 @@ func test_beast_raises_fire_and_dies() -> void:
 	made[0].queue_free()
 
 
+func test_the_cocher_hovers_throws_lanterns_and_swoops() -> void:
+	var made := _world()
+	var cocher: Cocher = load("res://scenes/enemies/cocher.tscn").instantiate()
+	cocher.position = Vector2(200, -40)
+	made[0].add_child(cocher)
+	await t.physics_frames(int((Cocher.REST + 0.75) * 60.0) + 10)
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "his lanterns throw ghost-fire")
+	t.near(cocher.position.y, -40.0, Cocher.BOB + 4.0, "he hangs in the air, no gravity")
+	cocher._begin(&"swoop", made[1])
+	await t.physics_frames(int(Cocher.SWOOP_WINDUP * 60.0) + 20)
+	t.eq(cocher.state, &"swoop", "after rising, he swoops")
+	t.ok(absf(cocher.position.x - 200.0) > 20.0, "towards her")
+	made[0].queue_free()
+
+
 func test_a_boss_kneels_then_evolves() -> void:
 	var made := _world()
 	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
@@ -202,7 +217,7 @@ func test_a_boss_kneels_then_evolves() -> void:
 
 
 func test_each_boss_phase_has_its_own_music() -> void:
-	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn"]:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn"]:
 		var boss: Boss = load(scene).instantiate()
 		for phase in boss.phases:
 			boss.phase = phase + 1

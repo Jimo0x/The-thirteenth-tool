@@ -19,6 +19,8 @@ archives=(
   "church.zip c4c78b80905022d3325212b58271044bdd4b92d1f7724fe94aee0107ba3c8169 https://opengameart.org/sites/default/files/gothicvania%20church%20files.zip"
   "cemetery.zip 992f3792b49391da4d97c29da47c8f3d2f438ca10d7db03f9a3166d655600871 https://opengameart.org/sites/default/files/gothicvania-cemetery-files_1.zip"
   "swamp.zip a400c0a7393ca8ae73142adef9dd970d7cd561bb54852d18678843c3b2eef6a3 https://opengameart.org/sites/default/files/gothicvania_swamp_files.zip"
+  "heavyboss2.ogg 7c13288e62674ba3023079c3e6fe48be304a5a0371c6fa6f0b3b62e4f703b75c https://opengameart.org/sites/default/files/heavy_boss_battle_2_bpm110_0.ogg"
+  "hardboss1.ogg f245060a9bd0ddf0c1ec2b60af47d914d94e2fe53d6f1bbd442163f46c04a30b https://opengameart.org/sites/default/files/hard_boss_battle_1_bpm200_0.ogg"
   "magic9.zip a69e64a0345832a6a68da88fbb34bbb0ba784c1173f8a88205041eb7721be18d https://opengameart.org/sites/default/files/magic_pack_9_files.zip"
   "rpgsfx.zip 1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
   "sfx100.zip a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706 https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip"
