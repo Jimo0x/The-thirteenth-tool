@@ -8,6 +8,8 @@ signal hit_enemy(enemy: Node)
 signal parried
 
 ## Drinking from the gourd: she stands still this long, then a sip heals this share of her life.
+const TIP_BONUS := 1.4
+const TIP_GLOW := 1.8
 const DRINK_TIME := 0.7
 const SIP_HEAL := 0.4
 const DRINK_COLOR := Color(1.3, 1.6, 0.9)
@@ -245,9 +247,16 @@ func final_damage(weapon_id: StringName, raw: float) -> int:
 
 
 ## Strikes everything in a box given for a hero facing right. Returns true if anything was hit.
+## The far third of the box is the tip of the weapon: struck there first, a foe takes TIP_BONUS
+## more, with a brighter spark and a longer freeze.
 func hit_box(size: Vector2, centre: Vector2, damage: int, effects: Dictionary, already_hit: Array[Node], tint: Color) -> bool:
 	var at := global_position + Vector2(centre.x * motor.facing, centre.y)
-	return hit_rect(Rect2(at - size / 2.0, size), damage, effects, already_hit, tint)
+	var box := Rect2(at - size / 2.0, size)
+	var tip := Rect2(box.position + Vector2(size.x * 2.0 / 3.0 if motor.facing > 0 else 0.0, 0.0), Vector2(size.x / 3.0, size.y))
+	var on_tip := hit_rect(tip, roundi(damage * TIP_BONUS), effects, already_hit, tint * TIP_GLOW)
+	if on_tip:
+		GameFeel.hit_stop(0.08)
+	return hit_rect(box, damage, effects, already_hit, tint) or on_tip
 
 
 ## Strikes everything in a global rectangle once per swing (`already_hit` remembers whom).
@@ -469,8 +478,15 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed(&"attack")
 	var moves := moveset()
 	var started := false
+	# Attacking out of a slide stops it and turns its speed into the blow.
+	var from_slide := pressed and motor.is_sliding() and is_on_floor() and _has_headroom()
+	if from_slide:
+		motor.end_roll()
+		_set_low(false)
 	if pressed and not _locked() and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
+		moves.from_slide = from_slide
 		moves.start(input)
+		moves.from_slide = false
 		started = true
 		if moves.animation() != &"":
 			_sprite.play(moves.animation())
@@ -567,7 +583,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 		Dust.spawn(get_parent(), feet, &"dash")
 		_sprite.scale = SKID_SQUASH
 	_facing_before = motor.facing
-	if motor.state == &"roll" and state_before != &"roll" and _was_on_floor:
+	if motor.state in [&"roll", &"backhop", &"dash"] and motor.state != state_before:
 		Dust.spawn(get_parent(), feet, &"dash")
 
 	if is_on_floor() and motor.state == &"run":
@@ -578,7 +594,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 	else:
 		_run_dust_time = 0.0
 
-	if motor.state == &"roll" or is_zipping():
+	if motor.state in [&"roll", &"backhop", &"dash"] or is_zipping():
 		_afterimage_time -= delta
 		if _afterimage_time <= 0.0:
 			Afterimage.spawn(get_parent(), _sprite)
@@ -592,7 +608,7 @@ func _animate() -> void:
 	var rolling := motor.state == &"roll"
 	_place_sprite(rolling)
 	if rolling:
-		_sprite.rotation = motor.roll_progress() * TAU * motor.facing
+		_sprite.rotation = motor.roll_progress() * TAU * motor.roll_dir
 	elif is_on_floor() and motor.state == &"run":
 		_sprite.rotation = RUN_LEAN * motor.facing * absf(velocity.x) / Tuning.PHYS.runSpeed
 	var animation := _current_animation()
@@ -610,6 +626,8 @@ func _current_animation() -> StringName:
 			return _sprite.animation
 	if motor.state == &"wall":
 		return &"fall"  # the hero strips have no wall slide
+	if motor.state in [&"backhop", &"dash"]:
+		return &"jump"
 	return motor.state
 
 

@@ -13,6 +13,10 @@ const BURN_TIME := 3.0
 const BURN_DAMAGE := 3
 ## A guard-breaking blow (axe chop, sword finisher) leaves a Redite reeling this long.
 const GUARD_BREAK_STUN := 1.2
+## The same blow throws the Redite back; thrown into a wall it takes WALL_DAMAGE and reels.
+const KNOCK_SHOVE := 320.0
+const WALL_DAMAGE := 12
+const WALL_STUN := 0.8
 const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.6), flash), c.a);\n}\n"
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
@@ -31,6 +35,8 @@ static var _flash_shader: Shader
 
 var health := Health.new()
 var _shove := 0.0
+## Thrown by a guard-breaking blow, until the throw dies down or meets a wall.
+var _knocked := false
 var _flash_left := 0.0
 var _stun_left := 0.0
 var _burn_left := 0.0
@@ -89,6 +95,9 @@ func apply_effects(effects: Dictionary) -> void:
 		stagger(GUARD_BREAK_STUN)
 	if heavy:
 		return
+	if effects.get("guard_break", false):
+		_shove = signf(_shove) * KNOCK_SHOVE
+		_knocked = true
 	if effects.has("pull"):
 		_shove = signf(effects.pull - global_position.x) * effects.get("pull_strength", 200.0)
 	if effects.has("launch"):
@@ -151,8 +160,26 @@ func _physics_process(delta: float) -> void:
 	if _uses_gravity():
 		velocity.y += Tuning.PHYS.gravity * delta
 	move_and_slide()
+	if _knocked:
+		_check_wall_splat()
 	if not is_stunned():
 		_hurt_overlapping_player()
+
+
+func _check_wall_splat() -> void:
+	if absf(_shove) < HIT_SHOVE:
+		_knocked = false
+		return
+	if not is_on_wall():
+		return
+	_knocked = false
+	_shove = 0.0
+	ImpactFx.spawn(get_parent(), global_position + Vector2(-get_wall_normal().x * 10.0, 0.0), Color(1.8, 1.5, 1.2), 28.0)
+	Sound.play(&"slam", 0.1, -4.0)
+	GameFeel.shake(4.0, 0.2)
+	GameFeel.hit_stop(0.06)
+	take_hit(WALL_DAMAGE, global_position.x - get_wall_normal().x)
+	stagger(WALL_STUN)
 
 
 func _step_yank(delta: float) -> void:

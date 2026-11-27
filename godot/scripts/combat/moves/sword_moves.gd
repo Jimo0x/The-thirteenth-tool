@@ -43,6 +43,8 @@ func start(input: MotorInput) -> void:
 	else:
 		if _grace <= 0.0:
 			_combo = 0
+		if from_slide:
+			_combo = 2  # out of a slide, straight into the leaping finisher
 		_animation = [&"sword_1", &"sword_2", &"sword_3"][_combo]
 		_length = combat.comboTime[_combo]
 		_base = float(combat.comboDamage[_combo]) / combat.comboDamage[0]

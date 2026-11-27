@@ -20,6 +20,13 @@ const PHYS := {
 	rollTime = 0.32,
 	rollCooldown = 0.35,
 	rollIFrames = 0.26,
+	## Dodge with no direction: a quick hop backwards, still facing the foe.
+	backhopX = 170.0,
+	backhopY = 200.0,
+	backhopIFrames = 0.2,
+	## Dodge in the air: a flat dash, once per jump.
+	airDashSpeed = 290.0,
+	airDashTime = 0.16,
 	wallSlideSpeed = 80.0,
 	wallJumpX = 200.0,
 	wallJumpY = 340.0,

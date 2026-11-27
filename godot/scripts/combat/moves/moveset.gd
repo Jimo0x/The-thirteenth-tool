@@ -3,6 +3,8 @@ extends RefCounted
 ## How one weapon fights. The player hands it the attack button each frame; while `busy()` the
 ## moveset owns the animation and may root the feet.
 
+## Set by the player for a blow struck out of a slide; a moveset may answer with a special.
+var from_slide := false
 var player: Player
 var weapon_id: StringName
 var _busy_left := 0.0

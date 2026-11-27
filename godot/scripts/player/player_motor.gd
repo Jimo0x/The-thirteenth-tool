@@ -18,6 +18,8 @@ var roll_cooldown_multiplier := 1.0
 var air_jumps_left := 0
 ## Set on the frame of a jump in mid-air, for the body's wings; the body clears it.
 var air_jumped := false
+## Which way the current roll travels: forward for a slide, backward for a tumble.
+var roll_dir := 1
 
 const AIR_JUMPS := 1
 
@@ -25,12 +27,19 @@ var _coyote := 0.0
 var _jump_buffer := 0.0
 var _roll_time := 0.0
 var _roll_cooldown := 0.0
+## From a back hop until the feet touch down again.
+var _hopping := false
+var _hop_iframes := 0.0
+var _dash_time := 0.0
+var _air_dash_ready := true
 
 
 ## wall_dir: -1 / 0 / 1 = side of the wall being touched.
 func step(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
 	_roll_cooldown = maxf(0.0, _roll_cooldown - dt)
-	if _roll_time > 0.0:
+	if _dash_time > 0.0:
+		_step_dash(dt)
+	elif _roll_time > 0.0:
 		_step_roll(input, on_floor, dt)
 	else:
 		_step_normal(input, on_floor, wall_dir, dt)
@@ -51,11 +60,16 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	var crouching := on_floor and (input.down or input.blocked_above)
 	var turn := int(input.right) - int(input.left)
 	var want := 0 if crouching or rooted else turn
-	if turn != 0 and not rooted:
+	_hop_iframes = maxf(0.0, _hop_iframes - dt)
+	roll_invulnerable = _hop_iframes > 0.0
+	if _hopping and on_floor and velocity.y >= 0.0:
+		_hopping = false
+	if turn != 0 and not rooted and not _hopping:
 		facing = turn
 
 	var accel: float = (phys.runAccel if want != 0 else phys.runDecel) if on_floor else phys.airAccel
-	velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
+	if not _hopping:
+		velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
 	var hanging: bool = not on_floor and input.jump_held and absf(velocity.y) < phys.apexSpeed
 	velocity.y = minf(velocity.y + phys.gravity * (phys.apexGravityMul if hanging else 1.0) * dt, phys.maxFall)
 
@@ -66,6 +80,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
 	if on_floor or on_wall:
 		air_jumps_left = AIR_JUMPS
+		_air_dash_ready = true
 	_jump_buffer = phys.jumpBuffer if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
 
 	var wall_sliding := on_wall and velocity.y > 0.0
@@ -85,14 +100,27 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		air_jumped = true
 		_jump_buffer = 0.0
 
-	if not input.jump_held and velocity.y < 0.0:
+	if not input.jump_held and velocity.y < 0.0 and not _hopping:
 		velocity.y *= phys.jumpCutMul
 
-	if input.roll_pressed and _roll_cooldown <= 0.0:
-		_start_roll(input)
+	if input.roll_pressed and _hopping:
+		_start_roll(-facing)  # a second press turns the hop into a tumble
 		return
+	if input.roll_pressed and _roll_cooldown <= 0.0:
+		if not on_floor:
+			if _air_dash_ready:
+				_start_dash(turn if turn != 0 else facing)
+				return
+		elif turn == 0:
+			_start_backhop()
+		else:
+			facing = turn
+			_start_roll(turn)
+			return
 
-	if wall_sliding:
+	if _hopping:
+		state = &"backhop"
+	elif wall_sliding:
 		state = &"wall"
 	elif not on_floor:
 		state = &"jump" if velocity.y < 0.0 else &"fall"
@@ -102,24 +130,65 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		state = &"run" if want != 0 else &"idle"
 
 
-func _start_roll(input: MotorInput) -> void:
+func _start_roll(direction: int) -> void:
 	var phys := Tuning.PHYS
-	var want := int(input.right) - int(input.left)
-	if want != 0:
-		facing = want
+	roll_dir = direction
+	_hopping = false
 	_roll_time = phys.rollTime
 	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
-	velocity = Vector2(facing * phys.rollSpeed, maxf(velocity.y, 0.0))
+	velocity = Vector2(roll_dir * phys.rollSpeed, maxf(velocity.y, 0.0))
 	state = &"roll"
+
+
+func _start_backhop() -> void:
+	var phys := Tuning.PHYS
+	_hopping = true
+	_hop_iframes = phys.backhopIFrames
+	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
+	roll_invulnerable = true
+	rooted = false
+	velocity = Vector2(-facing * phys.backhopX, -phys.backhopY)
+	state = &"backhop"
+
+
+func _start_dash(direction: int) -> void:
+	facing = direction
+	_air_dash_ready = false
+	_hopping = false
+	_dash_time = Tuning.PHYS.airDashTime
+	velocity = Vector2(direction * Tuning.PHYS.airDashSpeed, 0.0)
+	state = &"dash"
+
+
+## A dash flies flat, then hands back to the fall with part of its speed.
+func _step_dash(dt: float) -> void:
+	_dash_time -= dt
+	velocity = Vector2(facing * Tuning.PHYS.airDashSpeed, 0.0)
+	if _dash_time > 0.0:
+		return
+	_dash_time = 0.0
+	velocity.x *= 0.5
+	state = &"fall"
+
+
+## An attack out of a slide: the slide stops, its speed carries into the blow.
+func end_roll() -> void:
+	_roll_time = 0.0
+	roll_invulnerable = false
+	state = &"run"
+
+
+func is_sliding() -> bool:
+	return state == &"roll" and roll_dir == facing
 
 
 ## A roll keeps falling (it never floats) and only ends where there is room to stand.
 func _step_roll(input: MotorInput, on_floor: bool, dt: float) -> void:
 	var phys := Tuning.PHYS
 	_roll_time -= dt
-	velocity.x = facing * phys.rollSpeed
+	velocity.x = roll_dir * phys.rollSpeed
 	velocity.y = 0.0 if on_floor else minf(velocity.y + phys.gravity * dt, phys.maxFall)
 	roll_invulnerable = _roll_time > phys.rollTime - phys.rollIFrames * roll_iframes_multiplier
 	if _roll_time > 0.0:

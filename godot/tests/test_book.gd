@@ -164,3 +164,33 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	t.ok(not book.is_open() and not t.paused, "the book closes")
 	t.paused = false
 	made[0].queue_free()
+
+
+func test_the_tip_of_the_blade_hits_harder() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 36.0)
+	await t.physics_frames(2)
+	var before := hound.health.hp
+	var hits: Array[Node] = []
+	player.hit_box(Vector2(36, 30), Vector2(22, -4), 10, {}, hits, Color.WHITE)
+	t.eq(before - hound.health.hp, 14, "a foe at the tip takes 40 % more")
+	made[0].queue_free()
+
+
+func test_a_guard_break_throws_the_foe_into_the_wall() -> void:
+	var made := _world()
+	var hound := _hound(made[0], 60.0)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(20, 200)
+	wall.add_child(shape)
+	wall.position = Vector2(130, 0)
+	made[0].add_child(wall)
+	await t.physics_frames(2)
+	var before := hound.health.hp
+	Combat.strike(hound, 5, 0.0, {guard_break = true})
+	await t.physics_frames(30)
+	t.eq(before - hound.health.hp, 5 + Enemy.WALL_DAMAGE, "the wall hurts as much as the blow")
+	made[0].queue_free()

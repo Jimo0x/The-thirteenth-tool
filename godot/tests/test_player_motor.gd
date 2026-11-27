@@ -84,6 +84,7 @@ func test_variable_jump_cut() -> void:
 func test_roll_speed_and_invulnerability() -> void:
 	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
+	input.right = true  # a dodge with a direction is a slide
 	input.roll_pressed = true
 	_step(motor, input, true)
 	t.eq(motor.velocity.x, motor.facing * P.rollSpeed, "roll speed")
@@ -98,6 +99,7 @@ func test_roll_speed_and_invulnerability() -> void:
 func test_roll_continues_under_a_low_ceiling() -> void:
 	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
+	input.right = true  # a dodge with a direction is a slide
 	input.roll_pressed = true
 	_step(motor, input, true)
 	input.blocked_above = true
@@ -155,3 +157,41 @@ func test_wall_jump_locked_by_default() -> void:
 	input.jump_pressed = true
 	_step(unlocked, input, false, 1)
 	t.eq(unlocked.velocity, Vector2(-P.wallJumpX, -P.wallJumpY), "wall jump pushes away")
+
+
+func test_a_dodge_with_no_direction_hops_back() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.roll_pressed = true
+	_step(motor, input, true)
+	t.eq(motor.state, &"backhop", "a hop")
+	t.ok(motor.velocity.x < 0.0 and motor.velocity.y < 0.0, "up and away from where she faces")
+	t.ok(motor.roll_invulnerable, "dodging the blow")
+	_step(motor, input, false, 0, 5)
+	t.eq(motor.facing, 1, "still facing the foe")
+	t.eq(motor.state, &"backhop", "still hopping in the air")
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.eq(motor.state, &"roll", "pressed again, the hop becomes a tumble")
+	t.eq(motor.roll_dir, -1, "backwards")
+	t.eq(motor.facing, 1, "without turning round")
+
+
+func test_a_dodge_in_the_air_dashes_once() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	_step(motor, input, true)
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.eq(motor.state, &"dash", "a dash")
+	t.eq(motor.velocity, Vector2(P.airDashSpeed, 0.0), "flat and fast")
+	_step(motor, input, false, 0, int(P.airDashTime / DT) + 2)
+	t.eq(motor.state, &"fall", "then a fall")
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.ok(motor.state != &"dash", "only once per jump")
+	_step(motor, input, true, 0, int(P.rollCooldown / DT) + 1)
+	_step(motor, input, false)
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.eq(motor.state, &"dash", "the floor gives it back")
