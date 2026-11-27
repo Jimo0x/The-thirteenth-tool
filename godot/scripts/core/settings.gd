@@ -32,6 +32,7 @@ const REBINDABLE := [
 	[&"technique", "Technique spéciale"],
 	[&"swap_weapon", "Changer d'arme"],
 	[&"book", "Livre"],
+	[&"map", "Carte"],
 	[&"pause", "Pause"],
 ]
 

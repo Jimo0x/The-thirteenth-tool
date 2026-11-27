@@ -3,9 +3,22 @@ extends CanvasLayer
 ## Le Livre: Ysolde's book, opened with its own button. It pauses the game like the pause menu but
 ## lies open on two pages, with a ribbon per chapter: Arsenal (the weapons, their path of upgrades,
 ## which hand holds which), Compétences (the skill tree, bought with Cire), Techniques (the one held
-## ready) and Bestiaire (the Redites faced). The page buttons turn the chapters.
+## ready), Bestiaire (the Redites faced) and Carte (the rooms walked, where pins can be set). The
+## page buttons turn the chapters; the map button opens the book straight on the Carte.
 
-const CHAPTERS := ["Arsenal", "Compétences", "Techniques", "Bestiaire"]
+const CHAPTERS := ["Arsenal", "Compétences", "Techniques", "Bestiaire", "Carte"]
+const MAP := 4
+## The Carte across both pages: 2 px per tile, panned with the directions.
+const MAP_RECT := Rect2(42, 50, 396, 176)
+const MAP_ZOOM := 2.0
+const MAP_PAN := 90.0
+const PIN_REACH := 4.0
+const PINS := [
+	{name = "Repère", color = Color("#8a2a18")},
+	{name = "Trésor", color = Color("#b07a10")},
+	{name = "Danger", color = Color("#2b1c12")},
+	{name = "Mystère", color = Color("#2a4a8a")},
+]
 const COVER := Rect2(26, 24, 428, 226)
 const LEFT := Rect2(36, 32, 200, 210)
 const RIGHT := Rect2(244, 32, 200, 210)
@@ -34,6 +47,10 @@ var _flip := 0.0
 var _flip_dir := 1
 var _time := 0.0
 var _canvas: Control
+var _map_view: Control
+## Where the Carte's cross stands, in world tiles.
+var _map_cursor := Vector2.ZERO
+var _pin_kind := 0
 
 
 func _ready() -> void:
@@ -45,6 +62,12 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_book)
 	add_child(_canvas)
+	_map_view = Control.new()
+	_map_view.clip_contents = true
+	_map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_view.size = MAP_RECT.size
+	_map_view.draw.connect(_draw_map)
+	add_child(_map_view)
 	visible = false
 
 
@@ -52,9 +75,14 @@ func is_open() -> bool:
 	return visible
 
 
-func open() -> void:
+func open(on_map := false) -> void:
 	visible = true
 	cursor = 0
+	if on_map:
+		chapter = MAP
+	var player := _player()
+	if player != null and player.room != null:
+		_map_cursor = WorldMap.to_world(player.room.scene_file_path, player.position)
 	_open = 0.0
 	get_tree().paused = true
 	Sound.play(&"menu_move", 0.0, -2.0)
@@ -79,18 +107,24 @@ func _process(delta: float) -> void:
 	_time += delta
 	var player := _player()
 	if not is_open():
-		if Input.is_action_just_pressed(&"book") and not get_tree().paused and player != null and not player.is_dead():
-			open()
+		var map := Input.is_action_just_pressed(&"map")
+		if (map or Input.is_action_just_pressed(&"book")) and not get_tree().paused and player != null and not player.is_dead():
+			open(map)
 		return
 	_open = minf(1.0, _open + delta / OPEN_TIME)
 	_flip = maxf(0.0, _flip - delta / FLIP_TIME)
 	_canvas.queue_redraw()
-	if player == null or Input.is_action_just_pressed(&"book") or Input.is_action_just_pressed(&"ui_cancel"):
+	_map_view.visible = chapter == MAP
+	_map_view.position = MAP_RECT.position + Vector2(0, _lift())
+	_map_view.queue_redraw()
+	if player == null or Input.is_action_just_pressed(&"book") or Input.is_action_just_pressed(&"map") or Input.is_action_just_pressed(&"ui_cancel"):
 		close()
 	elif Input.is_action_just_pressed(&"page_next"):
 		turn(1)
 	elif Input.is_action_just_pressed(&"page_prev"):
 		turn(-1)
+	elif chapter == MAP:
+		_navigate_map(player.arsenal, delta)
 	else:
 		_navigate(player.arsenal)
 
@@ -137,6 +171,17 @@ func _navigate(arsenal: Arsenal) -> void:
 				Sound.play(&"gigan", 0.0, -6.0)
 
 
+## Directions pan the cross; jump sets or lifts a pin, attack picks the kind of pin.
+func _navigate_map(arsenal: Arsenal, delta: float) -> void:
+	_map_cursor += Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down") * MAP_PAN / MAP_ZOOM * delta
+	if Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"ui_accept"):
+		arsenal.toggle_pin(_map_cursor, _pin_kind, PIN_REACH)
+		Sound.play(&"gigan", 0.0, -8.0)
+	elif Input.is_action_just_pressed(&"attack"):
+		_pin_kind = (_pin_kind + 1) % PINS.size()
+		Sound.play(&"menu_move", 0.0, -6.0)
+
+
 func _move_to(row: int) -> void:
 	if row == cursor:
 		return
@@ -154,7 +199,7 @@ func _draw_book() -> void:
 		return
 	var arsenal := player.arsenal
 	_canvas.draw_rect(Rect2(Vector2.ZERO, _canvas.size), Color(0, 0, 0, 0.6 * _open))
-	_canvas.draw_set_transform(Vector2(0, (1.0 - ease(_open, 0.4)) * 40.0))
+	_canvas.draw_set_transform(Vector2(0, _lift()))
 	_draw_ribbons()
 	_canvas.draw_rect(COVER.grow(2.0), Color.BLACK)
 	_canvas.draw_rect(COVER, LEATHER)
@@ -171,6 +216,8 @@ func _draw_book() -> void:
 			_draw_techniques(arsenal, player.fervour)
 		3:
 			_draw_bestiary(arsenal)
+		MAP:
+			_draw_map_page()
 	_draw_flip()
 	_canvas.draw_set_transform(Vector2.ZERO)
 	_draw_hints()
@@ -367,6 +414,67 @@ func _draw_bestiary(arsenal: Arsenal) -> void:
 	_paragraph(RIGHT.position + Vector2(12, 172), "Conseil : " + data.tip, FADED, RIGHT.size.x - 24)
 
 
+## The Carte's frame and legend; the rooms themselves are drawn by _draw_map in a clipped view.
+func _draw_map_page() -> void:
+	var spread := Rect2(LEFT.position, RIGHT.end - LEFT.position)
+	_canvas.draw_rect(spread, PAPER)
+	_canvas.draw_line(Vector2(SPINE, spread.position.y), Vector2(SPINE, spread.end.y), Color(PAPER_SHADE, 0.6), 2.0)
+	_text(Vector2(spread.position.x, spread.position.y + 14), "Carte de Sainte-Vesprée", RED_INK, 11, HORIZONTAL_ALIGNMENT_CENTER, spread.size.x)
+	_canvas.draw_rect(MAP_RECT.grow(1.0), Color(INK, 0.6), false, 1.0)
+	var kind: Dictionary = PINS[_pin_kind]
+	_draw_pin(Vector2(spread.position.x + 14, spread.end.y - 7), _pin_kind)
+	_text(Vector2(spread.position.x + 24, spread.end.y - 3), "%s   ·   Saut : poser / retirer   ·   Attaque : autre repère" % kind.name, INK)
+
+
+## The rooms Ysolde has walked, her place (blinking), the Cierges votifs and the pins.
+func _draw_map() -> void:
+	var player := _player()
+	if player == null:
+		return
+	var offset := _map_view.size / 2.0 - _map_cursor * MAP_ZOOM
+	var rooms := WorldMap.rooms()
+	for path in player.arsenal.rooms_seen:
+		if not rooms.has(path):
+			continue
+		var room: Dictionary = rooms[path]
+		var area := Rect2(offset + Vector2(room.origin) * MAP_ZOOM, Vector2(room.size) * MAP_ZOOM)
+		_map_view.draw_texture_rect(room.picture, area, false)
+		_map_view.draw_rect(area, Color(RED_INK, 0.5), false, 1.0)
+		for shrine: Vector2i in room.shrines:
+			var at := offset + (Vector2(room.origin + shrine) + Vector2(0.5, 0.5)) * MAP_ZOOM
+			_map_view.draw_rect(Rect2(at - Vector2(1.5, 3), Vector2(3, 5)), GOLD.darkened(0.2))
+	for pin in player.arsenal.pins:
+		_draw_pin(offset + Vector2(pin.x, pin.y) * MAP_ZOOM, pin.kind, _map_view)
+	if player.room != null and fmod(_time, 0.8) < 0.55:
+		var here := offset + WorldMap.to_world(player.room.scene_file_path, player.position) * MAP_ZOOM
+		_map_view.draw_circle(here, 3.0, Color.BLACK)
+		_map_view.draw_circle(here, 2.0, Color("#e0402a"))
+	var cross := _map_view.size / 2.0
+	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		_map_view.draw_line(cross + side * 3.0, cross + side * 7.0, INK, 1.0)
+
+
+func _draw_pin(at: Vector2, kind: int, on: CanvasItem = null) -> void:
+	var canvas: CanvasItem = on if on != null else _canvas
+	var color: Color = PINS[kind].color
+	match kind:
+		0:
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), color)
+		1:
+			for i in 5:
+				canvas.draw_line(at, at + Vector2.from_angle(-PI / 2.0 + i * TAU / 5.0) * 4.0, color, 1.5)
+		2:
+			canvas.draw_line(at + Vector2(-3, -3), at + Vector2(3, 3), color, 1.5)
+			canvas.draw_line(at + Vector2(3, -3), at + Vector2(-3, 3), color, 1.5)
+		3:
+			canvas.draw_arc(at, 3.0, 0.0, TAU, 12, color, 1.5)
+			canvas.draw_circle(at, 1.0, color)
+
+
+func _lift() -> float:
+	return (1.0 - ease(_open, 0.4)) * 40.0
+
+
 ## A page turning over the spine: its width follows the cosine of the turn.
 func _draw_flip() -> void:
 	if _flip <= 0.0:
@@ -380,6 +488,8 @@ func _draw_flip() -> void:
 func _draw_hints() -> void:
 	var family := InputDevice.family
 	var hint := "%s / %s : chapitre   ·   Saut : choisir" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
+	if chapter == MAP:
+		hint = "%s / %s : chapitre   ·   Directions : parcourir la carte" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
 	if chapter == 0:
 		hint = "%s / %s : chapitre   ·   Saut : main A   ·   Attaque : main B" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
 	hint += "   ·   %s : fermer" % ControllerGlyphs.label(&"book", family)
@@ -393,9 +503,9 @@ func _on_paper(tint: Color) -> Color:
 
 
 func _draw_weapon_icon(weapon: StringName, at: Vector2, color: Color, zoom: float) -> void:
-	_canvas.draw_set_transform(at + Vector2(0, (1.0 - ease(_open, 0.4)) * 40.0), 0.0, Vector2.ONE * zoom)
+	_canvas.draw_set_transform(at + Vector2(0, _lift()), 0.0, Vector2.ONE * zoom)
 	Hud.draw_weapon(_canvas, weapon, Vector2.ZERO, color)
-	_canvas.draw_set_transform(Vector2(0, (1.0 - ease(_open, 0.4)) * 40.0))
+	_canvas.draw_set_transform(Vector2(0, _lift()))
 
 
 func _font() -> Font:

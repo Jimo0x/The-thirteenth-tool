@@ -176,7 +176,8 @@ se déplacer, W pour sauter). Dans les menus, Sauter ou Entrée valide, Roulade 
 | Parade | V / L | Y | Triangle | X | Bouton haut |
 | Boire à la gourde (se soigner) | R / U | LT | L2 | ZL | Gâchette G |
 | Technique spéciale (coûte de la Ferveur) | G / O | RT | R2 | ZR | Gâchette D |
-| Ouvrir le Livre (armes, compétences, techniques, bestiaire) | Tab | Select | Select | Select | Select |
+| Ouvrir le Livre (armes, compétences, techniques, bestiaire, carte) | Tab | Select | Select | Select | Select |
+| Ouvrir la carte | M | Stick gauche (clic) | Stick gauche (clic) | Stick gauche (clic) | Stick gauche (clic) |
 | Changer d'arme (en plein coup : enchaînement) | F / I | LB | L1 | L | Bouton d'épaule G |
 | Pause | Échap | Menu | Options | + | Start |
 

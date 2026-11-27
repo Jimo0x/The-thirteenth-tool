@@ -50,6 +50,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		room.queue_free()
 	room = load(path).instantiate()
 	room.boss_down = path in bosses_down
+	player.arsenal.visit(path)
 	player.room = room
 	add_child(room)
 	move_child(room, 0)

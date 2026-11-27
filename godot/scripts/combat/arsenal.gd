@@ -1,7 +1,8 @@
 class_name Arsenal
 extends RefCounted
 ## What Ysolde owns, wears and knows: weapons with their levels, the two equipped slots, Gigans
-## and notches, Bronze and Cire, skills, techniques, the gourd and the Redites she has faced.
+## and notches, Bronze and Cire, skills, techniques, the gourd, the Redites she has faced, and
+## her map: the rooms she has walked and the pins she has set on it.
 
 signal changed
 
@@ -30,10 +31,14 @@ var technique := &""
 var seen: Array[StringName] = []
 ## Pickups taken for good, as "kind:room:x:y" (see Pickup).
 var found: Array[String] = []
+## Room scene paths walked at least once (see WorldMap).
+var rooms_seen: Array[String] = []
+## Pins on the Carte: {x, y (world tiles), kind (index of Book.PINS)}.
+var pins: Array[Dictionary] = []
 
 
 func to_dict() -> Dictionary:
-	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, cire = cire, skills = skills, techniques = techniques, technique = technique, seen = seen, found = found}
+	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, cire = cire, skills = skills, techniques = techniques, technique = technique, seen = seen, found = found, rooms_seen = rooms_seen, pins = pins}
 
 
 ## Restores a saved Arsenal, dropping anything the game no longer has (a renamed Gigan, say).
@@ -63,6 +68,8 @@ func load_dict(data: Dictionary) -> void:
 	technique = data.get("technique", &"") if data.get("technique", &"") in techniques else &""
 	seen.assign(data.get("seen", []).filter(func(id: StringName) -> bool: return Bestiary.ALL.has(id)))
 	found.assign(data.get("found", []))
+	rooms_seen.assign(data.get("rooms_seen", []))
+	pins.assign(data.get("pins", []))
 	flask_sips = flask_capacity()
 	changed.emit()
 
@@ -130,6 +137,20 @@ func equip_technique(id: StringName) -> bool:
 	technique = id
 	changed.emit()
 	return true
+
+
+func visit(room_path: String) -> void:
+	if room_path not in rooms_seen:
+		rooms_seen.append(room_path)
+
+
+## Sets a pin of `kind` at a world point, or lifts the pin already within `reach` of it.
+func toggle_pin(at: Vector2, kind: int, reach: float) -> void:
+	for pin in pins:
+		if Vector2(pin.x, pin.y).distance_to(at) <= reach:
+			pins.erase(pin)
+			return
+	pins.append({x = at.x, y = at.y, kind = kind})
 
 
 func see(id: StringName) -> void:
