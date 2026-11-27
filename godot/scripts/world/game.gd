@@ -3,6 +3,7 @@ extends Node
 
 const START_ROOM := "res://scenes/rooms/gouffre.tscn"
 const BOSS_CIRE := 3
+const OUTFIT_DELAY := 1.6
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -28,6 +29,7 @@ func _ready() -> void:
 	bosses_down.assign(save.bosses_down)
 	bosses_met.assign(save.bosses_met)
 	checkpoint_room = save.room
+	player.set_outfit(bosses_down.size())
 	load_room(checkpoint_room, &"shrine")
 	player.health.hp = player.health.max_hp
 
@@ -99,6 +101,10 @@ func _on_boss_defeated(boss: Boss) -> void:
 			player.arsenal.learn_technique(id)
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
+	# Each boss brought down is a turn in the story: Ysolde comes out of it changed.
+	get_tree().create_timer(OUTFIT_DELAY).timeout.connect(func() -> void:
+		if is_instance_valid(player) and not player.is_dead():
+			player.set_outfit(bosses_down.size(), true))
 	_save()
 
 

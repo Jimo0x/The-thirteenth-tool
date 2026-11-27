@@ -79,6 +79,16 @@ const AFTERIMAGE_INTERVAL := 0.035
 const DEATH_BURN := 1.1
 const LOOK_AHEAD := 28.0
 const LOOK_AHEAD_SPEED := 3.0
+## Ysolde's outfits, one more after each boss she brings down: the cape is redyed (saturated reds
+## become `cape`, light and shade kept; skin stays) and the later ones trail an aura.
+const OUTFITS := [
+	{name = "Tenue de sonneuse", cape = Color(1, 0, 0), aura = null},
+	{name = "Tenue de cendre", cape = Color(0.95, 0.45, 0.12), aura = Color(2.4, 1.0, 0.3)},
+	{name = "Tenue spectrale", cape = Color(0.35, 0.45, 1.0), aura = Color(0.6, 1.2, 2.6)},
+]
+const OUTFIT_SHADER := "shader_type canvas_item;\nuniform vec4 cape : source_color = vec4(1.0, 0.0, 0.0, 1.0);\nuniform float amount = 0.0;\nvoid fragment() {\n\tvec4 c = COLOR;\n\tfloat red = c.r - max(c.g, c.b);\n\tif (red > 0.12 && max(c.g, c.b) < c.r * 0.5) {\n\t\tfloat light = c.r * 1.15;\n\t\tc.rgb = mix(c.rgb, cape.rgb * light + vec3(red * 0.15), amount);\n\t}\n\tCOLOR = c;\n}\n"
+## Corner correction: bumping the head on a ledge's corner slides her past it, this far at most.
+const CORNER_SLIDE := 6
 const DISSOLVE_SHADER := "shader_type canvas_item;\nuniform float burn = 0.0;\nfloat hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = hash(UV / TEXTURE_PIXEL_SIZE * 0.5) * 0.7 + (1.0 - UV.y) * 0.3;\n\tif (n < burn) { discard; }\n\tfloat edge = smoothstep(burn + 0.12, burn, n);\n\tCOLOR = vec4(mix(c.rgb, vec3(2.4, 0.9, 0.3), edge), c.a);\n}\n"
 
 var health := Health.new()
@@ -108,6 +118,9 @@ var _chain_left := 0.0
 var _was_on_floor := true
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
+var outfit := 0
+var _outfit_material: ShaderMaterial
+var _aura: CPUParticles2D
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _shape: CollisionShape2D = $Shape
@@ -124,6 +137,11 @@ func _ready() -> void:
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
 	GauntletFx.attach(self)
+	_outfit_material = ShaderMaterial.new()
+	_outfit_material.shader = Shader.new()
+	_outfit_material.shader.code = OUTFIT_SHADER
+	_sprite.material = _outfit_material
+	set_outfit(outfit)
 
 
 func _process(delta: float) -> void:
@@ -345,7 +363,7 @@ func respawn_at(pos: Vector2) -> void:
 	_sprite.modulate = Color.WHITE
 	moveset().cancel()
 	_dead = false
-	_sprite.material = null
+	_sprite.material = _outfit_material
 	_sprite.modulate.a = 1.0
 	_set_low(false)
 	global_position = pos
@@ -432,6 +450,7 @@ func _physics_process(delta: float) -> void:
 		knockback = _knockback_x
 		motor.facing = facing_before_hurt
 	velocity = motor.velocity + Vector2(knockback, 0.0)
+	_slide_past_corner(delta)
 	move_and_slide()
 	motor.velocity = velocity
 	if not is_on_wall():
@@ -450,6 +469,54 @@ func _physics_process(delta: float) -> void:
 	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
+
+
+## Wears outfit `index` (see OUTFITS); `ceremony` makes a moment of it.
+func set_outfit(index: int, ceremony := false) -> void:
+	outfit = clampi(index, 0, OUTFITS.size() - 1)
+	var look: Dictionary = OUTFITS[outfit]
+	_outfit_material.set_shader_parameter(&"cape", look.cape)
+	_outfit_material.set_shader_parameter(&"amount", 0.0 if outfit == 0 else 1.0)
+	if _aura == null:
+		_aura = CPUParticles2D.new()
+		_aura.amount = 10
+		_aura.lifetime = 0.8
+		_aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_aura.emission_rect_extents = Vector2(5, 12)
+		_aura.direction = Vector2.UP
+		_aura.gravity = Vector2(0, -30)
+		_aura.initial_velocity_min = 4.0
+		_aura.initial_velocity_max = 12.0
+		_aura.color_ramp = Gradient.new()
+		_aura.color_ramp.set_color(1, Color(1, 1, 1, 0))
+		_aura.material = Combat.additive()
+		_aura.show_behind_parent = true
+		add_child(_aura)
+	_aura.emitting = look.aura != null
+	if look.aura != null:
+		_aura.color = Color(look.aura * 0.7, 0.7)
+	if not ceremony:
+		return
+	ImpactFx.spawn(get_parent(), global_position, look.cape * 2.0, 44.0)
+	Afterimage.spawn(get_parent(), _sprite)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -40), "Nouvelle tenue : %s" % look.name, look.cape.lightened(0.4), 11)
+	GameFeel.shake(4.0, 0.3)
+	Sound.play(&"bell", 0.0)
+
+
+## A jump that clips a ledge's corner with the head slides sideways past it instead of stopping.
+func _slide_past_corner(delta: float) -> void:
+	if velocity.y >= 0.0:
+		return
+	var rise := Vector2(0.0, velocity.y * delta)
+	if not test_move(global_transform, rise):
+		return
+	for shift in range(1, CORNER_SLIDE + 1):
+		for side in [-1, 1]:
+			var aside := Vector2(side * shift, 0.0)
+			if not test_move(global_transform, aside) and not test_move(global_transform.translated(aside), rise):
+				global_position += aside
+				return
 
 
 ## Hauled along the Lacot to a ring; let go with a little hop once there.
