@@ -1,40 +1,64 @@
 class_name Hud
 extends CanvasLayer
-## Health as a blood-red bar (the part just lost lingers in pale red, then drains), the two
-## weapons in hand with their level, the Bronze, and a boss's health along the bottom.
+## A small bronze reliquary in the top-left corner: a medallion holding the weapon in hand (the
+## other one waits in a smaller disc, the level shows as studs round the rim), a slim health
+## bar with pointed ends (the part just lost lingers pale, then drains), the Ferveur in three
+## segments below it, the gourd and the Bronze. A boss's name and bar sit along the bottom.
 
-const MARGIN := Vector2(10, 10)
-const BAR_SIZE := Vector2(110, 7)
-const FRAME_COLOR := Color("#e9d9b8")
-const BACK_COLOR := Color("#1a0d10")
+const MEDALLION := Vector2(17, 17)
+const MEDALLION_RADIUS := 11.0
+const SPARE := Vector2(31, 31)
+const SPARE_RADIUS := 6.0
+const BAR_AT := Vector2(31, 11)
+## Width per 100 health, and height.
+const BAR_SIZE := Vector2(74, 4)
+const FERVOUR_AT := Vector2(33, 18)
+const BRONZE_METAL := Color("#c9934a")
+const BRONZE_DARK := Color("#5a3a1a")
+const INK := Color("#e9d9b8")
+const BACK_COLOR := Color("#120a0c")
 const HEALTH_COLOR := Color("#c41e2a")
-const LOSS_COLOR := Color("#f08a7a")
+const HEALTH_LIGHT := Color("#ff6a5a")
+const LOSS_COLOR := Color("#f0b0a0")
 const LOSS_DRAIN := 0.6
-const SLOT_SIZE := 18.0
-const BRONZE_COLOR := Color("#e0a050")
-const BOSS_BAR := Vector2(300, 5)
-const FONT_SIZE := 11
+const COIN_COLOR := Color("#e0a050")
+const BOSS_BAR := Vector2(220, 3)
+const FONT_SIZE := 9
+const OUTLINE := Color("#08070b")
 
 var _shown_loss := 1.0
+var _time := 0.0
 
 @onready var _canvas: Control = $Canvas
 
 
-## A small line drawing of a weapon centred on `at`, for the HUD, the menu and the stands.
+## A small drawing of a weapon centred on `at`, about 12 px across, for the HUD, the menu, the
+## Livre and the stands.
 static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, color: Color) -> void:
+	var bronze := Color(BRONZE_METAL, color.a)
 	match weapon:
 		&"sword":
-			canvas.draw_line(at + Vector2(-5, 5), at + Vector2(5, -5), color, 2.0)
-			canvas.draw_line(at + Vector2(-5, 1), at + Vector2(-1, 5), color, 1.0)
+			canvas.draw_line(at + Vector2(-3, 3), at + Vector2(5, -5), color, 2.0)
+			canvas.draw_line(at + Vector2(-1, -1), at + Vector2(4, -6), color.lightened(0.4), 1.0)
+			canvas.draw_line(at + Vector2(-5, 0), at + Vector2(0, 5), bronze, 2.0)
+			canvas.draw_line(at + Vector2(-4, 4), at + Vector2(-6, 6), bronze.darkened(0.3), 2.0)
 		&"lacot":
-			canvas.draw_arc(at, 5.0, 0.6, TAU - 0.2, 12, color, 1.5)
-			canvas.draw_arc(at, 2.5, 0.0, TAU * 0.75, 8, color, 1.0)
+			canvas.draw_arc(at + Vector2(-1, 0), 5.0, 0.0, TAU, 14, color, 1.5)
+			canvas.draw_arc(at + Vector2(0, 1), 3.0, 0.0, TAU, 10, color.darkened(0.2), 1.0)
+			canvas.draw_line(at + Vector2(3, 3), at + Vector2(5, 6), color, 1.5)
+			canvas.draw_arc(at + Vector2(6, 6), 1.5, -PI / 2.0, PI, 6, bronze, 1.0)
 		&"bow":
-			canvas.draw_arc(at + Vector2(-3, 0), 6.0, -1.2, 1.2, 10, color, 1.5)
-			canvas.draw_line(at + Vector2(-1, -6), at + Vector2(-1, 6), Color(color, 0.7), 1.0)
+			canvas.draw_arc(at + Vector2(-4, 0), 7.0, -1.1, 1.1, 12, bronze, 2.0)
+			canvas.draw_line(at + Vector2(-1, -6), at + Vector2(-1, 6), Color(color, color.a * 0.8), 1.0)
+			canvas.draw_line(at + Vector2(-3, 0), at + Vector2(5, 0), color, 1.0)
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(4, -2), at + Vector2(7, 0), at + Vector2(4, 2)]), color)
 		&"gauntlets":
-			canvas.draw_rect(Rect2(at + Vector2(-4, -3), Vector2(8, 7)), color)
-			canvas.draw_rect(Rect2(at + Vector2(-4, -5), Vector2(8, 2)), color.darkened(0.3))
+			canvas.draw_rect(Rect2(at + Vector2(-5, -3), Vector2(3, 6)), bronze.darkened(0.3))
+			canvas.draw_rect(Rect2(at + Vector2(-2, -4), Vector2(6, 8)), color.darkened(0.25))
+			canvas.draw_rect(Rect2(at + Vector2(-2, -4), Vector2(6, 2)), color)
+			canvas.draw_rect(Rect2(at + Vector2(3, -4), Vector2(2, 8)), bronze)
+			for y in [-3.0, 0.0, 3.0]:
+				canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(5, y - 1), at + Vector2(8, y), at + Vector2(5, y + 1)]), color.lightened(0.3))
 
 
 func _ready() -> void:
@@ -42,6 +66,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_time += delta
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player != null:
 		var ratio := float(player.health.hp) / player.health.max_hp
@@ -53,64 +78,92 @@ func _draw_hud() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null:
 		return
-	var ratio := float(player.health.hp) / player.health.max_hp
-	var bar := Rect2(MARGIN, BAR_SIZE * Vector2(player.health.max_hp / 100.0, 1.0))
-	_canvas.draw_rect(bar.grow(2.0), FRAME_COLOR)
-	_canvas.draw_rect(bar.grow(1.0), BACK_COLOR)
-	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * _shown_loss, bar.size.y)), LOSS_COLOR)
-	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), HEALTH_COLOR)
-	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, 2.0)), HEALTH_COLOR.lightened(0.3))
-	_draw_weapons(player.arsenal, MARGIN + Vector2(0, 16))
-	_draw_flask(player.arsenal, MARGIN + Vector2(bar.size.x + 10, 0))
-	_draw_fervour(player, MARGIN + Vector2(0, 16 + SLOT_SIZE + 6))
+	var bar_end := _draw_health(player)
+	_draw_fervour(player)
+	_draw_flask(player.arsenal, Vector2(bar_end + 7, 7))
+	_draw_weapons(player.arsenal)
+	_draw_bronze(player.arsenal.bronze, Vector2(40, 30))
 	_draw_boss()
 
 
-## Three notches of Ferveur under the weapons, one per technique; lit in the technique's colour
-## once one is ready.
-func _draw_fervour(player: Player, at: Vector2) -> void:
+## The bar runs from behind the medallion and ends in a point; returns where it ends.
+func _draw_health(player: Player) -> float:
+	var ratio := float(player.health.hp) / player.health.max_hp
+	var length := BAR_SIZE.x * player.health.max_hp / 100.0
+	var bar := Rect2(BAR_AT, Vector2(length, BAR_SIZE.y))
+	var tip := Vector2(bar.end.x + 4, bar.get_center().y)
+	var frame := PackedVector2Array([bar.position + Vector2(-2, -2), Vector2(bar.end.x, bar.position.y - 2), tip + Vector2(1, 0), Vector2(bar.end.x, bar.end.y + 2), bar.position + Vector2(-2, bar.size.y + 2)])
+	_canvas.draw_colored_polygon(frame, OUTLINE)
+	_canvas.draw_polyline(frame + PackedVector2Array([frame[0]]), BRONZE_METAL.darkened(0.15), 1.0)
+	_canvas.draw_rect(bar, BACK_COLOR)
+	_canvas.draw_rect(Rect2(bar.position, Vector2(length * _shown_loss, bar.size.y)), LOSS_COLOR)
+	_canvas.draw_rect(Rect2(bar.position, Vector2(length * ratio, bar.size.y)), HEALTH_COLOR)
+	_canvas.draw_rect(Rect2(bar.position, Vector2(length * ratio, 1)), HEALTH_LIGHT)
+	# Low on blood, the bar's edge beats.
+	if ratio <= 0.25:
+		_canvas.draw_rect(Rect2(bar.position + Vector2(length * ratio - 1, 0), Vector2(1, bar.size.y)), Color(HEALTH_LIGHT, 0.5 + 0.5 * sin(_time * 8.0)))
+	_canvas.draw_line(Vector2(bar.end.x, bar.position.y - 2), tip + Vector2(1, 0), BRONZE_METAL, 1.0)
+	return tip.x
+
+
+## Three thin segments under the bar, lit in the technique's colour as they fill.
+func _draw_fervour(player: Player) -> void:
 	if player.arsenal.technique == &"":
 		return
 	var tint: Color = Techniques.ALL[player.arsenal.technique].color
-	var notch := Vector2(14, 3)
+	var segment := Vector2(16, 2)
 	for i in 3:
-		var box := Rect2(at + Vector2(i * (notch.x + 2), 0), notch)
+		var box := Rect2(FERVOUR_AT + Vector2(i * (segment.x + 3), 0), segment)
 		var fill := clampf((player.fervour - i * Techniques.COST) / Techniques.COST, 0.0, 1.0)
-		_canvas.draw_rect(box.grow(1.0), BACK_COLOR)
-		_canvas.draw_rect(Rect2(box.position, Vector2(notch.x * fill, notch.y)), tint if fill >= 1.0 else Color(tint, 0.45))
+		_canvas.draw_rect(box.grow(1.0), OUTLINE)
+		_canvas.draw_rect(Rect2(box.position, Vector2(segment.x * fill, segment.y)), tint if fill >= 1.0 else Color(tint.clamp(), 0.5))
+		_canvas.draw_colored_polygon(_diamond(box.end + Vector2(1.5, -1), 1.5), tint if fill >= 1.0 else BRONZE_DARK)
 
 
-## The gourd beside the health bar: a bottle whose liquid shows what is left, and one pip per
-## sip it can hold.
+## The gourd after the bar's point: a little bottle whose liquid shows what is left, a drop per sip.
 func _draw_flask(arsenal: Arsenal, at: Vector2) -> void:
-	var body := Rect2(at + Vector2(0, 3), Vector2(8, 9))
-	_canvas.draw_rect(Rect2(at + Vector2(2, 0), Vector2(4, 3)), FRAME_COLOR)
-	_canvas.draw_rect(body.grow(1.0), FRAME_COLOR)
+	var body := Rect2(at + Vector2(0, 3), Vector2(6, 7))
+	_canvas.draw_rect(Rect2(at + Vector2(1, 0), Vector2(4, 3)).grow(1.0), OUTLINE)
+	_canvas.draw_rect(body.grow(1.0), OUTLINE)
+	_canvas.draw_rect(Rect2(at + Vector2(2, 0), Vector2(2, 3)), BRONZE_METAL)
 	_canvas.draw_rect(body, BACK_COLOR)
 	var full := float(arsenal.flask_sips) / arsenal.flask_capacity()
-	var liquid := Rect2(body.position + Vector2(0, body.size.y * (1.0 - full)), Vector2(body.size.x, body.size.y * full))
-	_canvas.draw_rect(liquid, Player.DRINK_COLOR * 0.8)
+	_canvas.draw_rect(Rect2(body.position + Vector2(0, body.size.y * (1.0 - full)), Vector2(body.size.x, body.size.y * full)), Player.DRINK_COLOR * 0.8)
+	_canvas.draw_rect(Rect2(body.position, Vector2(1, body.size.y)), Color(INK, 0.3))
 	for sip in arsenal.flask_capacity():
-		var pip := Rect2(at + Vector2(12 + sip * 5, 5), Vector2(3, 5))
-		_canvas.draw_rect(pip, Player.DRINK_COLOR if sip < arsenal.flask_sips else Color(FRAME_COLOR, 0.3))
+		var drop := at + Vector2(11 + sip * 5, 7)
+		_canvas.draw_circle(drop, 1.5, Player.DRINK_COLOR if sip < arsenal.flask_sips else Color(INK, 0.18))
 
 
-func _draw_weapons(arsenal: Arsenal, at: Vector2) -> void:
-	var font := _canvas.get_theme_default_font()
-	for slot in Arsenal.SLOTS:
-		var weapon := arsenal.slots[slot]
-		var box := Rect2(at + Vector2(slot * (SLOT_SIZE + 6), 0), Vector2.ONE * SLOT_SIZE)
-		var drawn := slot == arsenal.active
-		_canvas.draw_rect(box.grow(1.0), FRAME_COLOR if drawn else Color(FRAME_COLOR, 0.35))
-		_canvas.draw_rect(box, BACK_COLOR)
-		var level := arsenal.level(weapon)
-		var tint: Color = Weapons.level_data(weapon, level).color
-		draw_weapon(_canvas, weapon, box.get_center(), tint if drawn else Color(tint.darkened(0.4), 0.8))
-		for pip in level:
-			_canvas.draw_rect(Rect2(box.position + Vector2(2 + pip * 3, SLOT_SIZE - 3), Vector2(2, 1)), Color(tint, 1.0))
-	var bronze_at := at + Vector2(2 * (SLOT_SIZE + 6) + 2, SLOT_SIZE / 2.0)
-	_canvas.draw_colored_polygon(PackedVector2Array([bronze_at + Vector2(0, -4), bronze_at + Vector2(3, 0), bronze_at + Vector2(0, 4), bronze_at + Vector2(-3, 0)]), BRONZE_COLOR)
-	_canvas.draw_string(font, bronze_at + Vector2(6, 4), str(arsenal.bronze), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, FRAME_COLOR)
+## The medallion holds the weapon in hand, its level as studs round the lower rim; the other
+## weapon waits small and dim beside it.
+func _draw_weapons(arsenal: Arsenal) -> void:
+	var held := arsenal.slots[arsenal.active]
+	var spare := arsenal.slots[1 - arsenal.active]
+	_draw_disc(SPARE, SPARE_RADIUS)
+	_canvas.draw_set_transform(SPARE, 0.0, Vector2.ONE * 0.6)
+	draw_weapon(_canvas, spare, Vector2.ZERO, Color(Weapons.level_data(spare, arsenal.level(spare)).color.clamp().darkened(0.3), 0.9))
+	_canvas.draw_set_transform(Vector2.ZERO)
+	_draw_disc(MEDALLION, MEDALLION_RADIUS)
+	var tint: Color = Weapons.level_data(held, arsenal.level(held)).color
+	draw_weapon(_canvas, held, MEDALLION, tint)
+	for stud in Weapons.MAX_LEVEL:
+		var angle := PI * (0.25 + 0.125 * stud)
+		var at := MEDALLION + Vector2.from_angle(angle) * (MEDALLION_RADIUS + 0.5)
+		_canvas.draw_circle(at, 1.2, tint if stud < arsenal.level(held) else BRONZE_DARK)
+
+
+func _draw_disc(centre: Vector2, radius: float) -> void:
+	_canvas.draw_circle(centre, radius + 2.0, OUTLINE)
+	_canvas.draw_circle(centre, radius + 1.0, BRONZE_METAL)
+	_canvas.draw_circle(centre, radius, BACK_COLOR)
+	_canvas.draw_arc(centre, radius - 1.5, PI * 1.1, PI * 1.6, 8, Color(INK, 0.15), 1.0)  # glint
+
+
+func _draw_bronze(amount: int, at: Vector2) -> void:
+	_canvas.draw_colored_polygon(_diamond(at, 3.5), OUTLINE)
+	_canvas.draw_colored_polygon(_diamond(at, 2.5), COIN_COLOR)
+	_text(at + Vector2(5, 3), str(amount), INK, HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 
 func _draw_boss() -> void:
@@ -119,16 +172,29 @@ func _draw_boss() -> void:
 	if boss == null or boss.is_dead() or get_tree().get_first_node_in_group(&"boss_intro") != null:
 		return
 	var view := _canvas.size
-	var bar := Rect2(Vector2((view.x - BOSS_BAR.x) / 2.0, view.y - 18), BOSS_BAR)
-	var font := _canvas.get_theme_default_font()
+	var bar := Rect2(Vector2((view.x - BOSS_BAR.x) / 2.0, view.y - 12), BOSS_BAR)
 	var name := "%s  ·  %s" % [boss.title(), ["I", "II", "III"][boss.phase - 1]]
-	_canvas.draw_string_outline(font, bar.position + Vector2(0, -4), name, HORIZONTAL_ALIGNMENT_CENTER, BOSS_BAR.x, FONT_SIZE, 3, Color.BLACK)
-	_canvas.draw_string(font, bar.position + Vector2(0, -4), name, HORIZONTAL_ALIGNMENT_CENTER, BOSS_BAR.x, FONT_SIZE, FRAME_COLOR)
+	_text(bar.position + Vector2(0, -4), name, INK, HORIZONTAL_ALIGNMENT_CENTER, BOSS_BAR.x)
+	var width := _canvas.get_theme_default_font().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	for side in [-1.0, 1.0]:  # thin bronze rules either side of the name
+		var from := Vector2(view.x / 2.0 + side * (width / 2.0 + 6.0), bar.position.y - 7)
+		_canvas.draw_line(from, from + Vector2(side * 30.0, 0), Color(BRONZE_METAL, 0.7), 1.0)
+		_canvas.draw_colored_polygon(_diamond(from + Vector2(side * 32.0, 0), 1.5), BRONZE_METAL)
 	# The bar is an option: by default the fight is read from the boss itself.
 	if not Settings.boss_health_bar:
 		return
-	_canvas.draw_rect(bar.grow(1.0), BACK_COLOR)
+	_canvas.draw_rect(bar.grow(1.0), OUTLINE)
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss.health.hp / boss.health.max_hp, bar.size.y)), Color("#e07a2a"))
 	for third in [1, 2]:
 		var x: float = bar.position.x + bar.size.x * third / 3.0
-		_canvas.draw_line(Vector2(x, bar.position.y - 1), Vector2(x, bar.end.y + 1), FRAME_COLOR, 1.0)
+		_canvas.draw_colored_polygon(_diamond(Vector2(x, bar.get_center().y), 2.0), BRONZE_METAL)
+
+
+func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment, width: float) -> void:
+	var font := _canvas.get_theme_default_font()
+	_canvas.draw_string_outline(font, at, text, align, width, FONT_SIZE, 3, OUTLINE)
+	_canvas.draw_string(font, at, text, align, width, FONT_SIZE, color)
+
+
+static func _diamond(centre: Vector2, radius: float) -> PackedVector2Array:
+	return PackedVector2Array([centre + Vector2(0, -radius), centre + Vector2(radius, 0), centre + Vector2(0, radius), centre + Vector2(-radius, 0)])
