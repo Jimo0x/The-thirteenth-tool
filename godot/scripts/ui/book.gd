@@ -36,6 +36,8 @@ const FLIP_TIME := 0.22
 const ROW := 28.0
 const SKILL_TOP := 104.0
 const SKILL_STEP := 44.0
+## The skill branches' colours on paper: Corps blood, Esprit indigo, Garde verdigris.
+const BRANCH_INKS := [Color("#8a2a18"), Color("#3a3a8a"), Color("#2f6a4a")]
 
 ## The frame the book was closed on: the same Escape must not also open the pause menu.
 static var last_closed_frame := -1
@@ -352,30 +354,36 @@ func _draw_upgrade_path(weapon: StringName, arsenal: Arsenal) -> void:
 
 func _draw_skills(arsenal: Arsenal) -> void:
 	_draw_title(LEFT, "Compétences")
-	_text(LEFT.position + Vector2(10, 46), "Cire : %d" % arsenal.cire, FADED)
+	_draw_wax(LEFT.position + Vector2(14, 43), 1.0)
+	_text(LEFT.position + Vector2(20, 46), "Cire : %d" % arsenal.cire, FADED)
 	for branch in 3:
 		var x := _branch_x(branch)
-		_text(Vector2(x - 32, LEFT.position.y + 66), Skills.BRANCHES[branch], RED_INK, 11, HORIZONTAL_ALIGNMENT_CENTER, 64)
+		var ink: Color = BRANCH_INKS[branch]
+		_draw_banner(Vector2(x, LEFT.position.y + 60), Skills.BRANCHES[branch], ink)
 		var ids := Skills.in_branch(branch)
 		for tier in ids.size():
 			var id: StringName = ids[tier]
-			var at := Vector2(x, LEFT.position.y + SKILL_TOP - 32 + tier * SKILL_STEP + 18)
+			var at := _skill_position(branch, tier)
 			if tier > 0:
-				_canvas.draw_line(at - Vector2(0, SKILL_STEP - 10), at - Vector2(0, 10), RED_INK if arsenal.has_skill(id) else FADED, 2.0)
-			var learnt := arsenal.has_skill(id)
-			var open := arsenal.can_learn(id)
-			_canvas.draw_circle(at, 9.0, RED_INK if learnt else PAPER_SHADE if open else PAPER)
-			_canvas.draw_arc(at, 9.0, 0.0, TAU, 20, GOLD if learnt else INK if open else FADED, 1.5)
+				_draw_chain(at - Vector2(0, SKILL_STEP - 12), at - Vector2(0, 12), arsenal.has_skill(id))
+		for tier in ids.size():
+			var id: StringName = ids[tier]
+			var at := _skill_position(branch, tier)
+			_draw_skill_medallion(id, at, 10.0, arsenal, ink)
 			for drop in Skills.ALL[id].cost:
-				_canvas.draw_circle(at + Vector2((drop - (Skills.ALL[id].cost - 1) / 2.0) * 5.0, 0), 1.5, GOLD if learnt else FADED)
+				_draw_wax(at + Vector2((drop - (Skills.ALL[id].cost - 1) / 2.0) * 6.0, 16), 0.8 if arsenal.has_skill(id) else 0.6)
 			if branch * 3 + tier == cursor:
-				_canvas.draw_arc(at, 12.0 + sin(_time * 6.0), 0.0, TAU, 24, RED_INK, 1.5)
+				var ring := 15.0 + sin(_time * 6.0)
+				_canvas.draw_polyline(_diamond_ring(at, ring), RED_INK, 1.5)
 	var skill := _skill_at(cursor)
 	var data: Dictionary = Skills.ALL[skill]
+	var branch_ink: Color = BRANCH_INKS[data.branch]
 	_draw_title(RIGHT, Skills.BRANCHES[data.branch])
-	_text(RIGHT.position + Vector2(12, 52), data.name, RED_INK)
-	_paragraph(RIGHT.position + Vector2(12, 68), data.text, INK, RIGHT.size.x - 24)
-	_text(RIGHT.position + Vector2(12, 130), "Coût : %d Cire" % data.cost, FADED)
+	_draw_skill_medallion(skill, RIGHT.position + Vector2(RIGHT.size.x / 2.0, 62), 16.0, arsenal, branch_ink)
+	_text(RIGHT.position + Vector2(0, 94), data.name, branch_ink, 11, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x)
+	_paragraph(RIGHT.position + Vector2(14, 108), data.text, INK, RIGHT.size.x - 28)
+	_draw_wax(RIGHT.position + Vector2(18, 151), 0.8)
+	_text(RIGHT.position + Vector2(24, 154), "Coût : %d Cire" % data.cost, FADED)
 	var status := "Apprise."
 	if not arsenal.has_skill(skill):
 		if data.needs != &"" and not arsenal.has_skill(data.needs):
@@ -384,8 +392,98 @@ func _draw_skills(arsenal: Arsenal) -> void:
 			status = "Pas assez de Cire."
 		else:
 			status = "Confirmer : l'apprendre."
-	_paragraph(RIGHT.position + Vector2(12, 146), status, RED_INK, RIGHT.size.x - 24)
-	_paragraph(RIGHT.position + Vector2(12, 180), "La Cire tombe des boss et se trouve hors des sentiers.", FADED, RIGHT.size.x - 24)
+	_paragraph(RIGHT.position + Vector2(14, 168), status, RED_INK, RIGHT.size.x - 28)
+	_paragraph(RIGHT.position + Vector2(14, 190), "La Cire tombe des boss et se trouve hors des sentiers.", FADED, RIGHT.size.x - 28)
+
+
+func _skill_position(branch: int, tier: int) -> Vector2:
+	return Vector2(_branch_x(branch), LEFT.position.y + SKILL_TOP - 14 + tier * SKILL_STEP)
+
+
+## A pennant hanging from a gilt rod, the branch's name on it.
+func _draw_banner(top: Vector2, label: String, ink: Color) -> void:
+	_canvas.draw_line(top + Vector2(-26, 0), top + Vector2(26, 0), GOLD.darkened(0.3), 2.0)
+	var cloth := PackedVector2Array([top + Vector2(-22, 1), top + Vector2(22, 1), top + Vector2(22, 14), top + Vector2(0, 18), top + Vector2(-22, 14)])
+	_canvas.draw_colored_polygon(cloth, ink)
+	_canvas.draw_polyline(cloth + PackedVector2Array([cloth[0]]), INK, 1.0)
+	_text(top + Vector2(-22, 11), label, PAPER, 9, HORIZONTAL_ALIGNMENT_CENTER, 44)
+
+
+## Gilt links between two skills; dull and broken while the lower one is not learnt.
+func _draw_chain(from: Vector2, to: Vector2, learnt: bool) -> void:
+	var links := int(from.distance_to(to) / 5.0)
+	for i in links:
+		var at := from.lerp(to, (i + 0.5) / links)
+		if learnt:
+			_canvas.draw_arc(at, 2.0, 0.0, TAU, 8, GOLD.darkened(0.15), 1.5)
+		elif i % 2 == 0:
+			_canvas.draw_arc(at, 1.5, 0.0, TAU, 6, FADED, 1.0)
+
+
+## A diamond medallion: gilt rim, a gem in the branch's colour once learnt (pale and ringed while
+## it can be learnt, dark with a lock otherwise), the skill's own sign inside.
+func _draw_skill_medallion(id: StringName, at: Vector2, radius: float, arsenal: Arsenal, ink: Color) -> void:
+	var learnt := arsenal.has_skill(id)
+	var open := arsenal.can_learn(id)
+	_canvas.draw_colored_polygon(Hud.diamond(at, radius + 2.0), INK)
+	_canvas.draw_colored_polygon(Hud.diamond(at, radius + 1.0), GOLD.darkened(0.1) if learnt else FADED)
+	_canvas.draw_colored_polygon(Hud.diamond(at, radius - 1.0), ink if learnt else PAPER_SHADE if open else PAPER_SHADE.darkened(0.3))
+	if learnt:  # a gleam on the gem
+		_canvas.draw_line(at + Vector2(-radius * 0.5, -radius * 0.2), at + Vector2(-radius * 0.2, -radius * 0.5), Color(1, 1, 1, 0.5), 1.0)
+	elif open:
+		_canvas.draw_polyline(_diamond_ring(at, radius + 3.0 + sin(_time * 4.0)), Color(ink, 0.7), 1.0)
+	var sign_color := PAPER if learnt else ink if open else FADED
+	_draw_skill_sign(id, at, radius / 10.0, sign_color)
+	if not learnt and not open:  # a small padlock
+		var lock := at + Vector2(radius * 0.6, radius * 0.6)
+		_canvas.draw_arc(lock + Vector2(0, -1.5), 1.5, PI, TAU, 6, INK, 1.0)
+		_canvas.draw_rect(Rect2(lock + Vector2(-2, -1), Vector2(4, 3)), INK)
+
+
+## Each skill's sign, drawn about 10 px wide at `size` 1.
+func _draw_skill_sign(id: StringName, at: Vector2, size: float, color: Color) -> void:
+	_canvas.draw_set_transform(at + Vector2(0, _lift()), 0.0, Vector2.ONE * size)
+	match id:
+		&"vitalite", &"vitalite_2":  # a heart (doubled for the bronze heart)
+			for offset in ([Vector2.ZERO] if id == &"vitalite" else [Vector2(-1.5, -1), Vector2(1.5, 1)]):
+				_canvas.draw_circle(offset + Vector2(-1.5, -1), 2.0, color)
+				_canvas.draw_circle(offset + Vector2(1.5, -1), 2.0, color)
+				_canvas.draw_colored_polygon(PackedVector2Array([offset + Vector2(-3.4, -0.5), offset + Vector2(3.4, -0.5), offset + Vector2(0, 3.5)]), color)
+		&"gorgee":  # the gourd
+			_canvas.draw_circle(Vector2(0, 1.5), 3.0, color)
+			_canvas.draw_rect(Rect2(-1, -4, 2, 3), color)
+		&"ferveur":  # a flame
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -5), Vector2(3, 0), Vector2(2, 3), Vector2(-2, 3), Vector2(-3, 0)]), color)
+		&"recueillement":  # a candle
+			_canvas.draw_rect(Rect2(-1.5, -1, 3, 5), color)
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -5), Vector2(1.2, -2), Vector2(-1.2, -2)]), color)
+		&"maitrise":  # a star
+			var star := PackedVector2Array()
+			for i in 10:
+				star.append(Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (4.5 if i % 2 == 0 else 2.0))
+			_canvas.draw_colored_polygon(star, color)
+		&"garde":  # a shield
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-3.5, -4), Vector2(3.5, -4), Vector2(3.5, 0), Vector2(0, 4.5), Vector2(-3.5, 0)]), color)
+		&"esquive":  # a feather
+			_canvas.draw_line(Vector2(-3, 4), Vector2(3, -4), color, 1.0)
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-1, 2), Vector2(3, -4), Vector2(2, 1)]), color)
+		&"riposte_vive":  # crossed blades
+			_canvas.draw_line(Vector2(-4, -4), Vector2(4, 4), color, 1.5)
+			_canvas.draw_line(Vector2(4, -4), Vector2(-4, 4), color, 1.5)
+	_canvas.draw_set_transform(Vector2(0, _lift()))
+
+
+## A drop of wax, the price of skills.
+func _draw_wax(at: Vector2, size: float) -> void:
+	_canvas.draw_circle(at + Vector2(0, 1) * size, 2.2 * size, Color("#b03a1a"))
+	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-1.6, 0.5) * size, at + Vector2(0, -3) * size, at + Vector2(1.6, 0.5) * size]), Color("#b03a1a"))
+	_canvas.draw_circle(at + Vector2(-0.7, 0.5) * size, 0.6 * size, Color(1, 0.8, 0.7, 0.7))
+
+
+func _diamond_ring(at: Vector2, radius: float) -> PackedVector2Array:
+	var ring := Hud.diamond(at, radius)
+	ring.append(ring[0])
+	return ring
 
 
 func _branch_x(branch: int) -> float:
