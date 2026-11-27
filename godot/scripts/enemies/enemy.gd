@@ -3,7 +3,8 @@ extends CharacterBody2D
 ## A Redite: takes hits with a white flash and a shove, hurts the player on contact, burns, can be
 ## stunned, pulled and launched by the weapons, and bursts into sparks and Bronze at zero hp.
 
-signal died
+## `mercy`: delivered by Ysolde's hand rather than cut down.
+signal died(mercy: bool)
 
 const FLASH_TIME := 0.1
 const HIT_SHOVE := 90.0
@@ -23,6 +24,16 @@ const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)
 ## A grab (the Lacot, a gravity well) hauls a Redite this fast and holds it stunned this long.
 const YANK_SPEED := 380.0
+## A stunned Redite within MERCY_REACH of Ysolde can be delivered: for a breath it remembers who
+## it was (one of its ECHOES), then lies down for good.
+const MERCY_REACH := 34.0
+const MERCY_COLOR := Color(1.4, 1.5, 2.0)
+const ECHOES := {
+	&"hound": ["Le guet passe à minuit… je dois être à la porte.", "Il m'a appelé par mon nom. Il y a si longtemps."],
+	&"ghost": ["Il a dit qu'il rentrerait avant les vêpres.", "Je peux descendre du rempart, maintenant ?"],
+	&"fire_skull": ["J'ai tiré la corde, moi aussi. Avant toi.", "Ça ne brûle plus."],
+	&"wolf": ["La montagne sentait la neige, cette nuit-là.", "Je me souviens du froid. C'était doux."],
+}
 const GRAB_HOLD := 0.9
 
 static var _flash_shader: Shader
@@ -37,6 +48,7 @@ var health := Health.new()
 var _shove := 0.0
 ## Thrown by a guard-breaking blow, until the throw dies down or meets a wall.
 var _knocked := false
+var _mercy_hint: Label
 var _flash_left := 0.0
 var _stun_left := 0.0
 var _burn_left := 0.0
@@ -164,6 +176,21 @@ func _physics_process(delta: float) -> void:
 		_check_wall_splat()
 	if not is_stunned():
 		_hurt_overlapping_player()
+	_show_mercy_hint()
+
+
+func _show_mercy_hint() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var near := player != null and can_be_delivered() and player.global_position.distance_to(global_position) <= MERCY_REACH * 2.0
+	if near and _mercy_hint == null:
+		_mercy_hint = Label.new()
+		_mercy_hint.text = "Haut : délivrer"
+		_mercy_hint.add_theme_font_size_override(&"font_size", 9)
+		_mercy_hint.modulate = MERCY_COLOR
+		_mercy_hint.position = Vector2(-34, -44)
+		add_child(_mercy_hint)
+	if _mercy_hint != null:
+		_mercy_hint.visible = near
 
 
 func _check_wall_splat() -> void:
@@ -230,9 +257,29 @@ func _on_stagger() -> void:
 	pass
 
 
+## The Redite can be delivered right now (stunned, small enough, still standing).
+func can_be_delivered() -> bool:
+	return is_stunned() and not heavy and not is_in_group(&"boss") and not _dead
+
+
+## Laid to rest by Ysolde's hand: it says what it remembers, rises a little and fades, without
+## sparks or Bronze.
+func deliver() -> void:
+	_dead = true
+	collision_layer = 0
+	died.emit(true)
+	var echoes: Array = ECHOES.get(bestiary_id(), ["Merci."])
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -34), echoes[randi() % echoes.size()], MERCY_COLOR, 10)
+	Sound.play(&"gigan", 0.0, -2.0)
+	var fade := create_tween()
+	fade.tween_property(self, "modulate", Color(2.0, 2.0, 2.4, 0.0), 1.2)
+	fade.parallel().tween_property(self, "position:y", position.y - 14.0, 1.2)
+	fade.tween_callback(queue_free)
+
+
 func _die() -> void:
 	_dead = true
-	died.emit()
+	died.emit(false)
 	var burst := Sprite2D.new()
 	burst.texture = DEATH_SPARK
 	burst.hframes = 7

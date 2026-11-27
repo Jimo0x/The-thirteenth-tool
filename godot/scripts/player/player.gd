@@ -452,6 +452,8 @@ func _physics_process(delta: float) -> void:
 		_start_drinking()
 	elif Input.is_action_just_pressed(&"technique"):
 		_use_technique()
+	elif Input.is_action_just_pressed(&"move_up") and is_on_floor() and not moveset().busy():
+		_deliver_nearest()
 	elif Input.is_action_just_pressed(&"parry") and _parry_cooldown <= 0.0 and motor.state != &"roll" and not moveset().busy():
 		_parry_left = PARRY_WINDOW * (1.6 if arsenal.wears(&"glas_juste") else 1.0) * (1.4 if arsenal.has_skill(&"garde") else 1.0)
 		_parry_cooldown = PARRY_RECOVERY
@@ -656,6 +658,17 @@ func _overriding_animation() -> StringName:
 	return &""
 
 
+## Lays a hand on the nearest stunned Redite within reach, if any.
+func _deliver_nearest() -> void:
+	var near := get_tree().get_nodes_in_group(&"enemy").filter(func(enemy: Node) -> bool:
+		return enemy is Enemy and enemy.can_be_delivered() and enemy.global_position.distance_to(global_position) <= Enemy.MERCY_REACH)
+	if near.is_empty():
+		return
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
+	near[0].deliver()
+	ImpactFx.spawn(get_parent(), near[0].global_position, Enemy.MERCY_COLOR, 24.0)
+
+
 ## Busy with something else than fighting: landing hard, drinking, a technique.
 func _locked() -> bool:
 	return _hard_landing_left > 0.0 or _drinking_left > 0.0 or _technique_left > 0.0
@@ -705,7 +718,7 @@ func _drink(delta: float) -> void:
 	if _drinking_left > 0.0:
 		return
 	_sprite.modulate = Color.WHITE
-	var amount := ceili(health.max_hp * (GENEROUS_SIP if arsenal.has_skill(&"gorgee") else SIP_HEAL))
+	var amount := ceili(health.max_hp * (GENEROUS_SIP if arsenal.has_skill(&"gorgee") else SIP_HEAL) * (1.0 - arsenal.felure_ratio() * Arsenal.FELURE_POWER))
 	health.heal(amount)
 	arsenal.flask_sips -= 1
 	arsenal.changed.emit()

@@ -279,3 +279,50 @@ en R3 : sauvegarde de l'Arsenal entre parties, autel qui ouvre un cran, son.
   corbillard : se cabre, galope jusqu'au mur et s'y assomme (fenêtre pour frapper) ; sous
   50 % elle galope plus vite et le feu monte dans son sillage. Une herse (`G`) garde l'alcôve
   (cierge + autel de Gigan) et la sortie de la crypte jusqu'à la mort du boss.
+
+### 8.9 La Fêlure et les Délivrés (2026-11-27, approfondissement de l'histoire)
+
+**La Fêlure.** Quand Ysolde a sonné la Veuve contre l'heure, la cloche s'est fêlée — un trait
+de bronze, fin comme un cheveu. La même fêlure court en elle : une veine de bronze qui monte de
+la main droite, celle qui tenait la corde. Chaque Redite qu'elle abat la creuse un peu plus.
+Le bronze dans le sang la rend plus forte (ses coups portent plus loin dans la chair), mais plus
+froide : la gourde la réchauffe moins, et les rares habitants lucides commencent à avoir peur
+d'elle. Personne ne le lui dit, mais tout le monde le voit : plus la Fêlure monte, plus elle
+ressemble à la cloche.
+
+**Délivrer.** Une Redite assommée n'est pas obligée de mourir. Ysolde peut poser la main sur
+elle et fredonner le cantique de vêpres — celui qu'on chantait ce soir-là. Pendant un souffle,
+la créature se souvient de qui elle était (« Je devais rentrer le linge… »), puis se couche et
+s'endort, et ne se relève plus aux nuits suivantes. Délivrer ne rapporte pas de Bronze, mais la
+Fêlure recule. C'est l'œuvre de miséricorde, au cœur du combat.
+
+**Les quatre lucides.** Quatre habitants ont gardé une part de mémoire. Ils ne combattent pas ;
+ils parlent, et ce qu'ils disent dépend de ce qu'Ysolde est devenue.
+
+- **Gaspard Lourdel** (le barbu), compagnon fondeur de Bertrand. Il a coulé la Veuve avec lui
+  et sait ce qu'on a jeté dans le bronze : **le Clou de Vesprée**, relique volée à la chapelle.
+  Bourru, rongé par la culpabilité ; il tient la Forge de la crypte. Il ne parle franchement
+  qu'à une Ysolde qui délivre plus qu'elle ne tue.
+- **Héloïse Marne** (la femme), lavandière des douves. Elle a vu Aubin partir vers le marais ce
+  soir-là, et ne l'a pas retenu. Elle croit qu'il allait pêcher ; elle finira par dire la vérité :
+  il allait au beffroi chercher sa sœur, qui n'était pas rentrée. La culpabilité change de main.
+- **Le Père Anselme** (le vieillard), curé de la chapelle brûlée. Le seul à comprendre le
+  mécanisme : « Une cloche sonnée contre l'heure répond à celui qui la sonne. » Il devine qui a
+  sonné, et le dit d'autant plus doucement que la Fêlure est basse.
+- **Corentin Vasse** (l'homme au chapeau), le croque-mort, maître de la Jument de Minuit. Humour
+  sec ; il compte. Chaque nuit il tient le registre : combien Ysolde en a couchés, combien elle en
+  a délivrés. Il est la mémoire comptable de la Fêlure.
+
+**Les fins, reliées.**
+1. **Briser la Veuve** — Fêlure moyenne : la boucle cesse, la ville se réveille vieillie de trois
+   cents ans, Aubin reste mort. Amère.
+2. **Le treizième coup** — Fêlure basse et au moins douze Délivrés : Ysolde accepte la mort
+   d'Aubin, sonne un coup qui n'existe pas, et l'aube se lève. Vraie fin.
+3. **Rester** — Fêlure pleine : Ysolde devient la dernière Redite, la Sonneuse. Elle sonne pour
+   l'éternité et les autres Redites, enfin, se reposent. Mélancolique.
+
+**En jeu (2026-11-27).** `Arsenal.felure` (0..100, sauvegardée) : +3 par Redite abattue, +10 par
+boss ; jusqu'à +40 % de dégâts et −40 % de soin à 100. Une Redite assommée affiche « Haut :
+délivrer » : Haut l'endort pour de bon (−6 Fêlure, compte dans `Arsenal.delivered`). Les quatre
+lucides (glyphe `n`) se parlent avec Haut ; leurs répliques suivent la Fêlure et les Délivrés.
+Les fins attendent le beffroi.

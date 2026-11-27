@@ -380,16 +380,23 @@ func _place_entities() -> void:
 			node = Shrine.new()
 			# Ysolde wakes standing on the cell the shrine stands in.
 			_spawns[&"shrine"] = Vector2((entity[1].x + 0.5) * TILE, entity[1].y * TILE)
+		elif entity[0] == "n":
+			if not Townsfolk.WHO_BY_ROOM.has(room_id):
+				push_error("Room %s has a townsperson (n) but nobody lives there: add it to Townsfolk.WHO_BY_ROOM." % room_id)
+				continue
+			node = Townsfolk.new()
+			node.who = Townsfolk.WHO_BY_ROOM[room_id]
 		elif entity[0] == "c":
 			node = Relic.new()
 		elif RELIC_WEAPONS.has(entity[0]):
 			node = Relic.new()
 			node.weapon = RELIC_WEAPONS[entity[0]]
 		elif ENTITIES.has(entity[0]):
-			if entity[1] in slain:
+			var cell: Vector2i = entity[1]
+			if cell in slain:
 				continue
 			node = ENTITIES[entity[0]].instantiate()
-			node.died.connect(slain.append.bind(entity[1]))
+			node.died.connect(func(_mercy: bool) -> void: slain.append(cell))
 		else:
 			push_error("Room %s: no scene for glyph \"%s\" yet. Add it to Room.ENTITIES." % [room_id, entity[0]])
 			continue

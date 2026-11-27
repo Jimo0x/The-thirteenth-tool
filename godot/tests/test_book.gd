@@ -194,3 +194,51 @@ func test_a_guard_break_throws_the_foe_into_the_wall() -> void:
 	await t.physics_frames(30)
 	t.eq(before - hound.health.hp, 5 + Enemy.WALL_DAMAGE, "the wall hurts as much as the blow")
 	made[0].queue_free()
+
+
+func test_a_stunned_redite_can_be_delivered() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 20.0)
+	var mercy := [false]
+	hound.died.connect(func(by_mercy: bool) -> void: mercy[0] = by_mercy)
+	await t.physics_frames(2)
+	t.ok(not hound.can_be_delivered(), "standing, it fights")
+	hound.stagger(2.0)
+	t.ok(hound.can_be_delivered(), "stunned, it can be laid to rest")
+	Input.action_press(&"move_up")
+	await t.physics_frames(2)
+	Input.action_release(&"move_up")
+	t.ok(mercy[0], "Up delivers it, by mercy")
+	player.arsenal.felure = 20
+	player.arsenal.deliver()
+	t.eq(player.arsenal.felure, 20 - Arsenal.FELURE_MERCY, "and the Fêlure closes a little")
+	made[0].queue_free()
+
+
+func test_the_felure_strengthens_blows_and_weakens_the_gourd() -> void:
+	var arsenal := Arsenal.new()
+	var plain := arsenal.damage_multiplier(&"sword", 1.0)
+	arsenal.felure = Arsenal.FELURE_MAX
+	t.near(arsenal.damage_multiplier(&"sword", 1.0), plain * (1.0 + Arsenal.FELURE_POWER), 0.001, "full, it hits 40 % harder")
+	arsenal.mark(500)
+	t.eq(arsenal.felure, Arsenal.FELURE_MAX, "never past full")
+
+
+func test_townsfolk_speak_to_the_ysolde_in_front_of_them() -> void:
+	var arsenal := Arsenal.new()
+	var folk := Townsfolk.new()
+	folk.who = &"corentin"
+	t.root.add_child(folk)
+	var first := folk.say(arsenal)
+	t.ok("Délivrés : 0" in first, "he keeps the register")
+	var box := t.root.get_tree().get_first_node_in_group(&"speech_box") as SpeechBox
+	t.ok(box != null and box.speaker.begins_with("Corentin") and box.text == first, "in the speech box, under his name")
+	arsenal.felure = Arsenal.FELURE_MAX
+	t.ok(folk.say(arsenal) in Townsfolk.PEOPLE[&"corentin"].lines[2].map(func(line: String) -> String: return line % 0 if "%d" in line else line), "a full Fêlure frightens him")
+	arsenal.felure = 0
+	arsenal.delivered = Townsfolk.TRUST
+	t.eq(folk.say(arsenal), Townsfolk.PEOPLE[&"corentin"].confide % Townsfolk.TRUST, "earned, the confidence comes")
+	t.ok(folk.say(arsenal) != Townsfolk.PEOPLE[&"corentin"].confide % Townsfolk.TRUST, "only once")
+	folk.queue_free()
+	box.queue_free()

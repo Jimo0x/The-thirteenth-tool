@@ -93,3 +93,7 @@ cemetery.zip	gothicvania-cemetery-files/PNG/Environment/tileset.png	gothicvania/
 cemetery.zip	gothicvania-cemetery-files/PNG/Environment/background.png	gothicvania/cemetery/background.png
 cemetery.zip	gothicvania-cemetery-files/PNG/Environment/mountains.png	gothicvania/cemetery/mountains.png
 cemetery.zip	gothicvania-cemetery-files/PNG/Environment/graveyard.png	gothicvania/cemetery/graveyard.png
+town.zip	GothicVania-town-files/PNG/spritesheets/bearded-idle.png	gothicvania/town/folk/bearded.png
+town.zip	GothicVania-town-files/PNG/spritesheets/woman-idle.png	gothicvania/town/folk/woman.png
+town.zip	GothicVania-town-files/PNG/spritesheets/oldman-idle.png	gothicvania/town/folk/oldman.png
+town.zip	GothicVania-town-files/PNG/spritesheets/hat-man-idle.png	gothicvania/town/folk/hat_man.png

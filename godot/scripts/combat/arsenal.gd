@@ -10,6 +10,14 @@ const START_NOTCHES := 3
 ## Sips in the gourd at the start; each Larme de cierge found adds one, up to FLASK_MAX.
 const FLASK_BASE := 2
 const FLASK_MAX := 6
+## La Fêlure, the bronze crack climbing Ysolde's arm (see the spec, 8.9): every Redite cut down
+## widens it, every one delivered closes it a little. Full, it adds FELURE_POWER to her blows and
+## takes as much off a sip of the gourd.
+const FELURE_MAX := 100
+const FELURE_KILL := 3
+const FELURE_BOSS := 10
+const FELURE_MERCY := 6
+const FELURE_POWER := 0.4
 ## Blows landed on Redites fill the gourd back up: this many make one sip.
 const FLASK_HITS := 10
 const SLOTS := 2
@@ -33,6 +41,9 @@ var flask_sips := FLASK_BASE
 var flask_hits := 0
 ## Cire: drops of votive wax that buy skills (see Skills).
 var cire := 0
+var felure := 0
+## Redites delivered rather than killed, over the whole game.
+var delivered := 0
 var skills: Array[StringName] = []
 ## Techniques learnt, and the one held ready (see Techniques).
 var techniques: Array[StringName] = []
@@ -48,7 +59,7 @@ var pins: Array[Dictionary] = []
 
 
 func to_dict() -> Dictionary:
-	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, cire = cire, skills = skills, techniques = techniques, technique = technique, seen = seen, found = found, rooms_seen = rooms_seen, pins = pins}
+	return {levels = levels, slots = slots, active = active, gigans_owned = gigans_owned, gigans_worn = gigans_worn, notches = notches, bronze = bronze, cire = cire, skills = skills, techniques = techniques, technique = technique, seen = seen, found = found, rooms_seen = rooms_seen, pins = pins, felure = felure, delivered = delivered}
 
 
 ## Restores a saved Arsenal, dropping anything the game no longer has (a renamed Gigan, say).
@@ -77,6 +88,8 @@ func load_dict(data: Dictionary) -> void:
 			gigans_worn.append(id)
 	bronze = maxi(0, data.get("bronze", 0))
 	cire = maxi(0, data.get("cire", 0))
+	felure = clampi(data.get("felure", 0), 0, FELURE_MAX)
+	delivered = maxi(0, data.get("delivered", 0))
 	skills.assign(data.get("skills", []).filter(func(id: StringName) -> bool: return Skills.ALL.has(id)))
 	techniques.assign(data.get("techniques", []).filter(func(id: StringName) -> bool: return Techniques.ALL.has(id)))
 	technique = data.get("technique", &"") if data.get("technique", &"") in techniques else &""
@@ -284,4 +297,20 @@ func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 		multiplier *= 1.2
 	if health_ratio < 0.3 and wears(&"cloche_felee"):
 		multiplier *= 1.4
-	return multiplier
+	return multiplier * (1.0 + felure_ratio() * FELURE_POWER)
+
+
+## 0..1.
+func felure_ratio() -> float:
+	return float(felure) / FELURE_MAX
+
+
+## A Redite cut down (or a boss), or one delivered.
+func mark(amount: int) -> void:
+	felure = clampi(felure + amount, 0, FELURE_MAX)
+	changed.emit()
+
+
+func deliver() -> void:
+	delivered += 1
+	mark(-FELURE_MERCY)

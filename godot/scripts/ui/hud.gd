@@ -3,7 +3,7 @@ extends CanvasLayer
 ## A small bronze reliquary in the top-left corner: a medallion holding the weapon in hand (the
 ## other one waits in a smaller disc, the level shows as studs round the rim), a slim health
 ## bar with pointed ends (the part just lost lingers pale, then drains), the Ferveur in three
-## segments below it, the gourd and the Bronze. A boss's name and bar sit along the bottom.
+## segments below it, the gourd and the Bronze; the Fêlure cracks the medallion. A boss's name and bar sit along the bottom.
 
 const MEDALLION := Vector2(17, 17)
 const MEDALLION_RADIUS := 11.0
@@ -25,6 +25,10 @@ const COIN_COLOR := Color("#e0a050")
 const BOSS_BAR := Vector2(220, 3)
 const FONT_SIZE := 11
 const OUTLINE := Color("#08070b")
+## The Fêlure is drawn as a crack across the medallion, from its lower rim up through the weapon;
+## it runs further along this path as the Fêlure grows.
+const CRACK := [Vector2(8, 11), Vector2(4, 6), Vector2(6, 2), Vector2(1, -2), Vector2(3, -6), Vector2(-2, -9)]
+const CRACK_COLOR := Color(2.0, 1.3, 0.6)
 
 var _shown_loss := 1.0
 var _time := 0.0
@@ -81,6 +85,7 @@ func _draw_hud() -> void:
 	_draw_fervour(player)
 	_draw_flask(player.arsenal, Vector2(bar_end + 7, 7))
 	_draw_weapons(player.arsenal)
+	_draw_felure(player.arsenal.felure_ratio())
 	_draw_bronze(player.arsenal.bronze, Vector2(40, 30))
 	_draw_boss()
 
@@ -103,6 +108,17 @@ func _draw_health(player: Player) -> float:
 		_canvas.draw_rect(Rect2(bar.position + Vector2(length * ratio - 1, 0), Vector2(1, bar.size.y)), Color(HEALTH_LIGHT, 0.5 + 0.5 * sin(_time * 8.0)))
 	_canvas.draw_line(Vector2(bar.end.x, bar.position.y - 2), tip + Vector2(1, 0), BRONZE_METAL, 1.0)
 	return tip.x
+
+
+func _draw_felure(ratio: float) -> void:
+	var left := ratio * (CRACK.size() - 1)
+	for i in CRACK.size() - 1:
+		if left <= 0.0:
+			return
+		var from: Vector2 = MEDALLION + CRACK[i]
+		var to: Vector2 = from.lerp(MEDALLION + CRACK[i + 1], minf(left, 1.0))
+		_canvas.draw_line(from, to, CRACK_COLOR, 1.0)
+		left -= 1.0
 
 
 ## Three thin segments under the bar, lit in the technique's colour as they fill.

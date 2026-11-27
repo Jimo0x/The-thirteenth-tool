@@ -69,12 +69,23 @@ func load_room(path: String, spawn: StringName) -> void:
 	for shrine: Shrine in room.find_children("*", "Shrine", true, false):
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)
+	for redite: Enemy in room.find_children("*", "Enemy", true, false):
+		if not redite is Boss:
+			redite.died.connect(_on_redite_down)
 	for boss: Boss in room.find_children("*", "Boss", true, false):
 		boss.defeated.connect(_on_boss_defeated.bind(boss))
 		_meet(boss, path)
 	for exit in room.find_children("*", "RoomExit"):
 		exit.entered.connect(load_room, CONNECT_DEFERRED)
 		exit.ignore_until_left()
+
+
+## Cut down, a Redite widens the Fêlure; delivered, it closes it a little.
+func _on_redite_down(mercy: bool) -> void:
+	if mercy:
+		player.arsenal.deliver()
+	else:
+		player.arsenal.mark(Arsenal.FELURE_KILL)
 
 
 func _on_rested() -> void:
@@ -116,6 +127,7 @@ func _on_boss_defeated(boss: Boss) -> void:
 	FloatingText.spawn(room, player.global_position + Vector2(0, -52), "Niveau %d" % player.arsenal.rank, Color(2.0, 1.7, 1.0), 12)
 	Sound.music(room.music)
 	player.arsenal.cire += BOSS_CIRE
+	player.arsenal.mark(Arsenal.FELURE_BOSS)
 	var said := "+%d Cire" % BOSS_CIRE
 	for id: StringName in Techniques.ALL:
 		if Techniques.ALL[id].boss == boss.bestiary_id():
