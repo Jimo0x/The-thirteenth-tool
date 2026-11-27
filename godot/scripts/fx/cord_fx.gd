@@ -4,8 +4,6 @@ extends Node2D
 ## Drawn every frame from `extent` (0..1) set by the moveset.
 
 const LINKS := 14
-const OUTLINE := Color("#08070b")
-const HOOK := Color(1.9, 1.3, 0.6)
 
 var color := Color.WHITE
 var reach := 96.0
@@ -18,6 +16,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	material = Combat.additive()
 	z_index = 5
 
 
@@ -43,10 +42,7 @@ func _draw() -> void:
 		# The wave travels down the cord and dies out as it straightens.
 		var sway := sin(along * PI) * sin(_time * 40.0 - along * 6.0) * 6.0 * (1.0 - extent * 0.7)
 		points.append(end * along + normal * sway)
-	draw_polyline(points, OUTLINE, thickness + 2.0)
-	draw_polyline(points, color, thickness)
-	for i in range(1, LINKS + 1, 2):  # the braid's knots
-		draw_circle(points[i], thickness * 0.8, color.lightened(0.25))
-	var ahead := (end - points[LINKS - 1]).normalized()
-	draw_circle(end, thickness * 2.0 + 1.0, OUTLINE)
-	draw_arc(end + ahead * 1.5, thickness * 2.0, ahead.angle() - 2.2, ahead.angle() + 2.2, 8, HOOK, 1.5)
+	draw_polyline(points, Color(color, 0.9), thickness)
+	for i in range(1, LINKS + 1, 2):
+		draw_circle(points[i], thickness * 0.8, color)
+	draw_circle(end, thickness * 2.0, color.lightened(0.3))

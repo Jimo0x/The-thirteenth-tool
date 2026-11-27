@@ -14,7 +14,7 @@ const ALL := {
 		unlock = 1,
 		blurb = "Combo de trois coups. Le dernier bondit.",
 		levels = [
-			{title = "Épée d'acier", damage = 10, color = Color(1.35, 1.55, 1.85), scale = 1.0, techs = []},
+			{title = "Épée d'acier", damage = 10, color = Color(1.6, 1.6, 1.55), scale = 1.0, techs = []},
 			{title = "Lame d'argent", damage = 13, color = Color(1.2, 1.5, 2.0), scale = 1.1, techs = []},
 			{title = "Lame de l'Aube", damage = 15, color = Color(2.2, 1.8, 0.9), scale = 1.15, techs = [&"air_blade"]},
 			{title = "Lame Ardente", damage = 18, color = Color(2.4, 0.9, 0.35), scale = 1.25, techs = [&"air_blade", &"burn"]},
@@ -27,7 +27,7 @@ const ALL := {
 		unlock = 1,
 		blurb = "Corde-fouet de sonneuse. Saisit les Redites ; attaque à nouveau pour les projeter.",
 		levels = [
-			{title = "Lacot de chanvre", damage = 7, color = Color(1.8, 1.3, 0.75), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
+			{title = "Lacot de chanvre", damage = 7, color = Color(1.3, 1.1, 0.8), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
 			{title = "Lacot ferré", damage = 9, color = Color(1.3, 1.4, 1.5), scale = 1.1, reach = 112.0, techs = [&"grapple", &"grab"]},
 			{title = "Lacot traqueur", damage = 10, color = Color(1.6, 1.3, 2.0), scale = 1.15, reach = 120.0, techs = [&"grapple", &"grab", &"pull"]},
 			{title = "Lacot jumeau", damage = 12, color = Color(2.0, 1.2, 1.6), scale = 1.2, reach = 128.0, techs = [&"grapple", &"grab", &"pull", &"double_lash"]},

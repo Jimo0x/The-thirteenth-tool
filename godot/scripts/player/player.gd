@@ -24,6 +24,9 @@ const HURT_POP := -160.0
 ## Standing body; rolling and crouching use LOW_SIZE with the feet kept in place.
 const BODY_SIZE := Vector2(12, 32)
 const LOW_SIZE := Vector2(12, 14)
+## Standing, the collider also covers her hair, 8 px above BODY_SIZE, so her head never enters a
+## ceiling; the feet stay BODY_SIZE.y / 2 below the origin.
+const STANDING_SIZE := Vector2(12, 40)
 const HERO := "res://assets/gothicvania/hero/"
 ## One strip per animation; see assets/gothicvania/README.md. `body_x`: how far her head sits ahead
 ## of the strip's centre, so her body, not the cape, stands over the collision box.
@@ -135,9 +138,7 @@ func _ready() -> void:
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
 	AxeFx.attach(self)
-	SwordFx.attach(self)
 	BowFx.attach(self)
-	CoilFx.attach(self)
 	_outline_material = ShaderMaterial.new()
 	_outline_material.shader = Shader.new()
 	_outline_material.shader.code = OUTLINE_SHADER
@@ -522,17 +523,17 @@ func _read_input() -> MotorInput:
 
 func _has_headroom() -> bool:
 	var probe := RectangleShape2D.new()
-	probe.size = BODY_SIZE - Vector2(2, 2)
+	probe.size = STANDING_SIZE - Vector2(2, 2)
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = probe
-	query.transform = Transform2D(0.0, global_position)
+	query.transform = Transform2D(0.0, global_position + Vector2(0, (BODY_SIZE.y - STANDING_SIZE.y) / 2.0))
 	query.collision_mask = Combat.WORLD
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _set_low(low: bool) -> void:
-	var size := LOW_SIZE if low else BODY_SIZE
+	var size := LOW_SIZE if low else STANDING_SIZE
 	if _shape.shape.size == size:
 		return
 	_shape.shape.size = size

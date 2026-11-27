@@ -12,7 +12,10 @@ var bosses_down: Array[String] = []
 ## Rooms whose boss has already spoken: the next meetings skip the words, not the name.
 var bosses_met: Array[String] = []
 
-@onready var player: Player = $Player
+## The world is drawn at 480×270 in its own viewport, scaled up whole pixels at a time, so the
+## pixel art stays crisp; the HUD, the Livre and the dialogues sit outside it, at full resolution.
+@onready var world: SubViewport = $View/World
+@onready var player: Player = $View/World/Player
 
 
 func _ready() -> void:
@@ -47,14 +50,14 @@ func _respawn() -> void:
 
 func load_room(path: String, spawn: StringName) -> void:
 	if room != null:
-		remove_child(room)
+		world.remove_child(room)
 		room.queue_free()
 	room = load(path).instantiate()
 	room.boss_down = path in bosses_down
 	player.arsenal.visit(path)
 	player.room = room
-	add_child(room)
-	move_child(room, 0)
+	world.add_child(room)
+	world.move_child(room, 0)
 	player.global_position = room.spawn_position(spawn)
 	player.set_camera_limits(room.bounds)
 	Sound.music(room.music)

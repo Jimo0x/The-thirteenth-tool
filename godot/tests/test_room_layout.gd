@@ -202,3 +202,24 @@ func test_a_false_wall_breaks_open_for_good() -> void:
 	t.eq(again.find_children("*", "BreakableWall", false, false).size(), 0, "with no wall left to break")
 	again.free()
 	player.free()
+
+
+## Ysolde stands 40 px tall: every space she can stand in is 3 tiles high, or a 1-tile crawl.
+func test_no_room_has_a_two_tile_high_gap() -> void:
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if not file.ends_with(".tscn"):
+			continue
+		var room: Room = load("res://scenes/rooms/" + file).instantiate()
+		var layout := RoomLayout.parse(room.layout)
+		room.free()
+		var low: Array[Vector2i] = []
+		for y in layout.height:
+			for x in layout.width:
+				if layout.is_solid(x, y) or not (layout.is_solid(x, y + 1) or layout.cell(x, y + 1) == RoomLayout.ONE_WAY):
+					continue
+				var top := y
+				while top >= 0 and not layout.is_solid(x, top):
+					top -= 1
+				if top >= 0 and y - top == 2:
+					low.append(Vector2i(x, y))
+		t.ok(low.is_empty(), "%s: no 2-tile gap %s" % [file, low])
