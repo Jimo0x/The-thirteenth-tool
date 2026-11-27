@@ -34,7 +34,7 @@ const ALL := {
 		name = "Arc",
 		blurb = "Tire à distance. Maintenir pour une flèche chargée qui perce.",
 		levels = [
-			{title = "Arc de frêne", damage = 8, color = Color(1.55, 1.6, 1.15), scale = 1.0, techs = []},
+			{title = "Arc de frêne elfique", damage = 8, color = Color(1.35, 1.9, 1.45), scale = 1.0, techs = []},
 			{title = "Arc de chasse", damage = 11, color = Color(1.3, 1.6, 1.2), scale = 1.05, techs = []},
 			{title = "Arc en éventail", damage = 12, color = Color(1.2, 1.5, 2.1), scale = 1.1, techs = [&"spread"]},
 			{title = "Arc des braises", damage = 14, color = Color(2.4, 1.0, 0.4), scale = 1.15, techs = [&"spread", &"burn"]},

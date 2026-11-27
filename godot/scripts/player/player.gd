@@ -142,6 +142,7 @@ func _ready() -> void:
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
 	AxeFx.attach(self)
+	SwordFx.attach(self)
 	BowFx.attach(self)
 	CoilFx.attach(self)
 	_outfit_material = ShaderMaterial.new()

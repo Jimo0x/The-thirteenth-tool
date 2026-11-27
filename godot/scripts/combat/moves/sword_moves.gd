@@ -4,13 +4,15 @@ extends Moveset
 
 ## Hitbox (size, centre for a hero facing right) and smear (radius, from, to) per swing.
 const SWINGS := {
-	&"sword_1": [Vector2(36, 30), Vector2(22, -4), [24.0, -1.4, 0.9]],
-	&"sword_2": [Vector2(36, 30), Vector2(22, -4), [24.0, 1.1, -1.2]],
-	&"sword_3": [Vector2(48, 40), Vector2(24, -6), [30.0, -2.2, 1.4]],
-	&"sword_air": [Vector2(44, 40), Vector2(18, -4), [26.0, -2.6, 1.8]],
-	&"sword_pogo": [Vector2(26, 28), Vector2(0, 24), [20.0, 0.4, 2.7]],
-	&"sword_crouch": [Vector2(40, 14), Vector2(24, 8), [22.0, -0.2, 0.6]],
+	&"sword_1": [Vector2(48, 32), Vector2(28, -4), [32.0, -1.4, 0.9]],
+	&"sword_2": [Vector2(48, 32), Vector2(28, -4), [32.0, 1.1, -1.2]],
+	&"sword_3": [Vector2(60, 46), Vector2(30, -6), [38.0, -2.2, 1.4]],
+	&"sword_air": [Vector2(56, 46), Vector2(22, -4), [34.0, -2.6, 1.8]],
+	&"sword_pogo": [Vector2(30, 34), Vector2(0, 26), [28.0, 0.4, 2.7]],
+	&"sword_crouch": [Vector2(52, 14), Vector2(30, 8), [30.0, -0.2, 0.6]],
 }
+## The blade at rest: held low before her, point to the floor.
+const REST := {at = Vector2(5, -2), angle = 1.15, length = 24.0}
 const FINISHER_HOP := Vector2(90.0, -150.0)
 const AIR_BLADE_SPEED := 300.0
 
@@ -65,7 +67,10 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 		if not _smeared:
 			_smear()
 		var swing: Array = SWINGS[_animation]
-		var landed := player.hit_box(swing[0], swing[1], damage(_base), effects(), _hits, color())
+		var blow := effects()
+		if _animation == &"sword_3":  # the leaping finisher breaks guards
+			blow.guard_break = true
+		var landed := player.hit_box(swing[0], swing[1], damage(_base), blow, _hits, color())
 		if landed and _animation == &"sword_pogo":
 			player.bounce()
 	if busy():
@@ -74,6 +79,20 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 	_animation = &""
 	if queued:
 		start(input)
+
+
+## Where SwordFx draws the blade: hilt position (facing right), angle, length. During a swing it
+## follows the smear's arc across the live part of the swing.
+func blade() -> Dictionary:
+	var scale: float = data().scale
+	if not busy() or _length <= 0.0:
+		return {at = REST.at, angle = REST.angle, length = REST.length * scale}
+	var swing: Array = SWINGS[_animation]
+	var arc: Array = swing[2]
+	var progress := 1.0 - _busy_left / _length
+	var combat := Tuning.COMBAT
+	var along := clampf((progress - combat.activeFrom) / (combat.activeTo - combat.activeFrom), 0.0, 1.0)
+	return {at = Vector2(swing[1].x * 0.3, swing[1].y), angle = lerpf(arc[1], arc[2], ease(along, 0.6)), length = (arc[0] - 6.0) * scale}
 
 
 func _smear() -> void:
