@@ -39,6 +39,9 @@ static func overlapping(from: Node2D, rect: Rect2, mask: int) -> Array[Node]:
 static func strike(target: Node, damage: int, from_x: float, effects := {}) -> bool:
 	if not target.has_method(&"take_hit"):
 		return false
+	# A boss with its guard up turns the blow aside (see Boss.blocks).
+	if target.has_method(&"blocks") and target.blocks(effects, from_x):
+		return target.is_in_group(&"enemy")
 	target.take_hit(damage, from_x)
 	if not effects.is_empty() and target.has_method(&"apply_effects"):
 		target.apply_effects(effects)

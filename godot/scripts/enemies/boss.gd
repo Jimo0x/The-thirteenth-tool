@@ -4,6 +4,10 @@ extends Enemy
 ## then rises changed — bigger, another colour, an aura — with a ring that throws Ysolde back,
 ## and fights on with more attacks. Subclasses write `_fight` and `_fight_velocity` and read
 ## `phase`; `PHASE_LOOKS` holds their colour and aura per phase.
+## Pressed too hard (a few blows in a row), or now and then from the second phase on, a boss raises
+## its guard: a ring of light, and blows glance off it, throwing Ysolde back. A guard-breaking blow
+## (the axe's chop, the sword's leaping finisher, a slam) shatters it and leaves the boss dazed,
+## stars over its head, open to harder blows.
 
 signal defeated
 signal evolved(phase: int)
@@ -12,11 +16,29 @@ const PHASES := 3
 const KNEEL_TIME := 1.5
 const RISE_RING := 70.0
 const RISE_DAMAGE := 10
+## Blows landed within PRESSURE_WINDOW of each other that make it raise its guard.
+const PRESSURE_HITS := 3
+const PRESSURE_WINDOW := 1.2
+## Per phase: how long the guard holds, and the chance a blow is parried out of nowhere.
+const GUARD_TIME := [1.4, 1.8, 2.2]
+const PARRY_CHANCE := [0.0, 0.12, 0.22]
+const GUARD_COOLDOWN := 2.0
+const GUARD_SHATTER_STUN := 2.5
+const DAZED_DAMAGE := 1.3
+const PARRY_PUSH := Vector2(180.0, -80.0)
+const GUARD_COLOR := Color(1.6, 1.4, 0.9)
 
 ## 1..3.
 var phase := 1
 var _kneel_left := 0.0
 var _aura: CPUParticles2D
+var _guard_left := 0.0
+var _guard_cooldown := 0.0
+var _dazed_left := 0.0
+var _pressure := 0
+var _pressure_left := 0.0
+var _guard_fx: Node2D
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -39,6 +61,10 @@ func _ready() -> void:
 	_aura.color_ramp.set_color(1, Color(1, 1, 1, 0))
 	_aura.material = Combat.additive()
 	add_child(_aura)
+	_guard_fx = Node2D.new()
+	_guard_fx.z_index = 3
+	_guard_fx.draw.connect(_draw_guard)
+	add_child(_guard_fx)
 
 
 func title() -> String:
@@ -63,10 +89,76 @@ func kneeling() -> bool:
 	return _kneel_left > 0.0
 
 
+func guarding() -> bool:
+	return _guard_left > 0.0
+
+
+func dazed() -> bool:
+	return _dazed_left > 0.0
+
+
+## Called by Combat.strike before a blow lands: true when the guard turns it aside.
+func blocks(effects: Dictionary, from_x: float) -> bool:
+	if kneeling() or _dead or dazed():
+		return false
+	var breaks: bool = effects.get("guard_break", false)
+	if guarding():
+		if breaks:
+			_break_guard()
+			return false
+		_parry(from_x)
+		return true
+	if not breaks and _guard_cooldown <= 0.0 and randf() < PARRY_CHANCE[phase - 1]:
+		_raise_guard()
+		_parry(from_x)
+		return true
+	return false
+
+
+func _raise_guard() -> void:
+	_guard_left = GUARD_TIME[phase - 1]
+	_pressure = 0
+	Sound.play(&"parry", 0.1, -6.0)
+
+
+func _parry(from_x: float) -> void:
+	var side := signf(from_x - global_position.x)
+	ImpactFx.spawn(get_parent(), global_position + Vector2(side * 20.0, -8.0), GUARD_COLOR, 16.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -44), "Paré !", GUARD_COLOR, 11)
+	Sound.play(&"parry", 0.1)
+	GameFeel.hit_stop(0.06)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player != null:
+		player.launch(Vector2(signf(player.global_position.x - global_position.x) * PARRY_PUSH.x, PARRY_PUSH.y))
+
+
+func _break_guard() -> void:
+	_guard_left = 0.0
+	_guard_cooldown = GUARD_COOLDOWN + GUARD_SHATTER_STUN
+	_dazed_left = GUARD_SHATTER_STUN
+	stagger(GUARD_SHATTER_STUN)
+	ImpactFx.spawn(get_parent(), global_position, GUARD_COLOR, 40.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -44), "Garde brisée !", Color(2.0, 1.2, 0.6), 12)
+	Sound.play(&"slam", 0.0)
+	GameFeel.shake(6.0, 0.35)
+	GameFeel.hit_stop(0.15)
+
+
+## The boss decides on guard_break in blocks(); it does not reel from every heavy blow.
+func apply_effects(effects: Dictionary) -> void:
+	var rest := effects.duplicate()
+	rest.erase("guard_break")
+	super(rest)
+
+
 ## Blows stop at the next third of its life: it kneels there instead.
 func take_hit(damage: int, from_x: float) -> void:
 	if kneeling() or _dead:
 		return
+	if dazed():
+		damage = roundi(damage * DAZED_DAMAGE)
+	else:
+		_press()
 	var floor_hp := max_hp * (PHASES - phase) / PHASES
 	if phase == PHASES or health.hp - damage > floor_hp:
 		super(damage, from_x)
@@ -120,7 +212,31 @@ func _evolve() -> void:
 	evolved.emit(phase)
 
 
+## Blow after blow, it closes up.
+func _press() -> void:
+	_pressure = _pressure + 1 if _pressure_left > 0.0 else 1
+	_pressure_left = PRESSURE_WINDOW
+	if _pressure >= PRESSURE_HITS and _guard_cooldown <= 0.0 and not guarding():
+		_raise_guard()
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	_pressure_left = maxf(0.0, _pressure_left - delta)
+	_dazed_left = maxf(0.0, _dazed_left - delta)
+	if guarding():
+		_guard_left = maxf(0.0, _guard_left - delta)
+		if not guarding():
+			_guard_cooldown = GUARD_COOLDOWN
+	else:
+		_guard_cooldown = maxf(0.0, _guard_cooldown - delta)
+	_guard_fx.queue_redraw()
+	super(delta)
+
+
 func _think(delta: float) -> void:
+	if guarding():
+		return  # stands its ground behind the guard
 	if not kneeling():
 		_fight(delta)
 		return
@@ -130,7 +246,28 @@ func _think(delta: float) -> void:
 
 
 func _walk_velocity() -> float:
-	return 0.0 if kneeling() else _fight_velocity()
+	return 0.0 if kneeling() or guarding() else _fight_velocity()
+
+
+## The guard: a pulsing ring of light round the boss. Dazed: stars wheeling over its head.
+func _draw_guard() -> void:
+	var size: Vector2 = (get_node(^"Shape") as CollisionShape2D).shape.size * _sprite.scale.abs()
+	if guarding():
+		var radius := maxf(size.x, size.y) * 0.65
+		var pulse := 0.6 + 0.4 * sin(_time * 10.0)
+		var fading := minf(1.0, _guard_left / 0.3)
+		_guard_fx.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(GUARD_COLOR, 0.35 * fading), 5.0)
+		_guard_fx.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(GUARD_COLOR * 1.3, pulse * fading), 1.5)
+		for i in 6:  # runes turning round the ring
+			var at := Vector2.from_angle(_time * 1.5 + i * TAU / 6.0) * radius
+			_guard_fx.draw_colored_polygon(Hud.diamond(at, 2.5), Color(GUARD_COLOR * 1.5, fading))
+	if dazed():
+		var head := Vector2(0, -size.y / 2.0 - 8.0)
+		for i in 3:
+			var angle := _time * 5.0 + i * TAU / 3.0
+			var star := head + Vector2(cos(angle) * 12.0, sin(angle) * 4.0)
+			_guard_fx.draw_colored_polygon(Hud.diamond(star, 3.0), Color(2.0, 1.8, 0.8))
+			_guard_fx.draw_colored_polygon(Hud.diamond(star, 1.2), Color.WHITE)
 
 
 func _fight(_delta: float) -> void:

@@ -197,6 +197,30 @@ func test_a_boss_kneels_then_evolves() -> void:
 	made[0].queue_free()
 
 
+func test_a_pressed_boss_guards_until_its_guard_is_broken() -> void:
+	var made := _world()
+	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
+	beast.position = Vector2(200, 16)
+	made[0].add_child(beast)
+	await t.physics_frames(2)
+	for i in Boss.PRESSURE_HITS:
+		Combat.strike(beast, 5, 150.0)
+	t.ok(beast.guarding(), "blow after blow, it raises its guard")
+	var before := beast.health.hp
+	Combat.strike(beast, 5, 150.0)
+	t.eq(beast.health.hp, before, "a plain blow glances off the guard")
+	Combat.strike(beast, 5, 150.0, {guard_break = true})
+	t.ok(not beast.guarding() and beast.dazed(), "a guard-breaking blow shatters it")
+	t.ok(beast.is_stunned(), "and leaves it stunned")
+	t.ok(beast.health.hp < before, "the blow lands")
+	var dazed_hp := beast.health.hp
+	beast.take_hit(10, 150.0)
+	t.eq(beast.health.hp, dazed_hp - roundi(10 * Boss.DAZED_DAMAGE), "dazed, it takes harder blows")
+	await t.physics_frames(int(Boss.GUARD_SHATTER_STUN * 60.0) + 4)
+	t.ok(not beast.dazed() and not beast.is_stunned(), "until it shakes it off")
+	made[0].queue_free()
+
+
 func test_putting_the_bow_away_hides_it() -> void:
 	var made := _world()
 	var player: Player = made[1]
