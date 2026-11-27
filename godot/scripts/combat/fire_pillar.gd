@@ -12,6 +12,7 @@ const STRIP_FRAMES := 6
 const COLOR := Color(2.4, 1.0, 0.3)
 
 var warning := 0.8
+var tint := COLOR
 var _age := 0.0
 var _hit := false
 var _pillar: Sprite2D
@@ -19,9 +20,10 @@ var _glow: PointLight2D
 
 
 ## `feet` is the point on the floor where it rises.
-static func raise(parent: Node, feet: Vector2, warn_for: float) -> FirePillar:
+static func raise(parent: Node, feet: Vector2, warn_for: float, color := COLOR) -> FirePillar:
 	var pillar := FirePillar.new()
 	pillar.warning = warn_for
+	pillar.tint = color
 	pillar.z_index = 4
 	parent.add_child(pillar)
 	pillar.global_position = feet
@@ -31,7 +33,7 @@ static func raise(parent: Node, feet: Vector2, warn_for: float) -> FirePillar:
 func _ready() -> void:
 	_glow = PointLight2D.new()
 	_glow.texture = Ambience.light_texture()
-	_glow.color = Color(1.0, 0.5, 0.2)
+	_glow.color = (tint / 2.4).clamp()
 	_glow.texture_scale = 0.4
 	_glow.energy = 0.0
 	_glow.position = Vector2(0, -20)
@@ -43,6 +45,8 @@ func _ready() -> void:
 	_pillar.centered = false
 	_pillar.offset = Vector2(-STRIP.get_width() / STRIP_FRAMES / 2.0, -STRIP.get_height())
 	_pillar.material = Combat.additive()
+	# The strip is drawn in fire; another colour is reached channel by channel from it.
+	_pillar.modulate = Color(tint.r / COLOR.r, tint.g / COLOR.g, tint.b / COLOR.b)
 	_pillar.visible = false
 	add_child(_pillar)
 
@@ -76,5 +80,5 @@ func _draw() -> void:
 	if _age >= warning:
 		return
 	var pulse := 0.5 + 0.5 * sin(_age * 30.0)
-	draw_rect(Rect2(-WIDTH / 2.0, -2, WIDTH, 2), Color(COLOR, 0.5 + 0.5 * pulse))
-	draw_rect(Rect2(-WIDTH / 2.0, -HEIGHT * _age / warning * 0.15, WIDTH, 1), Color(COLOR, 0.3))
+	draw_rect(Rect2(-WIDTH / 2.0, -2, WIDTH, 2), Color(tint, 0.5 + 0.5 * pulse))
+	draw_rect(Rect2(-WIDTH / 2.0, -HEIGHT * _age / warning * 0.15, WIDTH, 1), Color(tint, 0.3))

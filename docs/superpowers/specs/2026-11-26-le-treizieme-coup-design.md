@@ -340,3 +340,17 @@ Les fins attendent le beffroi.
   phases : lanternes de feu-follet lancées en éventail, souffle froid devant lui (la tête
   s'embrase d'abord), montée puis plongée là où se tenait Ysolde ; en phase II, pluie de lanternes
   et plongées doublées. Musiques : Heavy Boss Battle 2 et Hard Boss Battle 1 (MintoDog, CC0).
+
+### 8.11 La Nef, l'Ange du Vitrail et les secrets (2026-11-27)
+
+- Le plafond de chateau_03 (au-dessus de la corniche du Lacot) s'ouvre sur **la Nef** : nef_01
+  (grande nef : fosses de piques, planches pourries `%` qui cèdent puis repoussent, anneaux,
+  triforium), nef_02 (escalier des sonneurs, puits vertical) et nef_03 (la rosace, arène de
+  **l'Ange du Vitrail**, deux phases : éventail de plumes, colonnes de lumière, plongée ;
+  puis halo de plumes, vague de lumière, plongées doublées). La porte du beffroi, derrière
+  elle, est scellée : la suite.
+- **Chantre** (sorcier du pack Church) : lance des boules de feu en cloche, disparaît si on
+  l'approche.
+- **Récompenses cachées** : Cœur de bronze `l` (+10 PV), Griffes du sonneur `d` (saut mural,
+  galerie piégée de nef_02). Caches derrière faux murs : nef_01, douves_02 (galerie haute),
+  crypte_02 (au-dessus des anneaux), chateau_02 ; une cheminée de nef_02 ne s'ouvre qu'aux Griffes.

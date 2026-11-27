@@ -44,7 +44,7 @@ def reach(rows, start):
         return rows[y][x] == "#"
 
     def floor(x, y):
-        return solid(x, y + 1) or (0 <= y + 1 < H and 0 <= x < W and rows[y + 1][x] == "-")
+        return solid(x, y + 1) or (0 <= y + 1 < H and 0 <= x < W and rows[y + 1][x] in "-%")
 
     def free(x, y, h=3):
         return all(not solid(x, y - k) for k in range(h))
@@ -73,7 +73,7 @@ def reach(rows, start):
                 spot = land(nx, y)
                 if spot:
                     nexts.append(spot)
-        if 0 <= y + 1 < H and rows[y + 1][x] == "-":  # drop through a plank
+        if 0 <= y + 1 < H and rows[y + 1][x] in "-%":  # drop through a plank
             spot = land(x, y + 1)
             if spot:
                 nexts.append(spot)

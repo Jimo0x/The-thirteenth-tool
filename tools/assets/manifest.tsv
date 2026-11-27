@@ -111,3 +111,9 @@ hardboss1.ogg	-	audio/music/cocher_2.ogg
 patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-idle.png	gothicvania/cocher/idle.png
 patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-attack.png	gothicvania/cocher/breath.png
 patreon.zip	 gothicvania patreon collection/demon-Files/PNG/demon-attack-no-breath.png	gothicvania/cocher/swing.png
+church.zip	gothicvania church files/SPRITES/angel/sprites/idle/angel*.png	gothicvania/angel/idle.png
+church.zip	gothicvania church files/SPRITES/angel/sprites/angel-attack/angel-attack-*.png	gothicvania/angel/attack.png
+church.zip	gothicvania church files/SPRITES/wizard/idle-sprites/wizard-idle-*.png	gothicvania/wizard/idle.png
+church.zip	gothicvania church files/SPRITES/wizard/fire-sprites/fire*.png	gothicvania/wizard/cast.png
+battletheme.ogg	-	audio/music/angel.ogg
+heavyboss1.ogg	-	audio/music/angel_2.ogg

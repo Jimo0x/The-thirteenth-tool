@@ -20,6 +20,8 @@ const FELURE_MERCY := 6
 const FELURE_POWER := 0.4
 ## Blows landed on Redites fill the gourd back up: this many make one sip.
 const FLASK_HITS := 10
+## Life one Cœur de bronze adds to Ysolde's.
+const HEART_HP := 10
 const SLOTS := 2
 
 ## weapon id -> level
@@ -101,6 +103,15 @@ func load_dict(data: Dictionary) -> void:
 	changed.emit()
 
 
+func hearts() -> int:
+	return found.filter(func(id: String) -> bool: return id.begins_with("coeur:")).size()
+
+
+## The Griffes du sonneur: she clings to stone and leaps off it.
+func has_claws() -> bool:
+	return found.any(func(id: String) -> bool: return id.begins_with("griffes:"))
+
+
 func flask_capacity() -> int:
 	return mini(FLASK_BASE + found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size(), FLASK_MAX)
 
@@ -124,7 +135,8 @@ func fill_flask() -> void:
 	changed.emit()
 
 
-## Takes a Pickup for good and gives what it holds; false if it was already taken.
+## Takes a Pickup for good and gives what it holds; false if it was already taken. Hearts and the
+## Griffes are read back from `found` (hearts(), has_claws()).
 func collect(id: String) -> bool:
 	if id in found:
 		return false

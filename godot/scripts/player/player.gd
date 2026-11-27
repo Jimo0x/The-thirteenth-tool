@@ -371,9 +371,7 @@ func _burn_away() -> void:
 
 
 func respawn_at(pos: Vector2) -> void:
-	var keep_wall_jump := motor.wall_jump_unlocked
 	motor = PlayerMotor.new()
-	motor.wall_jump_unlocked = keep_wall_jump
 	health = Health.new()
 	_apply_gigans()
 	health.hp = health.max_hp
@@ -410,6 +408,8 @@ func _on_arsenal_changed() -> void:
 func _apply_gigans() -> void:
 	var wanted := BASE_MAX_HP + (PALE_DAWN_HP if arsenal.wears(&"aube_pale") else 0)
 	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0)
+	wanted += arsenal.hearts() * Arsenal.HEART_HP
+	motor.wall_jump_unlocked = arsenal.has_claws()
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted

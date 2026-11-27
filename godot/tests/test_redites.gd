@@ -67,3 +67,50 @@ func test_the_spider_hangs_until_she_passes_beneath() -> void:
 	await t.physics_frames(60)
 	t.ok(not spider.hanging and spider.is_on_floor(), "and drops when she is beneath")
 	made[0].queue_free()
+
+
+func test_the_chantre_lobs_fire_and_slips_away_when_she_closes_in() -> void:
+	var made := _world("res://scenes/enemies/chantre.tscn", Vector2(0, 20), 150.0)
+	var chantre: Chantre = made[1]
+	await t.physics_frames(int((Chantre.COOLDOWN + 1.0) * 60.0) + 10)
+	var shots: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is Projectile)
+	t.ok(not shots.is_empty() and shots[0].gravity > 0.0, "a ball of fire, thrown up and over")
+	made[0].get_node(^"Player").position.x = chantre.position.x + 20.0
+	await t.physics_frames(3)
+	t.eq(chantre.state, &"blink", "too close: he vanishes")
+	t.ok(absf(chantre.position.x - made[0].get_node(^"Player").position.x) > Chantre.TOO_CLOSE, "and stands again further off")
+	made[0].queue_free()
+
+
+func test_a_rotten_plank_gives_way_then_grows_back() -> void:
+	var world := Node2D.new()
+	var plank := Crumble.new()
+	plank.position = Vector2(0, 40)
+	world.add_child(plank)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(0, 0)
+	world.add_child(player)
+	t.root.add_child(world)
+	await t.physics_frames(20)
+	t.ok(player.is_on_floor(), "it bears her for a breath")
+	await t.physics_frames(int(Crumble.BEARS * 60.0) + 10)
+	t.ok(not player.is_on_floor(), "then gives way")
+	player.position = Vector2(300, 0)
+	await t.physics_frames(int(Crumble.GONE * 60.0) + 10)
+	t.ok(not plank.get_child(0).disabled, "and grows back")
+	world.queue_free()
+
+
+func test_hearts_and_the_griffes_change_ysolde_for_good() -> void:
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	t.root.add_child(player)
+	var before := player.health.max_hp
+	player.arsenal.collect("coeur:nef_01:5:24")
+	player.arsenal.collect("coeur:nef_02:1:31")
+	t.eq(player.health.max_hp, before + 2 * Arsenal.HEART_HP, "each Cœur de bronze adds to her life")
+	t.ok(not player.motor.wall_jump_unlocked, "no claws yet")
+	player.arsenal.collect("griffes:nef_02:34:25")
+	t.ok(player.motor.wall_jump_unlocked, "the Griffes give the wall jump")
+	player.respawn_at(Vector2.ZERO)
+	t.ok(player.motor.wall_jump_unlocked and player.health.max_hp == before + 2 * Arsenal.HEART_HP, "kept after a death")
+	player.queue_free()

@@ -7,7 +7,7 @@ Every third-party asset in the game, with its licence. Files are fetched by
 |---|---|---|---|---|
 | Gothicvania Patreon's Collection (Gothic Hero, Old Dark Castle tileset, Hell Hound, Ghost, Fire Skull, Hell Beast, Nightmare, wolf, Night Town background, Gothic Castle tileset and background, Gothic Castle and Gothic Horror previews, Demon (le Cocher)) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-patreons-collection | `godot/assets/gothicvania/{hero,castle,hound,ghost,fire_skull,hell_beast,nightmare,wolf,town,story,hall,cocher}, fx/fire_ball.png` |
 | GothicVania Town (street tiles, props, the four townsfolk) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-town | `godot/assets/gothicvania/town/{tiles,pieces,props,folk}` |
-| GothicVania Church Pack (tileset, backgrounds, column, burning ghoul) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-church-pack | `godot/assets/gothicvania/church/`, `burning_ghoul/` |
+| GothicVania Church Pack (tileset, backgrounds, column, burning ghoul, angel, wizard) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-church-pack | `godot/assets/gothicvania/church/`, `burning_ghoul/`, `angel/`, `wizard/` |
 | GothicVania Cemetery Pack (tileset, moon sky, mountains, graveyard, skeleton) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-cemetery-pack | `godot/assets/gothicvania/cemetery/`, `skeleton/` |
 | Gothicvania Swamp (tileset, water, forest layers, trees, spider) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gotthicvania-swamp | `godot/assets/gothicvania/swamp/`, `spider/` |
 | Gothicvania Magic Pack 9 (spark, dark bolt) | Ansimuz (Luis Zuno) | CC0 1.0 | https://opengameart.org/content/gothicvania-magic-pack-9 | `godot/assets/gothicvania/fx` |
@@ -27,6 +27,8 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Fast Fight / Battle Music (Looped) (Jument, phase 3) | XCVG | CC0 1.0 | https://opengameart.org/content/fast-fight-battle-music-looped | `godot/assets/audio/music/nightmare_3.ogg` (converti en Ogg) |
 | Heavy Boss Battle 2 (thème du Cocher) | MintoDog | CC0 1.0 | https://opengameart.org/content/heavy-boss-battle-2 | `godot/assets/audio/music/cocher.ogg` |
 | Hard Boss Battle 1 (Cocher, phase 2) | MintoDog | CC0 1.0 | https://opengameart.org/content/hard-boss-battle-1 | `godot/assets/audio/music/cocher_2.ogg` |
+| RPG Battle Theme (variation) (thème de l'Ange du Vitrail) | CleytonKauffman | CC0 1.0 | https://opengameart.org/content/boss-battle-theme | `godot/assets/audio/music/angel.ogg` |
+| Heavy Boss Battle 1 (Ange, phase 2) | MintoDog | CC0 1.0 | https://opengameart.org/content/heavy-boss-battle-1 | `godot/assets/audio/music/angel_2.ogg` |
 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
 | Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |

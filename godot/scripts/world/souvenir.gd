@@ -9,6 +9,7 @@ const RANGE := 22.0
 const COLOR := Color(1.3, 1.5, 2.0)
 const TEXTS := {
 	&"marais_01": "La lanterne du Cocher passait ici chaque soir, au ras de l'eau. Ce soir-là, il est arrivé trop tard. Il arrive toujours trop tard. Toi aussi.",
+	&"nef_03": "Derrière la rosace, l'escalier du beffroi. La porte est scellée de cire noire. Ce soir-là, tu l'as montée en courant. Tu ne l'as jamais redescendue.",
 	&"marais_02": "Le ponton. Aubin te cherchait. Sa voix courait sur l'eau : « Ysolde ! Tu avais promis de me montrer la cloche ! » Tu étais là-haut, à la corde. Tu n'es pas descendue.",
 }
 

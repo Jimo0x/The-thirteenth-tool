@@ -187,13 +187,28 @@ func test_the_cocher_hovers_throws_lanterns_and_swoops() -> void:
 	var cocher: Cocher = load("res://scenes/enemies/cocher.tscn").instantiate()
 	cocher.position = Vector2(200, -40)
 	made[0].add_child(cocher)
-	await t.physics_frames(int((Cocher.REST + 0.75) * 60.0) + 10)
+	await t.physics_frames(int((cocher.rest_time() + 0.75) * 60.0) + 10)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile), "his lanterns throw ghost-fire")
 	t.near(cocher.position.y, -40.0, Cocher.BOB + 4.0, "he hangs in the air, no gravity")
-	cocher._begin(&"swoop", made[1])
+	cocher.begin(&"swoop", made[1])
 	await t.physics_frames(int(Cocher.SWOOP_WINDUP * 60.0) + 20)
 	t.eq(cocher.state, &"swoop", "after rising, he swoops")
 	t.ok(absf(cocher.position.x - 200.0) > 20.0, "towards her")
+	made[0].queue_free()
+
+
+func test_the_angel_throws_feathers_and_raises_light_where_she_stands() -> void:
+	var made := _world()
+	var angel: Angel = load("res://scenes/enemies/angel.tscn").instantiate()
+	angel.position = Vector2(150, -60)
+	made[0].add_child(angel)
+	await t.physics_frames(int((angel.rest_time() + 0.5) * 60.0) + 10)
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.BLADE), "a fan of feathers")
+	angel.begin(&"light", made[1])
+	await t.physics_frames(2)
+	var pillars: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is FirePillar)
+	t.eq(pillars.size(), 1, "one column of light in the first phase")
+	t.near(pillars[0].global_position.x, made[1].global_position.x, 4.0, "under her")
 	made[0].queue_free()
 
 
@@ -217,7 +232,7 @@ func test_a_boss_kneels_then_evolves() -> void:
 
 
 func test_each_boss_phase_has_its_own_music() -> void:
-	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn"]:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn"]:
 		var boss: Boss = load(scene).instantiate()
 		for phase in boss.phases:
 			boss.phase = phase + 1

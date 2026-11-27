@@ -1,0 +1,49 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 48)
+
+[node name="nef_03" type="Node2D"]
+script = ExtResource("room")
+layout = "############################################
+#..........................................#
+#..........................................#
+#..........................................#
+#.....................*....................#
+#..........................................#
+#.....*...............................*....#
+#..........................................#
+#..........................................#
+#.....................A....................#
+#.............*...............*............#
+#..........................................#
+#................----------................#
+#..........................................#
+#..........................................#
+#..........................................#
+#.......-------..............-------.......#
+#..........................................#
+#..........................................G
+#..........................................G
+#..e.......................................G
+############################################"
+room_id = &"nef_03"
+biome = &"church"
+music = &"crypt"
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(664, 320)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(696, 312)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/nef_02.tscn"
+target_spawn = &"from_next"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")

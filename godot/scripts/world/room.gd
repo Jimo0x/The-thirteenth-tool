@@ -9,7 +9,7 @@ const HAZARD_LAYER := 1 << 5
 const BACKDROP_Z := -10
 const DECO_Z := 1
 ## Layout glyph -> Pickup kind.
-const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon"}
+const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur", "d": &"griffes"}
 const ENTITIES := {
 	"h": preload("res://scenes/enemies/hound.tscn"),
 	"g": preload("res://scenes/enemies/ghost.tscn"),
@@ -21,8 +21,10 @@ const ENTITIES := {
 	"j": preload("res://scenes/enemies/burning_ghoul.tscn"),
 	"i": preload("res://scenes/enemies/spider.tscn"),
 	"C": preload("res://scenes/enemies/cocher.tscn"),
+	"A": preload("res://scenes/enemies/angel.tscn"),
+	"M": preload("res://scenes/enemies/chantre.tscn"),
 }
-const BOSS_GLYPHS := "BNC"
+const BOSS_GLYPHS := "BNCA"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
@@ -407,6 +409,8 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
+		elif entity[0] == "%":
+			node = Crumble.new()
 		elif Room.PICKUPS.has(entity[0]):
 			node = Pickup.new()
 			node.kind = Room.PICKUPS[entity[0]]
