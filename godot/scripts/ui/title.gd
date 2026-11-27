@@ -8,9 +8,9 @@ signal play_requested
 const GAME := "res://scenes/game.tscn"
 const STORY := "res://scenes/story.tscn"
 const BACKDROP := preload("res://assets/gothicvania/castle/background.png")
-const NAME := "THE THIRTEENTH TOLL"
+const NAME := "The Thirteenth Toll"
 const SUBTITLE := "Le Treizième Coup"
-const TITLE_SIZE := 33
+const TITLE_SIZE := 46
 const INK := Color("#e9d9b8")
 const DIM := Color("#9a8c76")
 const BRONZE := Color("#c9934a")
@@ -21,8 +21,8 @@ const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédit
 const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
-	&"main": [150.0, 18.0, 11],
-	&"settings": [110.0, 14.0, 11],
+	&"main": [146.0, 20.0, 13],
+	&"settings": [104.0, 14.0, 11],
 	&"controls": [40.0, 13.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
@@ -30,9 +30,10 @@ const CREDITS := [
 	"Une histoire de cloche, de deuil et de minuit.",
 	"",
 	"Graphismes : Gothicvania, Ansimuz (CC0)",
-	"Musiques : qubodup, yd, sirolf2009, madameberry (CC0)",
+	"Musiques : qubodup, yd, sirolf2009, madameberry, nene,",
+	"Juhani Junkala, Emma_MA, CleytonKauffman, XCVG (CC0)",
 	"Sons : rubberduck, artisticdude (CC0)",
-	"Police : Pixelify Sans (SIL OFL)",
+	"Polices : Alegreya, Pirata One (SIL OFL)",
 	"",
 	"Fait avec Godot.",
 ]
@@ -85,8 +86,10 @@ func _build() -> void:
 	environment.environment.glow_hdr_threshold = 1.0
 	environment.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	add_child(environment)
-	_title = _label(NAME, TITLE_SIZE, Vector2(0, 48))
-	_subtitle = _label(SUBTITLE, 11, Vector2(0, 88))
+	_title = _label(NAME, TITLE_SIZE, Vector2(0, 34))
+	_title.add_theme_font_override(&"font", Fonts.TITLE)
+	_subtitle = _label(SUBTITLE, 12, Vector2(0, 86))
+	add_child(_ysolde())
 	_menu = Control.new()
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,6 +115,20 @@ func _label(text: String, font_size: int, at: Vector2) -> Label:
 	label.size = Vector2(480, font_size + 8)
 	add_child(label)
 	return label
+
+
+## Ysolde keeps watch by the menu, in the moonlight, cape stirring.
+func _ysolde() -> AnimatedSprite2D:
+	var ysolde := AnimatedSprite2D.new()
+	ysolde.sprite_frames = SpriteSheet.build([Player.ANIMS[0]], Player.BODY_SIZE.y)
+	ysolde.centered = false
+	ysolde.offset = -Vector2(SpriteSheet.ANCHOR)
+	ysolde.position = Vector2(408, 236)
+	ysolde.scale = Vector2(2, 2)
+	ysolde.flip_h = true
+	ysolde.modulate = Color(0.78, 0.82, 1.0)
+	ysolde.play(&"idle")
+	return ysolde
 
 
 func _vignette() -> ShaderMaterial:
@@ -152,7 +169,7 @@ func _process(delta: float) -> void:
 	_title.modulate = accent.lerp(Color.WHITE, 0.3) * (1.35 + 0.15 * sin(_time * 1.3))
 	_subtitle.modulate = Color(INK, 0.75)
 	_title.visible = page != &"controls"
-	_subtitle.visible = page != &"controls"
+	_subtitle.visible = page == &"main" or page == &"credits"
 	_menu.queue_redraw()
 	if _leaving or _waiting:
 		return
@@ -318,9 +335,14 @@ func _draw_menu() -> void:
 	var font := get_theme_default_font()
 	var accent := Settings.accent_color()
 	_draw_moonlight()
+	_draw_ledge()
 	_draw_frame()
 	if page == &"main":
-		_draw_ornament(Vector2(240, 114), accent)
+		_draw_ornament(Vector2(240, 108), accent)
+		_draw_panel(Rect2(150, LAYOUTS[page][0] - 18, 180, _rows().size() * LAYOUTS[page][1] + 12))
+	if page != &"controls":
+		var keys := "%s : choisir   ·   %s : retour" % [ControllerGlyphs.label(&"jump", InputDevice.family), ControllerGlyphs.label(&"dash", InputDevice.family)]
+		_menu.draw_string(font, Vector2(0, 254), keys, HORIZONTAL_ALIGNMENT_CENTER, 480, 9, Color(DIM, 0.8))
 	if page == &"credits":
 		for i in CREDITS.size():
 			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK)
@@ -338,10 +360,10 @@ func _draw_menu() -> void:
 		var y := top + i * row_height
 		var color := accent.lerp(Color.WHITE, 0.25) * 1.3 if selected else DIM
 		if selected:  # a dark band behind the chosen row, ruled in bronze
-			var band := Rect2(120, y - font_size + 1, 240, minf(font_size + 6, row_height - 1))
+			var band := Rect2(156, y - font_size + 1, 168, minf(font_size + 6, row_height - 1))
 			_menu.draw_rect(band, Color(0, 0, 0, 0.55))
 			for edge in [band.position.y, band.end.y]:
-				_menu.draw_line(Vector2(band.position.x + 20, edge), Vector2(band.end.x - 20, edge), Color(BRONZE, 0.5), 1.0)
+				_menu.draw_line(Vector2(band.position.x + 10, edge), Vector2(band.end.x - 10, edge), Color(BRONZE, 0.5), 1.0)
 		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
 		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
 		if selected:
@@ -350,7 +372,28 @@ func _draw_menu() -> void:
 			for side in [-1.0, 1.0]:
 				var at := Vector2(240.0 + side * (half + sway), y - 4.0)
 				_menu.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), accent * 1.4)
-				_menu.draw_line(at + Vector2(side * 5.0, 0), at + Vector2(side * 18.0, 0), Color(accent, 0.6), 1.0)
+				_menu.draw_line(at + Vector2(side * 5.0, 0), at + Vector2(side * 12.0, 0), Color(accent, 0.6), 1.0)
+
+
+## A dark panel behind the menu, ruled in bronze, a diamond at each corner.
+func _draw_panel(panel: Rect2) -> void:
+	_menu.draw_rect(panel, Color(0.02, 0.015, 0.03, 0.6))
+	_menu.draw_rect(panel, Color(BRONZE, 0.45), false, 1.0)
+	_menu.draw_rect(panel.grow(-3.0), Color(BRONZE, 0.2), false, 1.0)
+	for corner in [panel.position, Vector2(panel.end.x, panel.position.y), panel.end, Vector2(panel.position.x, panel.end.y)]:
+		_menu.draw_colored_polygon(Hud.diamond(corner, 3.0), Color(0.03, 0.02, 0.03))
+		_menu.draw_colored_polygon(Hud.diamond(corner, 2.0), BRONZE)
+
+
+## The broken parapet Ysolde stands on, lit along its top by the moon.
+func _draw_ledge() -> void:
+	var top := Rect2(364, 236, 88, 6)
+	_menu.draw_rect(top.grow(1.0), Color(0.02, 0.015, 0.03))
+	_menu.draw_rect(top, Color(0.2, 0.2, 0.27))
+	_menu.draw_line(top.position, Vector2(top.end.x, top.position.y), Color(0.6, 0.66, 0.85, 0.8), 1.0)
+	_menu.draw_rect(Rect2(372, 242, 72, 28), Color(0.06, 0.06, 0.09))
+	for i in 3:
+		_menu.draw_line(Vector2(372, 250 + i * 8), Vector2(444, 250 + i * 8), Color(0.02, 0.015, 0.03), 1.0)
 
 
 ## Pale shafts of moonlight slanting through the high windows, slowly breathing.

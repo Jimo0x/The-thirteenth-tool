@@ -23,7 +23,7 @@ const LOSS_COLOR := Color("#f0b0a0")
 const LOSS_DRAIN := 0.6
 const COIN_COLOR := Color("#e0a050")
 const BOSS_BAR := Vector2(220, 3)
-const FONT_SIZE := 9
+const FONT_SIZE := 11
 const OUTLINE := Color("#08070b")
 
 var _shown_loss := 1.0

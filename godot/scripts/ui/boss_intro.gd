@@ -117,9 +117,9 @@ func _draw_card(font: Font, view: Vector2) -> void:
 	var accent := Settings.accent_color()
 	_canvas.draw_string_outline(font, Vector2(0, y), epithet, HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, 3, Color(0, 0, 0, alpha))
 	_canvas.draw_string(font, Vector2(0, y), epithet, HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, Color(INK, alpha * 0.8))
-	_canvas.draw_string_outline(font, Vector2(0, y + 24), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 22, 4, Color(0, 0, 0, alpha))
-	_canvas.draw_string(font, Vector2(0, y + 24), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 22, Color(accent * 1.3, alpha))
-	var half := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x / 2.0 + 14.0
+	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y + 26), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, 4, Color(0, 0, 0, alpha))
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, y + 26), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, Color(accent * 1.3, alpha))
+	var half := Fonts.TITLE.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2.0 + 14.0
 	for side in [-1.0, 1.0]:
 		var from := Vector2(view.x / 2.0 + side * half, y + 16)
 		_canvas.draw_line(from, from + Vector2(side * 60.0 * alpha, 0), Color(accent, alpha * 0.7), 1.0)

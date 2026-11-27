@@ -234,7 +234,7 @@ func _draw_ribbons() -> void:
 		_canvas.draw_rect(Rect2(tab.position, Vector2(tab.size.x, 1)), GOLD if current else Color(GOLD, 0.25))
 		if current:
 			_canvas.draw_colored_polygon(Hud.diamond(Vector2(tab.get_center().x, tab.position.y + 1), 2.0), GOLD)
-		_text(tab.position + Vector2(0, 11), CHAPTERS[i], GOLD if current else FADED.lightened(0.3), 11, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
+		_text(tab.position + Vector2(0, height - 4), CHAPTERS[i], GOLD if current else FADED.lightened(0.3), 10, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
 
 
 ## Tooled leather: grain, a gilt line pressed inside the edge, gilt brackets at the corners, the
@@ -284,7 +284,7 @@ func _draw_paper(rect: Rect2, spine_side: float) -> void:
 
 
 func _draw_title(page: Rect2, title: String) -> void:
-	_text(page.position + Vector2(0, 24), title, RED_INK, 22, HORIZONTAL_ALIGNMENT_CENTER, page.size.x)
+	_canvas.draw_string(Fonts.TITLE, page.position + Vector2(0, 25), title, HORIZONTAL_ALIGNMENT_CENTER, page.size.x, 26, RED_INK)
 	# A flourish under the title: rules thinning outwards, curls at the ends, a diamond between.
 	var mid := Vector2(page.position.x + page.size.x / 2.0, page.position.y + 31)
 	for side in [-1.0, 1.0]:
