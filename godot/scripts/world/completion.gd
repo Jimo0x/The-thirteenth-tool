@@ -9,7 +9,6 @@ const HIDDEN := 12.0
 const FAR_SHORE := "rive_"
 const FAR_GIVERS := [&"ombeline"]
 const ROOMS_DIR := "res://scenes/rooms/"
-const WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
 
 ## {base: [ids], hidden: [ids]}: what counts, found once from the rooms.
 static var _targets := {}
@@ -51,8 +50,8 @@ static func _add_room(room_id: String) -> void:
 			var boss: Boss = Room.ENTITIES[glyph].instantiate()
 			into.append("boss:%s" % boss.bestiary_id())
 			boss.free()
-		elif WEAPONS.has(glyph):
-			into.append("weapon:%s" % WEAPONS[glyph])
+		elif Room.RELIC_WEAPONS.has(glyph):
+			into.append("weapon:%s" % Room.RELIC_WEAPONS[glyph])
 	room.free()
 
 

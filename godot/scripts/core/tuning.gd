@@ -43,17 +43,10 @@ const PHYS := {
 
 const COMBAT := {
 	playerMaxHp = 100,
-	## Per hit of the ground combo; the last one is the finisher.
-	comboDamage = [10, 10, 18],
-	comboTime = [0.30, 0.30, 0.42],
-	## The next hit is queued if attack is pressed this long before the swing ends.
+	## Blades (BladeMoves): the next hit is queued if attack is pressed this long before the swing ends.
 	comboBuffer = 0.18,
 	## Past the end of a swing, pressing attack still continues the combo.
 	comboGrace = 0.22,
-	airDamage = 12,
-	airTime = 0.34,
-	crouchDamage = 9,
-	crouchTime = 0.24,
 	## Part of a swing (0..1) during which the hitbox is live.
 	activeFrom = 0.25,
 	activeTo = 0.65,

@@ -2,8 +2,9 @@ class_name AxeFx
 extends Node2D
 ## The axe in Ysolde's hands: an ash haft bound in bronze, crowned by a double head — two
 ## crescent blades of dark iron, one either side of a bronze socket, each with a bright edge — a
-## spike at the tip and a rune in the level's colour. It rests on her shoulder, swings round her
-## grip as AxeMoves says (blade_angle) and points down on the slam.
+## spike at the tip and a rune in the level's colour. Between blows it hangs across her back,
+## head up behind her shoulder; it swings round her grip as AxeMoves says (blade_angle) and
+## points down on the slam.
 
 const HAFT := Color("#6b4a2a")
 const HAFT_DARK := Color("#3a2414")
@@ -12,6 +13,8 @@ const IRON := Color("#4e5466")
 const EDGE := Color("#eef1f6")
 const OUTLINE := Color("#08070b")
 const GRIP := Vector2(2, -6)
+const BACK := Vector2(-4, -2)
+const BACK_ANGLE := -PI / 2.0 - 0.5
 const HAFT_FROM := -6.0
 const HAFT_TO := 22.0
 ## One blade of the head, along the haft (x) and out from it (y < 0); the other is its mirror.
@@ -38,9 +41,15 @@ func _process(_delta: float) -> void:
 		return
 	var moves := player.moveset() as AxeMoves
 	var facing := player.motor.facing
-	position = Vector2(GRIP.x * facing, GRIP.y)
 	scale = Vector2(facing, 1.0) * Weapons.level_data(&"axe", player.arsenal.level(&"axe")).scale
-	rotation = moves.blade_angle() * facing
+	if moves.busy():
+		z_index = 2
+		position = Vector2(GRIP.x * facing, GRIP.y)
+		rotation = moves.blade_angle() * facing
+	else:
+		z_index = -1  # behind her sprite, slung over the cape
+		position = Vector2(BACK.x * facing, BACK.y)
+		rotation = BACK_ANGLE * facing
 	queue_redraw()
 
 

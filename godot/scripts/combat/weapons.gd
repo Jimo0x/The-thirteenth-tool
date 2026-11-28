@@ -1,6 +1,6 @@
 class_name Weapons
 extends RefCounted
-## The four weapons and their five levels. A level's `color` and `scale` restyle every effect the
+## The weapons and their five levels. A level's `color` and `scale` restyle every effect the
 ## weapon draws (trails, cords, arrows, impacts); `techs` lists the techniques unlocked so far.
 
 const MAX_LEVEL := 5
@@ -9,7 +9,7 @@ const UPGRADE_COST := [0, 60, 140, 260, 420]
 
 const ALL := {
 	&"sword": {
-		name = "Épée",
+		name = "Épée longue",
 		## Ysolde's level (1 + bosses down) from which its stand gives it up.
 		unlock = 1,
 		blurb = "Combo de trois coups. Le dernier bondit.",
@@ -19,6 +19,32 @@ const ALL := {
 			{title = "Lame de l'Aube", damage = 15, color = Color(2.2, 1.8, 0.9), scale = 1.15, techs = [&"air_blade"]},
 			{title = "Lame Ardente", damage = 18, color = Color(2.4, 0.9, 0.35), scale = 1.25, techs = [&"air_blade", &"burn"]},
 			{title = "Glas", damage = 22, color = Color(0.7, 2.0, 2.4), scale = 1.35, techs = [&"air_blade", &"burn", &"toll_wave"]},
+		],
+	},
+	&"short_sword": {
+		name = "Épée courte",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 1,
+		blurb = "Vive et courte. Estoc, taille, puis elle fond à travers l'ennemi.",
+		levels = [
+			{title = "Glaive de ronde", damage = 7, color = Color(1.5, 1.45, 1.35), scale = 1.0, techs = []},
+			{title = "Glaive bruni", damage = 9, color = Color(1.3, 1.5, 1.9), scale = 1.05, techs = []},
+			{title = "Miséricorde", damage = 11, color = Color(2.0, 1.2, 1.6), scale = 1.1, techs = []},
+			{title = "Glaive des braises", damage = 13, color = Color(2.4, 1.0, 0.4), scale = 1.15, techs = [&"burn"]},
+			{title = "Glaive du Guet", damage = 15, color = Color(2.2, 2.0, 0.9), scale = 1.2, techs = [&"burn"]},
+		],
+	},
+	&"spear": {
+		name = "Lance",
+		## Ysolde's level (1 + bosses down) from which its stand gives it up.
+		unlock = 4,
+		blurb = "Longue allonge. Deux estocs, puis la hampe tourne autour d'elle et brise les gardes.",
+		levels = [
+			{title = "Lance de milice", damage = 10, color = Color(1.5, 1.4, 1.2), scale = 1.0, techs = []},
+			{title = "Lance ferrée", damage = 13, color = Color(1.4, 1.55, 1.8), scale = 1.05, techs = []},
+			{title = "Pique des remparts", damage = 15, color = Color(1.3, 1.9, 1.5), scale = 1.1, techs = []},
+			{title = "Lance des braises", damage = 18, color = Color(2.4, 1.0, 0.4), scale = 1.15, techs = [&"burn"]},
+			{title = "Lance du Bailli", damage = 21, color = Color(2.2, 1.7, 0.6), scale = 1.2, techs = [&"burn"]},
 		],
 	},
 	&"lacot": {

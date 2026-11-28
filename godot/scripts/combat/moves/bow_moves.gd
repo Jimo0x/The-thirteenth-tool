@@ -1,6 +1,7 @@
 class_name BowMoves
 extends Moveset
-## Hold to draw, release to loose. A full draw shoots a faster arrow that pierces. Up aims high.
+## Hold to draw, release to loose. A full draw shoots a faster arrow that pierces. Quick shots
+## chain: the third in a row looses a fan of arrows. Up aims high.
 
 const FULL_DRAW := 0.6
 const RECOVERY := 0.2
@@ -10,10 +11,15 @@ const DROP := 90.0
 const SPREAD := 0.12
 const UP_ANGLE := -0.75
 const BLAST_RADIUS := 44.0
+## Between two quick shots, the chain holds this long.
+const VOLLEY_GRACE := 0.45
+const VOLLEY_ARROWS := 3
 
 var _drawing := false
 var _draw_time := 0.0
 var _bow: BowFx
+var _quick_shots := 0
+var _volley_left := 0.0
 
 
 func rooted() -> bool:
@@ -51,6 +57,10 @@ func tick(delta: float, input: MotorInput, _pressed: bool, held: bool, _released
 		_busy_left -= delta
 		if _busy_left <= 0.0:
 			_animation = &""
+		return
+	_volley_left = maxf(0.0, _volley_left - delta)
+	if _volley_left <= 0.0:
+		_quick_shots = 0
 
 
 func _loose(input: MotorInput) -> void:
@@ -62,6 +72,11 @@ func _loose(input: MotorInput) -> void:
 	var count := 3 if has(&"spread") else 1
 	if player.arsenal.wears(&"empenne"):
 		count += 1
+	_quick_shots = 0 if charged else _quick_shots + 1
+	_volley_left = VOLLEY_GRACE
+	if _quick_shots == 3:
+		_quick_shots = 0
+		count += VOLLEY_ARROWS - 1
 	var aim := UP_ANGLE if input.up else 0.0
 	for i in count:
 		var angle := aim + (i - (count - 1) / 2.0) * SPREAD

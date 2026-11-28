@@ -48,11 +48,22 @@ var _time := 0.0
 static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, color: Color) -> void:
 	var bronze := Color(BRONZE_METAL, color.a)
 	match weapon:
-		&"sword":
-			canvas.draw_line(at + Vector2(-3, 3), at + Vector2(5, -5), color, 2.0)
-			canvas.draw_line(at + Vector2(-1, -1), at + Vector2(4, -6), color.lightened(0.4), 1.0)
-			canvas.draw_line(at + Vector2(-5, 0), at + Vector2(0, 5), bronze, 2.0)
-			canvas.draw_line(at + Vector2(-4, 4), at + Vector2(-6, 6), bronze.darkened(0.3), 2.0)
+		&"sword":  # long blade to a point, curled guard, wheel pommel
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-2, 1), at + Vector2(5, -6), at + Vector2(7, -7), at + Vector2(6, -5), at + Vector2(-1, 2)]), color)
+			canvas.draw_line(at + Vector2(-1, 1), at + Vector2(6, -6), color.lightened(0.5), 0.6)
+			canvas.draw_line(at + Vector2(-4, -1), at + Vector2(1, 4), bronze, 1.6)
+			canvas.draw_line(at + Vector2(-2, 2), at + Vector2(-5, 5), Color(0.55, 0.15, 0.18, color.a), 1.6)
+			canvas.draw_circle(at + Vector2(-6, 6), 1.3, bronze)
+		&"short_sword":  # a broad leaf blade on a short hilt
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-1, 1), at + Vector2(2, -4), at + Vector2(5, -5), at + Vector2(4, -2), at + Vector2(1, 3)]), color)
+			canvas.draw_line(at + Vector2(0, 2), at + Vector2(4, -4), color.lightened(0.5), 0.6)
+			canvas.draw_line(at + Vector2(-3, 0), at + Vector2(1, 4), bronze, 1.6)
+			canvas.draw_line(at + Vector2(-1, 2), at + Vector2(-4, 5), bronze.darkened(0.3), 1.6)
+		&"spear":  # a long shaft, a leaf head and a red tassel
+			canvas.draw_line(at + Vector2(-7, 7), at + Vector2(3, -3), Color(0.48, 0.34, 0.2, color.a), 1.5)
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(2, -2), at + Vector2(3, -5), at + Vector2(7, -7), at + Vector2(5, -3)]), color)
+			canvas.draw_line(at + Vector2(2, -2), at + Vector2(6, -6), color.lightened(0.5), 0.6)
+			canvas.draw_line(at + Vector2(2, -1), at + Vector2(1, 3), Color(0.8, 0.16, 0.23, color.a), 1.2)
 		&"lacot":
 			canvas.draw_arc(at + Vector2(-1, 0), 5.0, 0.0, TAU, 14, color, 1.5)
 			canvas.draw_arc(at + Vector2(0, 1), 3.0, 0.0, TAU, 10, color.darkened(0.2), 1.0)

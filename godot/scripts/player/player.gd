@@ -60,17 +60,20 @@ static var ANIMS := [
 	{name = &"sword_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 18.0, loop = false, align = &"center", body_x = 9},
 	{name = &"sword_pogo", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 14.0, loop = false, align = &"center", body_x = 9},
 	{name = &"sword_crouch", texture = load(HERO + "crouch-slash-bare.png"), count = 4, fps = 18.0, loop = false, body_x = 1},
+	{name = &"stab", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 3, fps = 16.0, loop = false, body_x = 4},
+	{name = &"spin", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 8.0, loop = false, align = &"center", body_x = 9},
 	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false, body_x = 4},
 	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false, body_x = 4},
 	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false, body_x = 4},
 	{name = &"axe_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 15.0, loop = false, body_x = 4},
 	{name = &"axe_2", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 11.0, loop = false, align = &"center", body_x = 9},
+	{name = &"axe_3", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 6.0, loop = false, align = &"center", body_x = 9},
 	{name = &"axe_air", texture = load(HERO + "jump-attack-bare.png"), count = 6, fps = 15.0, loop = false, align = &"center", body_x = 9},
 	{name = &"axe_slam", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 3, take = 3, fps = 10.0, loop = true, align = &"center", body_x = 9},
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
 const ONE_SHOTS: Array[StringName] = [&"land"]
-static var MOVESETS := {&"sword": SwordMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"axe": AxeMoves}
+static var MOVESETS := {&"sword": BladeMoves, &"short_sword": BladeMoves, &"spear": BladeMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"axe": AxeMoves}
 const BASE_MAX_HP := 100
 const PALE_DAWN_HP := 25
 ## A parry turns aside a foe's blow or a missile, nothing else (spikes, rings, fire, breath).
@@ -178,6 +181,7 @@ func _ready() -> void:
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
 	AxeFx.attach(self)
+	BladeFx.attach(self)
 	BowFx.attach(self)
 	_outline_material = ShaderMaterial.new()
 	_outline_material.shader = Shader.new()
