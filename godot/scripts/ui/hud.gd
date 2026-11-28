@@ -290,6 +290,11 @@ func _draw_champion() -> void:
 		var tint := Color("#ff5a3a") if champion.enraged else Color("#e07a2a")
 		_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, 3, OUTLINE)
 		_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, BRONZE_LIGHT)
+		var width := Fonts.TITLE.get_string_size(champion.title(), HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_FONT_SIZE - 2).x
+		for side in [-1.0, 1.0]:  # its frame: fine rules either side of the name, studs at the bar's ends
+			var from := Vector2(view.x / 2.0 + side * (width / 2.0 + 5.0), name_y - 3.5)
+			_canvas.draw_line(from, from + Vector2(side * 24.0, 0), Color(BRONZE_METAL, 0.7), FINE)
+			_canvas.draw_colored_polygon(diamond(Vector2(bar.get_center().x + side * (bar.size.x / 2.0 + 3.0), bar.get_center().y), 1.8), BRONZE_METAL)
 		_canvas.draw_rect(bar.grow(0.8), OUTLINE)
 		_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * enemy.health.hp / enemy.health.max_hp, bar.size.y)), tint)
 		_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * enemy.health.hp / enemy.health.max_hp, FINE)), tint.lightened(0.5))

@@ -4,6 +4,8 @@ extends Node2D
 ## the night. It fights as its kind does, only bigger, harder and slower to fall, under its name on
 ## the HUD; at half its life it rages, and from then on its stamp throws a ring along the ground.
 ## Felled, it stays down for good and leaves what it was guarding. Placed with a digit glyph.
+## When Ysolde comes within ENGAGE of it, walls of light close its arena (ARENA_HALF either side,
+## or the room's own walls if nearer): she does not leave until it falls.
 
 const RAGE_PULSE := 3.5
 const RING_RADIUS := 84.0
@@ -11,6 +13,9 @@ const RING_DAMAGE := 10
 const RAGE_SPEED := 1.35
 ## Within this distance of Ysolde its name and bar show on the HUD.
 const NOTICE := 260.0
+const ENGAGE := 110.0
+const ARENA_HALF := 14.0 * 16.0
+const ARENA_REACH := 8.0 * 16.0
 
 const ALL := {
 	"1": {base = "z", name = "Le Fossoyeur", epithet = "Qui creusait la fosse avant qu'on ait le corps", hp = 260, scale = 1.8, tint = Color(1.25, 1.15, 0.95), reward = &"coeur"},
@@ -26,7 +31,9 @@ var data: Dictionary
 ## "champion:glyph" (each stands in one place only), kept in Arsenal.found once felled.
 var id := ""
 var enraged := false
+var engaged := false
 var _pulse_left := RAGE_PULSE
+var _walls: Array[ArenaWall] = []
 
 
 ## Makes `glyph`'s champion out of a fresh Redite of its kind, before it enters the tree.
@@ -68,6 +75,8 @@ func _physics_process(delta: float) -> void:
 	var enemy := get_parent() as Enemy
 	if enemy.is_dead():
 		return
+	if not engaged and enemy.spot_player(Vector2(ENGAGE, ENGAGE)) != null:
+		_close_arena(enemy)
 	if not enraged and enemy.health.hp <= enemy.max_hp / 2:
 		_enrage(enemy)
 	if not enraged or enemy.is_stunned():
@@ -76,6 +85,22 @@ func _physics_process(delta: float) -> void:
 	if _pulse_left <= 0.0:
 		_pulse_left = RAGE_PULSE
 		_stamp(enemy)
+
+
+## Walls of light either side, where the room has none of its own nearer; its name is struck.
+func _close_arena(enemy: Enemy) -> void:
+	engaged = true
+	var space := enemy.get_world_2d().direct_space_state
+	var centre := enemy.global_position
+	for side in [-1.0, 1.0]:
+		var out := centre + Vector2(side * ARENA_HALF, 0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(centre, out, Combat.WORLD, [enemy.get_rid()]))
+		if hit.is_empty():
+			_walls.append(ArenaWall.raise(enemy.get_parent(), out.x, centre, ARENA_REACH, data.tint))
+	Sound.play(&"slam", 0.0)
+	GameFeel.shake(4.0, 0.3)
+	FloatingText.spawn(enemy.get_parent(), centre + Vector2(0, -64), data.name, Color(2.0, 1.6, 1.0), 14)
+	FloatingText.spawn(enemy.get_parent(), centre + Vector2(0, -50), data.epithet, Color(1.5, 1.3, 1.1), 9)
 
 
 func _enrage(enemy: Enemy) -> void:
@@ -95,6 +120,9 @@ func _stamp(enemy: Enemy) -> void:
 
 func _on_died(_mercy: bool) -> void:
 	var enemy := get_parent() as Enemy
+	for wall in _walls:
+		if is_instance_valid(wall):
+			wall.fall()
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player != null:
 		player.arsenal.found.append(id)

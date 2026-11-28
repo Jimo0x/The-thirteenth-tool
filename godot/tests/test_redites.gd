@@ -145,3 +145,19 @@ func test_walkers_take_spikes_for_a_ledge() -> void:
 	t.ok(hound.safe_ground_ahead(-1.0, 12.0, Hound.BODY_HEIGHT), "stone behind it")
 	t.ok(not hound.safe_ground_ahead(1.0, 28.0, Hound.BODY_HEIGHT), "spikes ahead are no floor")
 	room.queue_free()
+
+
+func test_a_champion_shuts_its_arena_until_it_falls() -> void:
+	var made := _world("res://scenes/enemies/hound.tscn", Vector2(-300, 20), 60.0)
+	made[1].queue_free()
+	var champion := Champion.make("7")
+	champion.position = Vector2(0, 0)
+	made[0].add_child(champion)
+	await t.physics_frames(10)
+	var walls: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is ArenaWall)
+	t.eq(walls.size(), 2, "walls of light either side")
+	t.ok(walls.all(func(wall: ArenaWall) -> bool: return absf(wall.global_position.x) > 100.0), "out of the fight's way")
+	champion.take_hit(10000, 0.0)
+	await t.physics_frames(2)
+	t.ok(walls.all(func(wall: ArenaWall) -> bool: return not is_instance_valid(wall) or wall.collision_layer == 0), "felled, it lets her go")
+	made[0].queue_free()
