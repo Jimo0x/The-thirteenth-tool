@@ -26,6 +26,7 @@ static func strike(parent: Node, zone_data: Dictionary) -> ZoneCard:
 
 func _ready() -> void:
 	layer = 6
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_card)
@@ -34,6 +35,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Paused (the Livre, the pause menu), it waits out of sight and keeps its time.
+	visible = not get_tree().paused
+	if not visible:
+		return
 	_time += delta
 	if _time >= LIFETIME:
 		queue_free()

@@ -75,3 +75,24 @@ func test_landed_blows_fill_the_gourd_back_up() -> void:
 	arsenal.refill_flask()
 	arsenal.fill_flask()
 	t.eq(arsenal.flask_sips, arsenal.flask_capacity(), "a full gourd stays full")
+
+
+func test_gigans_come_in_order_and_felled_foes_add_notches() -> void:
+	var arsenal := Arsenal.new()
+	var first: StringName = Gigans.ALL.keys()[0]
+	t.eq(arsenal.give_next_gigan(), first, "the first Gigan first")
+	t.eq(arsenal.give_next_gigan(), Gigans.ALL.keys()[1], "then the next")
+	var notches := arsenal.notches
+	var said := arsenal.reward_gigan()
+	t.eq(arsenal.notches, notches + 1, "a felled boss or champion gives a notch")
+	t.ok(Gigans.ALL[Gigans.ALL.keys()[2]].name in said, "and the next Gigan, by name")
+	for id: StringName in Gigans.ALL:
+		arsenal.give_gigan(id)
+	t.eq(arsenal.give_next_gigan(), &"", "none left once all are owned")
+	t.ok(Gigans.ALL.size() >= 24, "a full collection to choose from (%d)" % Gigans.ALL.size())
+
+
+func test_gigan_short_names_drop_the_article() -> void:
+	t.eq(Gigans.short(&"corde_longue"), "Corde longue", "de la")
+	t.eq(Gigans.short(&"aube_pale"), "Aube pâle", "de l'")
+	t.eq(Gigans.short(&"battant"), "Battant", "du")

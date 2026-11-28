@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Pause toggles the whole tree; this layer keeps listening while everything else is frozen.
-## Paused, it is the Arsenal: the two weapons in hand (left/right changes one), and the owned
-## Gigans (jump wears or takes one off, within the notches).
+## Paused, it shows what Ysolde carries (changed in the Livre, not here) and where she stands in
+## the night, and offers to resume or to go back to the title.
 
 const PANEL := Rect2(64, 46, 352, 186)
 const ROW_HEIGHT := 13.0
@@ -16,6 +16,7 @@ const GIGAN_COLOR := Color("#b48ce0")
 const FELURE_COLOR := Color("#d08a3a")
 ## The right-hand column: where she is and what the night has made of her.
 const RIGHT_X := 252.0
+const ROWS := ["Reprendre", "Retour au titre"]
 
 var _cursor := 0
 ## The first press on "Retour au titre" only asks; the second leaves.
@@ -55,42 +56,27 @@ func _process(_delta: float) -> void:
 	var arsenal := _arsenal()
 	if arsenal == null:
 		return
-	# Weapon slots, then the owned Gigans, then "back to the title".
-	var quit_row := Arsenal.SLOTS + arsenal.gigans_owned.size()
-	var rows := quit_row + 1
 	if MenuInput.down() or MenuInput.up():
+		_cursor = (_cursor + 1) % ROWS.size()
 		_quit_asked = false
-	if MenuInput.down():
-		_cursor = (_cursor + 1) % rows
 		Sound.play(&"menu_move", 0.05, -6.0)
-	elif MenuInput.up():
-		_cursor = (_cursor + rows - 1) % rows
-		Sound.play(&"menu_move", 0.05, -6.0)
-	elif _cursor < Arsenal.SLOTS and MenuInput.sideways() != 0:
-		_cycle_weapon(arsenal, _cursor, MenuInput.sideways())
-		Sound.play(&"menu_move", 0.0, -4.0)
-	elif _cursor == quit_row and Input.is_action_just_pressed(&"jump") and not _quit_asked:
+	elif Input.is_action_just_pressed(&"jump") and _cursor == 0:
+		get_tree().paused = false
+		_label.visible = false
+		_menu.visible = false
+	elif Input.is_action_just_pressed(&"jump") and not _quit_asked:
 		_quit_asked = true
 		Sound.play(&"menu_move", 0.0, -2.0)
-	elif _cursor == quit_row and Input.is_action_just_pressed(&"jump"):
+	elif Input.is_action_just_pressed(&"jump"):
 		get_tree().paused = false
 		get_tree().change_scene_to_file(TITLE)
 		return
-	elif _cursor >= Arsenal.SLOTS and Input.is_action_just_pressed(&"jump"):
-		if arsenal.toggle_gigan(arsenal.gigans_owned[_cursor - Arsenal.SLOTS]):
-			Sound.play(&"gigan", 0.0, -6.0)
 	_menu.queue_redraw()
 
 
 func _arsenal() -> Arsenal:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	return player.arsenal if player != null else null
-
-
-func _cycle_weapon(arsenal: Arsenal, slot: int, step: int) -> void:
-	var owned: Array = Weapons.ALL.keys().filter(func(id: StringName) -> bool: return arsenal.levels.has(id))
-	var next: int = (owned.find(arsenal.slots[slot]) + step + owned.size()) % owned.size()
-	arsenal.equip(owned[next], slot)
 
 
 func _draw_menu() -> void:
@@ -105,53 +91,43 @@ func _draw_menu() -> void:
 	at.y += ROW_HEIGHT + 2
 	for slot in Arsenal.SLOTS:
 		var weapon := arsenal.slots[slot]
-		var selected := _cursor == slot
-		if selected:
-			_highlight(Rect2(at + Vector2(-6, -10), Vector2(RIGHT_X - at.x - 6, ROW_HEIGHT)))
 		_menu.draw_circle(at + Vector2(6, -3.5), 5.5, Color(0.02, 0.01, 0.02))
 		_menu.draw_arc(at + Vector2(6, -3.5), 5.5, 0.0, TAU, 16, BRONZE, 0.7)
 		var hand := "AB"[slot]
 		if weapon == Arsenal.NONE:
-			_text(font, at + Vector2(16, 0), "%s · main vide" % hand, INK if selected else DIM)
+			_text(font, at + Vector2(16, 0), "%s · main vide" % hand, DIM)
 		else:
 			var level := arsenal.level(weapon)
 			var data := Weapons.level_data(weapon, level)
 			_menu.draw_set_transform(at + Vector2(6, -3.5), 0.0, Vector2.ONE * 0.7)
 			Hud.draw_weapon(_menu, weapon, Vector2.ZERO, data.color)
 			_menu.draw_set_transform(Vector2.ZERO)
-			_text(font, at + Vector2(16, 0), "%s · %s" % [hand, data.title], INK if selected else DIM)
-			_text(font, Vector2(RIGHT_X - 44, at.y), "niv. %d" % level, BRONZE if selected else Color(BRONZE, 0.6))
-		if selected:
-			_text(font, Vector2(RIGHT_X - 16, at.y), "‹ ›", GOLD)
+			_text(font, at + Vector2(16, 0), "%s · %s" % [hand, data.title], INK)
+			_text(font, Vector2(RIGHT_X - 44, at.y), "niv. %d" % level, Color(BRONZE, 0.8))
 		at.y += ROW_HEIGHT
 	at.y += 7
-	_heading(font, at, "Gigans")
+	_heading(font, at, "Gigans portés")
 	for notch in arsenal.notches:  # one gem per notch, lit when used
-		var gem := Vector2(at.x + 52 + notch * 7, at.y - 3.5)
+		var gem := Vector2(at.x + 84 + notch * 7, at.y - 3.5)
 		_menu.draw_colored_polygon(Hud.diamond(gem, 2.6), Color(0.02, 0.01, 0.02))
 		_menu.draw_colored_polygon(Hud.diamond(gem, 1.8), GIGAN_COLOR if notch < arsenal.notches_used() else Color(GIGAN_COLOR, 0.2))
 	at.y += ROW_HEIGHT + 2
-	if arsenal.gigans_owned.is_empty():
-		_text(font, at, "Aucun pour l'instant : cherche les autels.", DIM)
-	for i in arsenal.gigans_owned.size():
-		var id := arsenal.gigans_owned[i]
-		var gigan: Dictionary = Gigans.ALL[id]
-		var selected := _cursor == Arsenal.SLOTS + i
-		var worn := arsenal.wears(id)
-		if selected:
-			_highlight(Rect2(at + Vector2(-6, -10), Vector2(RIGHT_X - at.x - 6, ROW_HEIGHT)))
-		_menu.draw_circle(at + Vector2(6, -3.5), 3.2, Color(0.02, 0.01, 0.02))
-		_menu.draw_circle(at + Vector2(6, -3.5), 2.4, GIGAN_COLOR if worn else Color(GIGAN_COLOR, 0.2))
-		_text(font, at + Vector2(16, 0), gigan.name, INK if selected else DIM)
-		for notch in gigan.cost:
-			_menu.draw_colored_polygon(Hud.diamond(Vector2(RIGHT_X - 14 - notch * 5, at.y - 3.5), 1.5), Color(GIGAN_COLOR, 0.8 if worn else 0.35))
-		at.y += ROW_HEIGHT
+	if arsenal.gigans_worn.is_empty():
+		_text(font, at, "Aucun.", DIM)
+	for id in arsenal.gigans_worn:
+		if at.y > PANEL.end.y - 34:
+			break
+		_menu.draw_circle(at + Vector2(6, -3.5), 2.4, GIGAN_COLOR)
+		_text(font, at + Vector2(16, 0), Gigans.short(id), INK)
+		at.y += ROW_HEIGHT - 2
 	_draw_night(font, arsenal)
-	var quit_selected := _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size()
-	var quit_at := Vector2(RIGHT_X + 8, PANEL.end.y - 40)
-	if quit_selected:
-		_highlight(Rect2(quit_at + Vector2(-6, -10), Vector2(PANEL.end.x - quit_at.x - 8, ROW_HEIGHT)))
-	_text(font, quit_at, "Vraiment ?" if _quit_asked else "Retour au titre", GOLD if quit_selected else DIM)
+	for i in ROWS.size():
+		var row_at := Vector2(RIGHT_X + 8, PANEL.end.y - 52 + i * ROW_HEIGHT)
+		var selected := _cursor == i
+		if selected:
+			_highlight(Rect2(row_at + Vector2(-6, -10), Vector2(PANEL.end.x - row_at.x - 8, ROW_HEIGHT)))
+		var label: String = "Vraiment ?" if i == 1 and _quit_asked else ROWS[i]
+		_text(font, row_at, label, GOLD if selected else DIM)
 	var rule_y := PANEL.end.y - 24
 	_menu.draw_line(Vector2(PANEL.position.x + 30, rule_y), Vector2(PANEL.end.x - 30, rule_y), Color(BRONZE, 0.4), 0.5)
 	_menu.draw_colored_polygon(Hud.diamond(Vector2(PANEL.get_center().x, rule_y), 1.8), BRONZE)
@@ -209,13 +185,10 @@ func _highlight(rect: Rect2) -> void:
 	_menu.draw_line(rect.position, Vector2(rect.position.x, rect.end.y), GOLD, 1.0)
 
 
-func _description(arsenal: Arsenal) -> String:
-	if _cursor == Arsenal.SLOTS + arsenal.gigans_owned.size():
+func _description(_arsenal: Arsenal) -> String:
+	if _cursor == 1:
 		return "Appuie encore pour quitter : tu reprendras au dernier Cierge." if _quit_asked else "Retour à l'écran titre."
-	if _cursor < Arsenal.SLOTS:
-		var weapon := arsenal.slots[_cursor]
-		return "D'autres armes attendent sur leurs présentoirs." if weapon == Arsenal.NONE else Weapons.ALL[weapon].blurb
-	return Gigans.ALL[arsenal.gigans_owned[_cursor - Arsenal.SLOTS]].text
+	return "Armes et Gigans se changent dans le Livre."
 
 
 func _text(font: Font, at: Vector2, text: String, color: Color) -> void:

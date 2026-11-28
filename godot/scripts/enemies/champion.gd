@@ -98,6 +98,7 @@ func _on_died(_mercy: bool) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player != null:
 		player.arsenal.found.append(id)
+		FloatingText.spawn(enemy.get_parent(), enemy.global_position + Vector2(0, -36), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
 	var prize := Pickup.new()
 	prize.kind = data.reward
 	prize.id = "%s:%s" % [data.reward, id]

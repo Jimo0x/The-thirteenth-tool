@@ -11,6 +11,8 @@ signal parried
 const TIP_BONUS := 1.4
 const TIP_GLOW := 1.8
 const DRINK_TIME := 0.7
+## What the Gigan de l'Épine sends back into whoever strikes her.
+const THORN_DAMAGE := 12
 const SIP_HEAL := 0.4
 const DRINK_COLOR := Color(1.3, 1.6, 0.9)
 const GENEROUS_SIP := 0.55
@@ -235,6 +237,8 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -30), "Dernier souffle", HEALTH_SAVED_COLOR, 11)
 	if not health.damage(amount):
 		return
+	if arsenal.wears(&"epine") and source is Enemy and not source.is_dead():
+		source.take_hit(THORN_DAMAGE, global_position.x)
 	if _drinking_left > 0.0:  # a blow spills the sip
 		_drinking_left = 0.0
 		_sprite.modulate = Color.WHITE
@@ -280,6 +284,9 @@ func _parry(source: Node) -> void:
 		source.reflect()
 	elif source != null and source.has_method(&"stagger"):
 		source.stagger(PARRY_STAGGER)
+	if arsenal.wears(&"tocsin"):
+		Shockwave.spawn(get_parent(), global_position, PARRY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
+		Sound.play(&"bell", 0.0, -6.0)
 	ImpactFx.spawn(get_parent(), global_position + Vector2(motor.facing * 10, -4), PARRY_COLOR, 22.0)
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Parade !", PARRY_COLOR, 11)
 	Sound.play(&"parry", 0.05)
@@ -348,7 +355,7 @@ func landed_hit(target: Node) -> void:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -38), "+1 gorgée", DRINK_COLOR, 10)
 	if target is Enemy:
 		arsenal.see(target.bestiary_id())
-	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0), Techniques.FERVOUR_MAX)
+	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0) * (1.5 if arsenal.wears(&"lune_creuse") else 1.0), Techniques.FERVOUR_MAX)
 	if _riposte > 1.0:
 		_riposte = 1.0
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 11)
@@ -472,9 +479,9 @@ func _apply_gigans() -> void:
 		health.max_hp = wanted
 	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0)
 	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0)
-	motor.max_air_jumps = 2 if arsenal.has_skill(&"envol") else 1
-	motor.air_dashes = 2 if arsenal.has_skill(&"elan") else 1
-	motor.roll_iframes_multiplier = 1.5 if arsenal.has_skill(&"esquive") else 1.0
+	motor.max_air_jumps = 1 + int(arsenal.has_skill(&"envol")) + int(arsenal.wears(&"plume"))
+	motor.air_dashes = 1 + int(arsenal.has_skill(&"elan")) + int(arsenal.wears(&"chaine"))
+	motor.roll_iframes_multiplier = (1.5 if arsenal.has_skill(&"esquive") else 1.0) * (1.5 if arsenal.wears(&"ombre") else 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -752,6 +759,10 @@ func _deliver_nearest() -> void:
 		health.heal(OPEN_HAND_HEAL)
 	if arsenal.has_skill(&"offrande"):
 		BronzeCoin.scatter(get_parent(), redite.global_position, redite.bronze)
+	if arsenal.wears(&"echo") and arsenal.flask_sips < arsenal.flask_capacity():
+		arsenal.flask_sips += 1
+		arsenal.changed.emit()
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -40), "+1 gorgée", DRINK_COLOR, 10)
 	if arsenal.has_skill(&"vepres"):
 		Shockwave.spawn(get_parent(), redite.global_position, Enemy.MERCY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
 		Sound.play(&"bell", 0.0, -6.0)
@@ -801,7 +812,7 @@ func is_drinking() -> bool:
 func _start_drinking() -> void:
 	if not is_on_floor() or arsenal.flask_sips <= 0 or health.hp >= health.max_hp or moveset().busy() or motor.state == &"roll":
 		return
-	_drinking_left = DRINK_TIME
+	_drinking_left = DRINK_TIME * (0.5 if arsenal.wears(&"gorgee_vive") else 1.0)
 	Sound.play(&"pickup", 0.0, -8.0)
 
 

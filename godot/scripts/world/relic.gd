@@ -5,7 +5,6 @@ extends Node2D
 
 const PICKUP_RANGE := 14.0
 const BOB := 2.0
-const GIGAN_ORDER: Array[StringName] = [&"battant", &"corde_longue", &"pelerin", &"glas_juste", &"roulade", &"aube_pale", &"meche", &"riposte", &"sang_bronze", &"empenne", &"poing_bronze", &"cloche_felee"]
 const GIGAN_COLOR := Color(1.05, 0.85, 1.35)
 
 ## A weapon id, or &"" for a Gigan altar.
@@ -44,7 +43,7 @@ func _name() -> String:
 
 
 func _next_gigan(arsenal: Arsenal) -> StringName:
-	for id in GIGAN_ORDER:
+	for id: StringName in Gigans.ALL:
 		if id not in arsenal.gigans_owned:
 			return id
 	return &""
@@ -69,10 +68,9 @@ func _process(delta: float) -> void:
 	if weapon != &"":
 		player.arsenal.give_weapon(weapon)
 	else:
-		_gigan = _next_gigan(player.arsenal)
+		_gigan = player.arsenal.give_next_gigan()
 		if _gigan == &"":
 			return
-		player.arsenal.give_gigan(_gigan)
 	ImpactFx.spawn(get_parent(), global_position, GIGAN_COLOR if weapon == &"" else Weapons.level_data(weapon, 1).color, 24.0)
 	GameFeel.hit_stop(0.08)
 	Sound.play(&"pickup" if weapon != &"" else &"gigan")

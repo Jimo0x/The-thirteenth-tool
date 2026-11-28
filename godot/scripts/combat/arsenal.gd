@@ -281,6 +281,23 @@ func give_gigan(id: StringName) -> void:
 		changed.emit()
 
 
+## The next Gigan in Gigans.ALL that she does not own, given to her; &"" once she has them all.
+func give_next_gigan() -> StringName:
+	for id: StringName in Gigans.ALL:
+		if id not in gigans_owned:
+			give_gigan(id)
+			return id
+	return &""
+
+
+## What a felled boss or champion leaves: a notch more and the next Gigan. Returns what to say.
+func reward_gigan() -> String:
+	notches += 1
+	var id := give_next_gigan()
+	changed.emit()
+	return "+1 cran" if id == &"" else "%s · +1 cran" % Gigans.ALL[id].name
+
+
 func notches_used() -> int:
 	return gigans_worn.reduce(func(sum: int, id: StringName) -> int: return sum + Gigans.ALL[id].cost, 0)
 
@@ -310,6 +327,8 @@ func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 		multiplier *= 1.15
 	if weapon_id == &"axe" and wears(&"poing_bronze"):
 		multiplier *= 1.2
+	if wears(&"fonte"):
+		multiplier *= 1.1
 	if health_ratio < 0.3 and wears(&"cloche_felee"):
 		multiplier *= 1.4
 	return multiplier * (1.0 + felure_ratio() * FELURE_POWER)

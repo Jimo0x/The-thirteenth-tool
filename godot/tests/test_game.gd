@@ -224,3 +224,27 @@ func test_entering_a_zone_strikes_its_hour_once() -> void:
 	await t.process_frame
 	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["crypte"].hour, "struck once, on the way in")
 	game.queue_free()
+
+
+## Paused, nothing Ysolde carries changes: that is the Livre's work. Jump on the first row resumes.
+func test_the_pause_menu_only_resumes_or_leaves() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.player.arsenal.give_weapon(&"bow")
+	var slots: Array = game.player.arsenal.slots.duplicate()
+	await _tap_pause()
+	t.ok(t.paused, "paused")
+	for action: StringName in [&"move_right", &"move_left"]:
+		Input.action_press(action)
+		await t.process_frame
+		Input.action_release(action)
+		await t.process_frame
+	t.eq(game.player.arsenal.slots, slots, "the hands stay as they were")
+	Input.action_press(&"jump")
+	await t.process_frame
+	Input.action_release(&"jump")
+	await t.process_frame
+	t.ok(not t.paused, "Reprendre resumes")
+	t.paused = false
+	game.queue_free()

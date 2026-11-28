@@ -1,7 +1,7 @@
 class_name Quests
 extends RefCounted
 ## What the lucid townsfolk ask of Ysolde on the side. Talking to the giver offers the quest; once
-## its goal is met, talking to them again settles it and pays. A quest may wait on another one of
+## its goal is met, talking to them again settles it and pays (its reward and a Gigan). A quest may wait on another one of
 ## the same giver. Kept in Arsenal.found: "quest:id" once offered, "quest_done:id" once settled.
 ## A goal counts found entries starting with a prefix (an item, a felled champion) or Redites
 ## delivered.
@@ -90,6 +90,7 @@ static func talk(who: StringName, arsenal: Arsenal) -> String:
 		if met(id, arsenal):
 			arsenal.found.append("quest_done:%s" % id)
 			arsenal.collect("%s:quest:%s" % [quest.reward, id])
+			arsenal.give_next_gigan()
 			return quest.done
 		return ""
 	return ""

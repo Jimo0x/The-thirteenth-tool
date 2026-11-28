@@ -6,9 +6,19 @@ extends CanvasLayer
 ## ready), Bestiaire (the Redites faced) and Carte (the rooms walked, where pins can be set). The
 ## page buttons turn the chapters; the map button opens the book straight on the Carte.
 
-const CHAPTERS := ["Arsenal", "Compétences", "Techniques", "Bestiaire", "Quêtes", "Carte"]
-const QUESTS := 4
-const MAP := 5
+const CHAPTERS := ["Arsenal", "Gigans", "Compétences", "Techniques", "Bestiaire", "Quêtes", "Carte"]
+const ARSENAL := 0
+const GIGANS := 1
+const SKILLS := 2
+const TECHNIQUES := 3
+const BESTIARY := 4
+const QUESTS := 5
+const MAP := 6
+## The Gigans' medallions, row by row.
+const GIGAN_COLUMNS := 6
+const GIGAN_GAP := 30.0
+const GIGAN_RADIUS := 10.0
+const GIGAN_INK := Color("#5a2a7a")
 ## The Carte across both pages: 2 px per tile (or the whole town at a glance), panned with the
 ## directions.
 const MAP_RECT := Rect2(42, 58, 396, 158)
@@ -143,11 +153,13 @@ func _player() -> Player:
 
 func _rows() -> int:
 	match chapter:
-		0:
+		ARSENAL:
 			return Weapons.ALL.size()
-		1:
+		GIGANS:
+			return Gigans.ALL.size()
+		SKILLS:
 			return Skills.ALL.size()
-		2:
+		TECHNIQUES:
 			return Techniques.ALL.size()
 		QUESTS:
 			return maxi(1, _quests(_player().arsenal).size())
@@ -156,22 +168,27 @@ func _rows() -> int:
 
 func _navigate(arsenal: Arsenal) -> void:
 	var step := int(MenuInput.down()) - int(MenuInput.up())
-	if chapter == 1:
+	if chapter == SKILLS:
 		_move_in_rose(Vector2(MenuInput.sideways(), step))
+	elif chapter == GIGANS:
+		_move_in_grid(MenuInput.sideways() + step * GIGAN_COLUMNS)
 	elif step != 0:
 		_move_to((cursor + step + _rows()) % _rows())
 	var jump := Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"ui_accept")
 	var attack := Input.is_action_just_pressed(&"attack")
 	match chapter:
-		0:
+		ARSENAL:
 			var weapon: StringName = Weapons.ALL.keys()[cursor]
 			if (jump or attack) and arsenal.levels.has(weapon) and arsenal.equip(weapon, 0 if jump else 1):
 				Sound.play(&"gigan", 0.0, -6.0)
-		1:
+		GIGANS:
+			if jump or attack:
+				Sound.play(&"gigan" if arsenal.toggle_gigan(Gigans.ALL.keys()[cursor]) else &"menu_move", 0.0, -6.0)
+		SKILLS:
 			if jump or attack:
 				var skill := _skill_at(cursor)
 				Sound.play(&"gigan" if arsenal.learn(skill) else &"menu_move", 0.0, -6.0)
-		2:
+		TECHNIQUES:
 			if (jump or attack) and arsenal.equip_technique(Techniques.ALL.keys()[cursor]):
 				Sound.play(&"gigan", 0.0, -6.0)
 
@@ -243,13 +260,15 @@ func _draw_book() -> void:
 	_draw_paper(LEFT, 1.0)
 	_draw_paper(RIGHT, -1.0)
 	match chapter:
-		0:
+		ARSENAL:
 			_draw_arsenal(arsenal)
-		1:
+		GIGANS:
+			_draw_gigans(arsenal)
+		SKILLS:
 			_draw_skills(arsenal)
-		2:
+		TECHNIQUES:
 			_draw_techniques(arsenal, player.fervour)
-		3:
+		BESTIARY:
 			_draw_bestiary(arsenal)
 		QUESTS:
 			_draw_quests(arsenal)
@@ -267,7 +286,7 @@ func _draw_ribbons() -> void:
 	for i in CHAPTERS.size():
 		var current := i == chapter
 		var height := 17.0 if current else 13.0
-		var tab := Rect2(COVER.position.x + i * width + 5, COVER.position.y - height, width - 10, height + 2)
+		var tab := Rect2(COVER.position.x + i * width + 3, COVER.position.y - height, width - 6, height + 2)
 		var shape := _rounded_top(tab, 4.0)
 		_canvas.draw_colored_polygon(_rounded_top(tab.grow(1.0), 5.0), Color.BLACK)
 		_canvas.draw_colored_polygon(shape, Color("#7a1c14") if current else LEATHER.lightened(0.12))
@@ -275,7 +294,7 @@ func _draw_ribbons() -> void:
 		if current:
 			_canvas.draw_rect(Rect2(tab.position + Vector2(2, 2), Vector2(tab.size.x - 4, 3)), Color(1, 0.8, 0.5, 0.12))
 			_canvas.draw_colored_polygon(Hud.diamond(Vector2(tab.get_center().x, tab.position.y + 2.5), 2.0), GOLD)
-		_text(tab.position + Vector2(0, 10.5), CHAPTERS[i], GOLD.lightened(0.2) if current else Color("#a89070"), 10, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
+		_text(tab.position + Vector2(0, 10.5), CHAPTERS[i], GOLD.lightened(0.2) if current else Color("#a89070"), 9, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
 
 
 ## A rectangle with its top corners rounded off, as a closed polygon.
@@ -721,6 +740,62 @@ func _draw_bestiary(arsenal: Arsenal) -> void:
 	_paragraph(RIGHT.position + Vector2(12, 172), "Conseil : " + data.tip, FADED, RIGHT.size.x - 24)
 
 
+## Moves the cursor `step` medallions along the grid (a row is GIGAN_COLUMNS), staying inside it.
+func _move_in_grid(step: int) -> void:
+	if step != 0:
+		_move_to(clampi(cursor + step, 0, Gigans.ALL.size() - 1))
+
+
+## Left, the notches and every Gigan as a medallion in its slot — worn ones gilt, unfound ones a
+## dotted ring; right, the chosen one.
+func _draw_gigans(arsenal: Arsenal) -> void:
+	_draw_title(LEFT, "Gigans")
+	var used := arsenal.notches_used()
+	_text(LEFT.position + Vector2(10, 46), "Crans", FADED)
+	for notch in arsenal.notches:
+		var at := LEFT.position + Vector2(44 + notch * 9, 42)
+		_canvas.draw_colored_polygon(Hud.diamond(at, 3.6), INK)
+		_canvas.draw_colored_polygon(Hud.diamond(at, 2.6), GIGAN_INK.lightened(0.3) if notch < used else PAPER)
+	_text(LEFT.position + Vector2(10, 58), "%d / %d trouvés" % [arsenal.gigans_owned.size(), Gigans.ALL.size()], FADED, 9)
+	var ids: Array = Gigans.ALL.keys()
+	for i in ids.size():
+		var id: StringName = ids[i]
+		var at := LEFT.position + Vector2(25 + (i % GIGAN_COLUMNS) * GIGAN_GAP, 82 + (i / GIGAN_COLUMNS) * GIGAN_GAP)
+		if i == cursor:
+			_canvas.draw_circle(at, GIGAN_RADIUS + 3.5, Color(RED_INK, 0.25))
+			_canvas.draw_arc(at, GIGAN_RADIUS + 3.5, 0.0, TAU, 24, RED_INK, 1.0)
+		_draw_medallion(id, at, arsenal)
+	var selected: StringName = ids[cursor]
+	if selected not in arsenal.gigans_owned:
+		_draw_title(RIGHT, "???")
+		_paragraph(RIGHT.position + Vector2(12, 56), "Un Gigan qu'Ysolde n'a pas encore trouvé. Les autels en gardent, les champions et les boss en laissent, les habitants en donnent pour un service rendu.", FADED, RIGHT.size.x - 24)
+		return
+	var gigan: Dictionary = Gigans.ALL[selected]
+	_draw_title(RIGHT, Gigans.short(selected))
+	for k in gigan.cost:
+		_canvas.draw_colored_polygon(Hud.diamond(RIGHT.position + Vector2(RIGHT.size.x / 2.0 + (k - (gigan.cost - 1) / 2.0) * 9.0, 48), 3.2), GIGAN_INK)
+	_paragraph(RIGHT.position + Vector2(12, 66), gigan.text, INK, RIGHT.size.x - 24)
+	var state := "Porté."
+	if not arsenal.wears(selected):
+		state = "Prêt à porter." if used + gigan.cost <= arsenal.notches else "Pas assez de crans libres."
+	_text(RIGHT.position + Vector2(12, RIGHT.size.y - 24), state, RED_INK if arsenal.wears(selected) else FADED)
+
+
+## A Gigan's bronze medallion with its initial; gilt and ringed in red when worn.
+func _draw_medallion(id: StringName, at: Vector2, arsenal: Arsenal) -> void:
+	if id not in arsenal.gigans_owned:
+		for k in 12:
+			_canvas.draw_arc(at, GIGAN_RADIUS - 2.0, k * TAU / 12.0, k * TAU / 12.0 + 0.25, 3, FADED, 1.0)
+		return
+	var worn := arsenal.wears(id)
+	_canvas.draw_circle(at, GIGAN_RADIUS, INK)
+	_canvas.draw_circle(at, GIGAN_RADIUS - 1.5, Color("#c98a3a") if worn else Color("#8a6a4a"))
+	_canvas.draw_arc(at, GIGAN_RADIUS - 3.5, 0.0, TAU, 20, Color(INK, 0.5), 0.6)
+	_canvas.draw_string(Fonts.TITLE, at + Vector2(-GIGAN_RADIUS, 4.5), Gigans.short(id).left(1), HORIZONTAL_ALIGNMENT_CENTER, GIGAN_RADIUS * 2.0, 13, INK)
+	if worn:
+		_canvas.draw_arc(at, GIGAN_RADIUS + 1.2, 0.0, TAU, 24, RED_INK, 1.2)
+
+
 ## The quests offered so far, in the order they were asked.
 func _quests(arsenal: Arsenal) -> Array:
 	return Quests.ALL.keys().filter(func(id: StringName) -> bool: return Quests.offered(id, arsenal))
@@ -942,7 +1017,9 @@ func _draw_hints() -> void:
 	var hint := "%s / %s : chapitre   ·   Saut : choisir" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
 	if chapter == MAP:
 		hint = "%s / %s : chapitre   ·   Saut / Attaque : repères   ·   %s : zoom" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family), ControllerGlyphs.label(&"dash", family)]
-	if chapter == 0:
+	if chapter == GIGANS:
+		hint = "%s / %s : chapitre   ·   Saut : porter / ôter" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
+	if chapter == ARSENAL:
 		hint = "%s / %s : chapitre   ·   Saut : main A   ·   Attaque : main B" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
 	hint += "   ·   %s : fermer" % ControllerGlyphs.label(&"book", family)
 	_canvas.draw_string_outline(_font(), Vector2(0, 264), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 11, 3, Color.BLACK)
