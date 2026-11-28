@@ -412,3 +412,38 @@ beaux, une nuit lisible, des mini-boss et des quêtes secondaires.
   **Briser la Veuve** toujours possible ; **Le treizième coup** demande une Fêlure au tiers au plus
   et douze Délivrés ; **Rester** n'apparaît qu'à Fêlure pleine. La fin choisie est racontée ligne
   à ligne sur fond noir, gardée dans la sauvegarde (`ending:id`), puis le titre revient.
+
+### 8.14 Refuges, capacités, l'Autre Rive et la treizième heure (2026-11-28)
+
+- **Corrections de jeu** : les planches ont leur propre couche à sens unique (`Planks`), les
+  murs se dessinent par-dessus armes et effets (`Room.WALL_Z`), les pointes ne mordent que par
+  leurs dents (`SPIKE_HEIGHT`), aucun coup ne traverse la pierre (`Player._in_sight`), la parade
+  ne prend que les Redites et leurs projectiles, l'esquive laisse un court repos (`dodgeRest`),
+  et les sorties restent scellées tant qu'une grille de boss est baissée.
+- **Redites** : elles voient moins loin et pas à travers la pierre (`Enemy.spot_player`), ne
+  tremblent plus face à Ysolde, évitent vide et pointes, sautent les marches ; chacune a son coup
+  (le loup court, le squelette griffe, l'araignée bondit). À l'arrivée dans une salle, aucune
+  Redite près d'Ysolde (`ARRIVAL_CLEAR`), un temps de calme pour les autres.
+- **Capacités gagnées** : le double saut (Ailes de cire, le Cocher) et l'escalade des murs
+  (Griffes du sonneur, la Jument) se gagnent sur les boss (`Game.ABILITIES`).
+- **La Ville basse est un refuge** : pas de Redites dans ses rues, aucune autour d'un Cierge,
+  d'un habitant ou d'une porte (`Game.HAVEN_RADIUS`). On entre dans l'auberge, la boutique et
+  l'église (`Door`, intérieurs dans `scenes/interiors/`, hors de la Carte) ; Margot, Bastien et
+  le père Anselme y tiennent comptoir (`Shop`). Les ressources s'achètent ou se cherchent, les
+  Cierges votifs sont réduits et posés en lieu sûr, le Bronze tombe deux fois moins.
+- **Champions** : à l'approche ils ferment leur arène de murs de lumière (`ArenaWall`) jusqu'à
+  leur chute ; leur barre est encadrée comme celle d'un boss.
+- **Boss** : courte cinématique d'entrée (caméra, rugissement), arène remodelée à chaque phase
+  (planches déplacées en II, pointes contre les murs en III, `Room.reshape`). Après les deux
+  premiers (Cocher, Bête infernale), les boss tirent leurs attaques au hasard
+  (`Boss.random_patterns`) et ont plus de vie.
+- **Les fins** sont des cinématiques (`Cinematic` : décors qui dérivent, bandes noires, Ysolde,
+  la Veuve, la lanterne).
+- **L'Autre Rive** (zone `rive`, « la treizième heure ») : une fois une fin racontée, le passeur
+  du quai de la Ville basse (`Ferry`, glyphe `F`) y mène en barque. Débarcadère (Ombeline, qui
+  donne deux quêtes), Foire aux Masques, Chapiteau du **Clown** (`Q`) : dès sa phase II il prend
+  au hasard le visage d'un boss déjà vaincu, qui combat avec toutes ses attaques sur la vie du
+  Clown, et le quitte au bout d'un temps ou à genoux. Sa chute raconte l'épilogue.
+- **Complétion** (`Completion`, dans le Livre, page Quêtes) : 100 % pour Sainte-Vesprée ; 12 %
+  cachés pour l'Autre Rive, qui n'apparaissent qu'une fois la nuit finie (jusqu'à 112 %).
+- Un autel de Gigan vidé le reste (`altar:room:x:y`) ; la hache est à double tranchant.
