@@ -279,3 +279,22 @@ func test_she_cannot_jump_out_over_an_open_sky() -> void:
 		await t.physics_frames(1)
 	t.ok(body.position.y >= 16.0 - 0.5, "the sky is closed one tile up (y %s)" % body.position.y)
 	room.queue_free()
+
+
+## No screen of any room holds more than MOST_PER_SCREEN Redites (champions included): a zone is
+## crossed, not besieged.
+func test_no_screen_is_crowded_with_redites() -> void:
+	const MOST_PER_SCREEN := 3
+	var screen := Vector2i(30, 17)
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if not file.ends_with(".tscn"):
+			continue
+		var room: Room = load("res://scenes/rooms/" + file).instantiate()
+		var foes: Array = RoomLayout.parse(room.layout).entities.filter(func(entity: Array) -> bool: return entity[0] in "hgswzjiM" or Champion.ALL.has(entity[0])).map(func(entity: Array) -> Vector2i: return entity[1])
+		room.free()
+		var worst := 0
+		for foe: Vector2i in foes:
+			for corner in [foe, foe - screen + Vector2i.ONE, Vector2i(foe.x, foe.y - screen.y + 1), Vector2i(foe.x - screen.x + 1, foe.y)]:
+				var window := Rect2i(corner, screen)
+				worst = maxi(worst, foes.filter(func(other: Vector2i) -> bool: return window.has_point(other)).size())
+		t.ok(worst <= MOST_PER_SCREEN, "%s: at most %d Redites on one screen (%d)" % [file, MOST_PER_SCREEN, worst])
