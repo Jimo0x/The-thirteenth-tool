@@ -104,7 +104,7 @@ func test_meeting_a_boss_talks_once_then_names_it() -> void:
 	t.ok(intro.lines.size() > 0, "the first meeting has words")
 	t.ok(not mare.is_physics_processing(), "the mare waits while they speak")
 	t.ok(not game.player.is_physics_processing(), "and so does Ysolde")
-	await t.create_timer(BossIntro.BARS_TIME + 0.05).timeout
+	await t.create_timer(BossIntro.REVEAL_TIME + 0.1).timeout
 	for i in intro.lines.size() * 2:
 		intro.advance()
 	t.ok(mare.is_physics_processing(), "after the last line the fight begins")

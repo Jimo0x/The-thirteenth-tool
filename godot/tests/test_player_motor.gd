@@ -179,6 +179,18 @@ func test_a_dodge_with_no_direction_hops_back() -> void:
 	t.eq(motor.facing, 1, "without turning round")
 
 
+func test_a_hop_off_a_ledge_gives_the_stick_back() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.roll_pressed = true
+	_step(motor, input, true)
+	_step(motor, input, false, 0, int(P.backhopTime / DT) + 2)
+	t.ok(motor.state != &"backhop", "still falling, the hop is over")
+	input.right = true
+	_step(motor, input, false, 0, 10)
+	t.ok(motor.velocity.x > 0.0, "and she steers again")
+
+
 func test_a_dodge_in_the_air_dashes_once() -> void:
 	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
@@ -197,6 +209,23 @@ func test_a_dodge_in_the_air_dashes_once() -> void:
 	input.roll_pressed = true
 	_step(motor, input, false)
 	t.eq(motor.state, &"dash", "the floor gives it back")
+
+
+func test_dashes_need_a_breath_between_them() -> void:
+	var motor := PlayerMotor.new()
+	motor.air_dashes = 2
+	var input := MotorInput.new()
+	_step(motor, input, true)
+	input.roll_pressed = true
+	_step(motor, input, false)
+	_step(motor, input, false, 0, int(P.airDashTime / DT) + 1)
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.ok(motor.state != &"dash", "not straight out of the last one")
+	_step(motor, input, false, 0, int(P.dodgeRest / DT) + 1)
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.eq(motor.state, &"dash", "a moment later, the second dash")
 
 
 func test_down_held_while_falling_dives() -> void:

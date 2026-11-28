@@ -73,9 +73,12 @@ const ONE_SHOTS: Array[StringName] = [&"land"]
 static var MOVESETS := {&"sword": SwordMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"axe": AxeMoves}
 const BASE_MAX_HP := 100
 const PALE_DAWN_HP := 25
-const PARRY_WINDOW := 0.18
-const PARRY_RECOVERY := 0.35
+## A parry turns aside a foe's blow or a missile, nothing else (spikes, rings, fire, breath).
+const PARRY_WINDOW := 0.14
+const PARRY_RECOVERY := 0.5
 const PARRY_STAGGER := 1.2
+## A boss parried only loses its footing for this share of PARRY_STAGGER.
+const BOSS_PARRY_SHARE := 0.4
 const RIPOSTE := 2.0
 const STRONG_RIPOSTE := 3.0
 const PARRY_COLOR := Color(1.4, 2.0, 2.4)
@@ -157,6 +160,8 @@ var _outline_material: ShaderMaterial
 ## Dernier souffle is ready again after a Cierge or a death.
 var second_wind := true
 var _dance_cooldown := 0.0
+## Where a cutscene points the camera, from her (BossIntro).
+var camera_focus := Vector2.ZERO
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _shape: CollisionShape2D = $Shape
@@ -181,7 +186,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_camera.offset = GameFeel.shake_offset
+	_camera.offset = GameFeel.shake_offset + camera_focus
 	_camera.position.x = move_toward(_camera.position.x, motor.facing * LOOK_AHEAD, LOOK_AHEAD * LOOK_AHEAD_SPEED * delta)
 	var rest := Vector2.ONE * (ROLL_SCALE if motor.state == &"roll" else 1.0)
 	if _sprite.animation == &"idle":  # she breathes, standing still: the chest rises, the feet stay
@@ -235,7 +240,7 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 	if motor.roll_invulnerable:
 		_dance()
 		return
-	if is_parrying():
+	if is_parrying() and (source is Enemy or source is Projectile):
 		_parry(source)
 		return
 	if arsenal.has_skill(&"peau_bronze"):
@@ -294,7 +299,7 @@ func _parry(source: Node) -> void:
 	if source is Projectile:
 		source.reflect()
 	elif source != null and source.has_method(&"stagger"):
-		source.stagger(PARRY_STAGGER * (2.0 if arsenal.has_skill(&"contre") else 1.0))
+		source.stagger(PARRY_STAGGER * (2.0 if arsenal.has_skill(&"contre") else 1.0) * (BOSS_PARRY_SHARE if source is Boss else 1.0))
 	if arsenal.wears(&"tocsin"):
 		Shockwave.spawn(get_parent(), global_position, PARRY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
 		Sound.play(&"bell", 0.0, -6.0)
@@ -332,7 +337,7 @@ func hit_box(size: Vector2, centre: Vector2, damage: int, effects: Dictionary, a
 func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[Node], tint: Color) -> bool:
 	var landed := false
 	for target in Combat.overlapping(self, rect, Combat.ENEMY | Combat.HAZARD):
-		if target in already_hit:
+		if target in already_hit or not _in_sight(target, rect):
 			continue
 		already_hit.append(target)
 		if Combat.strike(target, damage_against(target, damage), global_position.x, effects):
@@ -344,6 +349,16 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 		elif Combat.is_hazard(target):
 			landed = true
 	return landed
+
+
+## A blow does not pass through stone, a plank or a gate: a foe is struck only if nothing solid
+## stands between her body and the part of it inside the blow.
+func _in_sight(target: Node, rect: Rect2) -> bool:
+	if not target is Enemy:
+		return true
+	var aim: Vector2 = target.global_position.clamp(rect.position, rect.end)
+	var query := PhysicsRayQueryParameters2D.create(global_position + _shape.position, aim, Combat.WORLD, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## A blow's damage on this target: Main lourde on the stunned, Fléau des géants on bosses.
@@ -459,6 +474,7 @@ func respawn_at(pos: Vector2) -> void:
 	_chain = 0
 	_chain_left = 0.0
 	_zip_target = Vector2.INF
+	camera_focus = Vector2.ZERO
 	fervour = 0.0
 	second_wind = true
 	_technique_left = 0.0
@@ -664,6 +680,32 @@ func _set_low(low: bool) -> void:
 		return
 	_shape.shape.size = size
 	_shape.position.y = (BODY_SIZE.y - size.y) / 2.0
+	_step_out_of_walls()
+
+
+## The roll's box is wider than her standing one: started against a wall, it would sit inside the
+## stone and be pushed out anywhere, through the floor at worst. She steps aside out of it instead.
+func _step_out_of_walls() -> void:
+	var half_growth := ceili((ROLL_SIZE.x - STANDING_SIZE.x) / 2.0)
+	for shift in range(0, half_growth + 1):
+		for side in ([1] if shift == 0 else [-1, 1]):
+			var aside := Vector2(shift * side, 0.0)
+			if _box_is_free(aside):
+				global_position += aside
+				return
+
+
+## Her box moved by `offset` overlaps no stone (shrunk a pixel so the floor she stands on and a
+## wall she only touches do not count).
+func _box_is_free(offset: Vector2) -> bool:
+	var probe := RectangleShape2D.new()
+	probe.size = _shape.shape.size - Vector2(2, 2)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = probe
+	query.transform = Transform2D(0.0, global_position + _shape.position + offset)
+	query.collision_mask = Combat.WORLD
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Rolling spins the sprite about the middle of the low body; otherwise it stands on the feet.

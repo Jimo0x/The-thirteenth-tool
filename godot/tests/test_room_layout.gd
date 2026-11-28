@@ -178,6 +178,20 @@ func test_one_way_tile_catches_a_falling_body() -> void:
 	room.queue_free()
 
 
+func test_hall_ledge_corners_are_solid_from_below() -> void:
+	var room := Room.new()
+	room.biome = &"hall"
+	room.layout = "........\n........\n........\n...###..\n........\n........\n........\n########"
+	t.root.add_child(room)
+	var body := _body_at(room, Vector2(56, 90))  # under the ledge's left corner
+	for i in 30:
+		body.velocity = Vector2(0, -200)
+		body.move_and_slide()
+		await t.physics_frames(1)
+	t.ok(body.position.y > 64.0, "the château's corner stone stops her head (y %s)" % body.position.y)
+	room.queue_free()
+
+
 func test_a_false_wall_breaks_open_for_good() -> void:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	t.root.add_child(player)
@@ -223,3 +237,32 @@ func test_no_room_has_a_two_tile_high_gap() -> void:
 				if top >= 0 and y - top == 2:
 					low.append(Vector2i(x, y))
 		t.ok(low.is_empty(), "%s: no 2-tile gap %s" % [file, low])
+
+
+func test_a_gate_column_has_stone_over_it() -> void:
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if not file.ends_with(".tscn"):
+			continue
+		var room: Room = load("res://scenes/rooms/" + file).instantiate()
+		var layout := RoomLayout.parse(room.layout)
+		room.free()
+		var gates: Array = layout.entities.filter(func(entity: Array) -> bool: return entity[0] == "G").map(func(entity: Array) -> Vector2i: return entity[1])
+		var standable := gates.filter(func(cell: Vector2i) -> bool: return not cell + Vector2i.UP in gates and not layout.is_solid(cell.x, cell.y - 1))
+		t.ok(standable.is_empty(), "%s: no gate to stand on %s" % [file, standable])
+
+
+func test_no_way_out_while_the_gates_are_down() -> void:
+	var room := _instantiate_test_room()
+	var gate := Gate.new()
+	gate.position = Vector2(-64, 0)
+	room.add_child(gate)
+	gate.set_physics_process(false)  # held shut, as while its boss stands
+	var exit: RoomExit = room.get_node("Exit")
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	room.add_child(player)
+	player.global_position = exit.global_position
+	var received := []
+	exit.entered.connect(func(path, spawn): received.append([path, spawn]))
+	await t.physics_frames(3)
+	t.eq(received, [], "the exit stays shut behind a closed gate")
+	room.queue_free()

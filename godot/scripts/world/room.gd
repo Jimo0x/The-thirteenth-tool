@@ -8,6 +8,10 @@ const WORLD_LAYER := 1
 const HAZARD_LAYER := 1 << 5
 const BACKDROP_Z := -10
 const DECO_Z := 1
+## Solid stone is drawn over Ysolde, the foes and the blows (z 0..6): whatever pokes into a wall
+## (a cape, an axe head, the Lacot's tip, a slash) disappears behind it instead of over it.
+const WALL_Z := 7
+const SPIKE_HEIGHT := 12
 ## Layout glyph -> Pickup kind.
 const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur", "d": &"griffes"}
 const ENTITIES := {
@@ -280,16 +284,20 @@ static func _pair(pairs: Array, x: int, y: int) -> Vector2i:
 	return pair[posmod(x, 2)]
 
 
+## Spikes bite with their teeth, the lower SPIKE_HEIGHT of the cell: a pogo off their tips is safe.
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null:
 		return
-	var inset := Vector2(0.01, 0.01)
-	var top_left := ((player.global_position - global_position - Player.BODY_SIZE / 2.0 + inset) / TILE).floor()
-	var bottom_right := ((player.global_position - global_position + Player.BODY_SIZE / 2.0 - inset) / TILE).floor()
+	var body := Rect2(player.global_position - global_position - Player.BODY_SIZE / 2.0, Player.BODY_SIZE)
+	var top_left := (body.position / TILE).floor()
+	var bottom_right := (body.end / TILE).floor()
 	for y in range(int(top_left.y), int(bottom_right.y) + 1):
 		for x in range(int(top_left.x), int(bottom_right.x) + 1):
-			if _layout.cell(x, y) == RoomLayout.HAZARD:
+			if _layout.cell(x, y) != RoomLayout.HAZARD:
+				continue
+			var teeth := Rect2(x * TILE, (y + 1) * TILE - SPIKE_HEIGHT, TILE, SPIKE_HEIGHT)
+			if body.intersects(teeth):
 				player.hurt(20, global_position.x + (x + 0.5) * TILE)
 				return
 
@@ -335,6 +343,11 @@ func _build_atmosphere() -> void:
 func _build_tiles() -> void:
 	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
 	tiles.self_modulate = BIOMES[biome].tile_tint
+	tiles.z_index = WALL_Z
+	# Planks get a layer of their own: a biome may reuse a plank's picture for solid stone (the
+	# château's corners), and that stone must stay solid from every side.
+	var planks := _make_layer(&"Planks", WORLD_LAYER, true)
+	planks.self_modulate = BIOMES[biome].tile_tint
 	# Invisible blocks under the drawn spikes, so a down-swing can bounce on them.
 	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
 	var deco := _make_layer(&"Deco", 0)
@@ -354,14 +367,14 @@ func _build_tiles() -> void:
 					hazards.set_cell(Vector2i(x, y), 0, hazard)
 				RoomLayout.ONE_WAY:
 					var plank: Vector2i = _tiles.one_way[posmod(x, 2)]
-					tiles.set_cell(Vector2i(x, y), 0, plank)
+					planks.set_cell(Vector2i(x, y), 0, plank)
 					deco.set_cell(Vector2i(x, y - 1), 0, plank + DECO_ROW_OFFSET)
 
 
 func _build_rims() -> void:
 	var rims := Node2D.new()
 	rims.name = "Rims"
-	rims.z_index = DECO_Z
+	rims.z_index = WALL_Z + 1
 	rims.draw.connect(func() -> void:
 		for y in _layout.height:
 			for x in _layout.width:
@@ -389,7 +402,7 @@ func _build_spikes() -> void:
 			var base := Vector2(x, y + 1) * TILE
 			for i in 4:
 				var tooth := Polygon2D.new()
-				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -12), base + Vector2(i * 4 + 4, 0)])
+				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -SPIKE_HEIGHT), base + Vector2(i * 4 + 4, 0)])
 				tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
 				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
 				add_child(tooth)
@@ -520,8 +533,8 @@ func _open_wall(cells: Array[Vector2i]) -> void:
 	get_node(^"Rims").queue_redraw()
 
 
-## Every tile collides as a full square; one-way planks only from above.
-func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
+## Every tile collides as a full square; on a `one_way` layer only from above.
+func _make_layer(layer_name: StringName, collision_layer: int, one_way := false) -> TileMapLayer:
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
 	if collision_layer != 0:
@@ -544,7 +557,7 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 			var data := source.get_tile_data(coords, 0)
 			data.add_collision_polygon(0)
 			data.set_collision_polygon_points(0, 0, square)
-			data.set_collision_polygon_one_way(0, 0, coords in _tiles.one_way)
+			data.set_collision_polygon_one_way(0, 0, one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

@@ -25,5 +25,10 @@ func ignore_until_left() -> void:
 
 
 func _on_body_entered(_body: Node2D) -> void:
-	if not _ignoring:
+	if not _ignoring and not sealed():
 		entered.emit(target_room, target_spawn)
+
+
+## A boss's gates are down: no way out of the room, whatever slips past the bars, until it falls.
+func sealed() -> bool:
+	return get_parent().find_children("*", "Gate", false, false).any(func(gate: Gate) -> bool: return not gate.is_open())

@@ -22,11 +22,15 @@ const PHYS := {
 	rollSpeed = 250.0,
 	rollTime = 0.32,
 	rollCooldown = 0.35,
+	## After any dodge (roll, dash) ends, a breath before the next one.
+	dodgeRest = 0.18,
 	rollIFrames = 0.26,
 	## Dodge with no direction: a quick hop backwards, still facing the foe.
 	backhopX = 170.0,
 	backhopY = 200.0,
 	backhopIFrames = 0.2,
+	## The hop gives her back the stick after this long, landed or not (a hop off a ledge).
+	backhopTime = 0.4,
 	## Dodge in the air: a flat dash, once per jump.
 	airDashSpeed = 290.0,
 	airDashTime = 0.16,

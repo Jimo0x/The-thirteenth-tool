@@ -18,7 +18,7 @@ var _hits := 0
 func _ready() -> void:
 	collision_layer = Combat.ENEMY  # where the weapons look for things to strike
 	collision_mask = 0
-	z_index = Room.DECO_Z + 1
+	z_index = Room.WALL_Z + 1
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
 	shape.shape.size = Vector2(Room.TILE, Room.TILE * cells.size())

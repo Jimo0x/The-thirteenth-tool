@@ -12,6 +12,9 @@ var _cache := {}
 var _music: Array[AudioStreamPlayer] = []
 var _current := 0
 var _track := &""
+## The fade running on each music player: a new one replaces it, so a fade-out started a moment
+## ago cannot stop a track that has since come back on that player.
+var _fades: Array[Tween] = [null, null]
 
 
 func _ready() -> void:
@@ -58,22 +61,30 @@ func music(track: StringName) -> void:
 	if track == _track:
 		return
 	_track = track
-	var old := _music[_current]
+	_fade(_current, SILENT_DB)
 	_current = 1 - _current
-	var new := _music[_current]
-	var fade := create_tween().set_parallel()
-	fade.tween_property(old, "volume_db", SILENT_DB, FADE)
-	fade.chain().tween_callback(old.stop)
 	if track == &"":
 		return
 	var path := MUSIC_DIR + track + ".ogg"
 	if not ResourceLoader.exists(path):
 		push_error("Sound: no music \"%s\". Add %s or fix the name." % [track, path])
 		return
+	var new := _music[_current]
 	new.stream = load(path)
 	new.volume_db = SILENT_DB
 	new.play()
-	create_tween().tween_property(new, "volume_db", 0.0, FADE)
+	_fade(_current, 0.0)
+
+
+## Fades music player `index` to `volume_db`; faded out, it stops.
+func _fade(index: int, volume_db: float) -> void:
+	if _fades[index] != null:
+		_fades[index].kill()
+	var player := _music[index]
+	_fades[index] = create_tween()
+	_fades[index].tween_property(player, "volume_db", volume_db, FADE)
+	if volume_db <= SILENT_DB:
+		_fades[index].tween_callback(player.stop)
 
 
 func current_track() -> StringName:

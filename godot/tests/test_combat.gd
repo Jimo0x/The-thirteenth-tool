@@ -94,6 +94,39 @@ func test_parry_staggers_a_hound_that_touches() -> void:
 	made[0].queue_free()
 
 
+func test_a_parry_does_not_turn_spikes_or_rings_aside() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player._parry_left = 1.0
+	player.hurt(20, player.global_position.x)
+	t.eq(player.health.hp, player.health.max_hp - 20, "spikes bite through a parry")
+	made[0].queue_free()
+
+
+func test_a_blow_does_not_pass_through_a_wall() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(4, 60)
+	wall.add_child(shape)
+	wall.position = Vector2(16, 10)
+	made[0].add_child(wall)
+	var hound := _hound(made[0], 26.0)
+	await t.physics_frames(2)
+	hound.stagger(5.0)
+	var hits: Array[Node] = []
+	t.ok(not player.hit_box(Vector2(60, 30), Vector2(20, 0), 10, {}, hits, Color.WHITE), "the blade stops at the stone")
+	t.eq(hound.health.hp, hound.max_hp, "the hound behind it is untouched")
+	wall.free()
+	hits.clear()
+	await t.physics_frames(1)
+	t.ok(player.hit_box(Vector2(60, 30), Vector2(20, 0), 10, {}, hits, Color.WHITE), "with the wall gone it lands")
+	made[0].queue_free()
+
+
 func test_burn_and_bronze() -> void:
 	var made := _world()
 	var hound := _hound(made[0], 200.0)

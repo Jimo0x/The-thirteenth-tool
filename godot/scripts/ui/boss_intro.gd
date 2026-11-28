@@ -1,8 +1,8 @@
 class_name BossIntro
 extends CanvasLayer
-## The meeting with a boss: black bars close in, the boss and Ysolde exchange a few lines (only
-## the first time), then the boss's name is struck along the bottom of the screen and the fight
-## begins.
+## The meeting with a boss: black bars close in, the camera slides over to the boss, which roars,
+## the boss and Ysolde exchange a few lines (only the first time), then the boss's name is struck
+## along the bottom of the screen, the camera comes back to her and the fight begins.
 
 signal finished
 
@@ -10,6 +10,12 @@ const BAR_HEIGHT := 34.0
 const BARS_TIME := 0.4
 const LETTERS_PER_SECOND := 42.0
 const CARD_TIME := 2.6
+## The camera's glide to the boss, the roar held there, and the glide back.
+const LOOK_TIME := 0.6
+const ROAR_TIME := 0.9
+const LOOK_BACK := 0.4
+## Everything before the words or the name card.
+const REVEAL_TIME := BARS_TIME + LOOK_TIME + ROAR_TIME
 const INK := Color("#e9d9b8")
 const YSOLDE := "Ysolde"
 const YSOLDE_COLOR := Color("#e0b0a0")
@@ -23,10 +29,12 @@ var _shown := 0.0
 var _bars := 0.0
 var _card := -1.0
 var _canvas: Control
+var _boss: Boss
 
 
 static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
 	var intro := BossIntro.new()
+	intro._boss = boss
 	intro.lines = boss.intro_lines() if with_words else []
 	intro.boss_name = boss.title()
 	intro.epithet = boss.epithet()
@@ -44,7 +52,19 @@ func _ready() -> void:
 	add_child(_canvas)
 	var close := create_tween()
 	close.tween_property(self, "_bars", 1.0, BARS_TIME)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player != null and is_instance_valid(_boss):
+		close.tween_property(player, "camera_focus", _boss.global_position - player.global_position, LOOK_TIME).set_trans(Tween.TRANS_SINE)
+	else:
+		close.tween_interval(LOOK_TIME)
+	close.tween_callback(_roar)
+	close.tween_interval(ROAR_TIME)
 	close.tween_callback(_next)
+
+
+func _roar() -> void:
+	Sound.play(&"roar", 0.0)
+	GameFeel.shake(6.0, ROAR_TIME * 0.7)
 
 
 func _process(delta: float) -> void:
@@ -82,6 +102,9 @@ func _next() -> void:
 	_card = 0.0
 	Sound.play(&"bell", 0.0, -4.0)
 	create_tween().tween_property(self, "_bars", 0.0, BARS_TIME)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player != null:
+		create_tween().tween_property(player, "camera_focus", Vector2.ZERO, LOOK_BACK).set_trans(Tween.TRANS_SINE)
 	finished.emit()
 
 

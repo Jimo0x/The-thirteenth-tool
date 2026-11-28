@@ -32,6 +32,7 @@ var _roll_cooldown := 0.0
 ## From a back hop until the feet touch down again.
 var _hopping := false
 var _hop_iframes := 0.0
+var _hop_left := 0.0
 var _dash_time := 0.0
 var _air_dashes_left := 1
 
@@ -63,8 +64,9 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	var turn := int(input.right) - int(input.left)
 	var want := 0 if crouching or rooted else turn
 	_hop_iframes = maxf(0.0, _hop_iframes - dt)
+	_hop_left = maxf(0.0, _hop_left - dt)
 	roll_invulnerable = _hop_iframes > 0.0
-	if _hopping and on_floor and velocity.y >= 0.0:
+	if _hopping and (_hop_left <= 0.0 or on_floor and velocity.y >= 0.0):
 		_hopping = false
 	if turn != 0 and not rooted and not _hopping:
 		facing = turn
@@ -140,7 +142,7 @@ func _start_roll(direction: int) -> void:
 	roll_dir = direction
 	_hopping = false
 	_roll_time = phys.rollTime
-	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
+	_roll_cooldown = maxf(phys.rollCooldown, phys.rollTime + phys.dodgeRest) * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
 	velocity = Vector2(roll_dir * phys.rollSpeed, maxf(velocity.y, 0.0))
@@ -151,6 +153,7 @@ func _start_backhop() -> void:
 	var phys := Tuning.PHYS
 	_hopping = true
 	_hop_iframes = phys.backhopIFrames
+	_hop_left = phys.backhopTime
 	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
@@ -163,6 +166,7 @@ func _start_dash(direction: int) -> void:
 	_air_dashes_left -= 1
 	_hopping = false
 	_dash_time = Tuning.PHYS.airDashTime
+	_roll_cooldown = (Tuning.PHYS.airDashTime + Tuning.PHYS.dodgeRest) * roll_cooldown_multiplier
 	velocity = Vector2(direction * Tuning.PHYS.airDashSpeed, 0.0)
 	state = &"dash"
 

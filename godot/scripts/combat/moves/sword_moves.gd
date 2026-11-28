@@ -63,7 +63,9 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 	if pressed and _busy_left <= Tuning.COMBAT.comboBuffer:
 		_queued = true
 	var progress := 1.0 - _busy_left / _length
-	if progress >= Tuning.COMBAT.activeFrom and progress <= Tuning.COMBAT.activeTo:
+	# The down-strike cuts from the first frame: falling fast, a late blade lands her on the spikes.
+	var active_from: float = 0.0 if _animation == &"sword_pogo" else Tuning.COMBAT.activeFrom
+	if progress >= active_from and progress <= Tuning.COMBAT.activeTo:
 		if not _smeared:
 			_smear()
 		var swing: Array = SWINGS[_animation]
