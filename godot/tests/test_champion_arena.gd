@@ -59,3 +59,43 @@ func test_the_fossoyeur_shuts_his_pit_bursts_out_speaks_then_fights() -> void:
 	t.ok(game.room.find_children("*", "Gate", false, false).is_empty() and game.room.find_children("*", "ChampionArena", false, false).is_empty(), "and the pit stays open and empty")
 	game.queue_free()
 	SaveGame.erase()
+
+
+## Every champion has a room of its own now, and after the words its signature: it lights up,
+## does what only it does, and gets its will back.
+func test_every_champion_waits_in_its_own_arena_and_opens_with_its_signature() -> void:
+	var arenas := {"2": "marais_nid", "3": "catacombes_chapelle", "4": "ville_guet", "5": "chateau_bailli", "6": "nef_choeur", "7": "douves_chenil"}
+	for glyph in arenas:
+		SaveGame.erase()
+		var game: Game = load("res://scenes/game.tscn").instantiate()
+		t.root.add_child(game)
+		await t.process_frame
+		game.load_room("res://scenes/rooms/%s.tscn" % arenas[glyph], &"start")
+		await t.physics_frames(3)
+		var found := game.room.find_children("*", "ChampionArena", false, false)
+		t.eq(found.size(), 1, "%s: an arena" % arenas[glyph])
+		var arena: ChampionArena = found[0]
+		t.eq(arena.glyph, glyph, "for %s" % Champion.ALL[glyph].name)
+		arena.begin()
+		var intro: BossIntro = null
+		for i in 60:
+			await t.root.get_tree().create_timer(0.1).timeout
+			var shown := game.find_children("*", "BossIntro", true, false)
+			if not shown.is_empty():
+				intro = shown[0]
+				break
+		t.ok(intro != null and arena.champion.visible, "%s makes its entrance, then speaks" % Champion.ALL[glyph].name)
+		t.eq(intro.lines.size(), 5, "five lines between them")
+		await t.root.get_tree().create_timer(BossIntro.REVEAL_TIME + 0.1).timeout
+		for i in intro.lines.size() * 2 + 2:
+			intro._shown = 1000.0
+			intro.advance()
+		await t.process_frame
+		var champion: Champion = arena.champion.find_children("*", "Champion", false, false)[0]
+		t.ok(champion._moving, "its signature first")
+		await t.root.get_tree().create_timer(4.5).timeout
+		t.ok(not champion._moving and arena.champion.can_process() and arena.champion.is_physics_processing(), "then it fights as its kind does")
+		t.ok(arena.champion.visible and Rect2(game.room.bounds).has_point(arena.champion.global_position), "still in its arena (%s)" % arena.champion.global_position)
+		game.queue_free()
+		await t.process_frame
+	SaveGame.erase()

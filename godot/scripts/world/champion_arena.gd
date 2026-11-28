@@ -3,7 +3,8 @@ extends Node2D
 ## A champion's own room. Ysolde walks in and nothing stirs; as she nears the far way out, the
 ## gates at both openings fall like a dungeon's and the champion makes its entrance where it
 ## waits (its `entrance`: &"ground" — the earth shakes and cracks, it bursts out and smashes the
-## floor coming down). Ysolde turns to face it and the camera holds the two of them; then they
+## floor coming down; &"above" — it drops from the dark of the vault and the floor cracks under
+## it; &"flare" — a ring of its colour bursts where it stands and it is there). Ysolde turns to face it and the camera holds the two of them; then they
 ## speak (the first time only), breathing and stirring as they talk, its name is struck, and
 ## the fight begins. Felled, it is gone for good and so are the gates (see Room).
 
@@ -24,6 +25,8 @@ const BREATH := 0.035
 const SWAY := 0.04
 const STEP := 7.0
 const LEAN := 0.12
+const DROP_HEIGHT := 180.0
+const DROP := 0.45
 
 signal started
 
@@ -104,12 +107,20 @@ func begin() -> void:
 	var scene := create_tween()
 	scene.tween_interval(0.5)
 	scene.tween_interval(LOOK)
-	scene.tween_callback(_rumble)
-	scene.tween_property(self, "_cracks", 0.6, RUMBLE)
-	scene.tween_callback(_burst_out)
-	scene.tween_property(champion, "position", _rest + Vector2(0, -BURST_HEIGHT), RISE).from(_rest + Vector2(0, 24)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	scene.tween_property(champion, "position", _rest, FALL).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	scene.tween_callback(_smash)
+	match _entrance():
+		&"ground":
+			scene.tween_callback(_rumble)
+			scene.tween_property(self, "_cracks", 0.6, RUMBLE)
+			scene.tween_callback(_burst_out)
+			scene.tween_property(champion, "position", _rest + Vector2(0, -BURST_HEIGHT), RISE).from(_rest + Vector2(0, 24)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			scene.tween_property(champion, "position", _rest, FALL).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			scene.tween_callback(_smash)
+		&"above":
+			scene.tween_callback(_appear)
+			scene.tween_property(champion, "position", _rest, DROP).from(_rest + Vector2(0, -DROP_HEIGHT)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			scene.tween_callback(_smash)
+		&"flare":
+			scene.tween_callback(_flare)
 	scene.tween_interval(0.5)
 	scene.tween_callback(_speak)
 
@@ -132,6 +143,27 @@ func _burst_out() -> void:
 	_throw_debris()
 	Sound.play(&"roar", 0.1)
 	GameFeel.shake(6.0, 0.3)
+
+
+func _entrance() -> StringName:
+	return Champion.ALL[glyph].entrance
+
+
+func _appear() -> void:
+	_burst = true
+	champion.visible = true
+	Sound.play(&"roar", 0.1)
+
+
+## A ring of its colour bursts where it stands, and it is there.
+func _flare() -> void:
+	_appear()
+	var color: Color = Champion.ALL[glyph].tint * 1.6
+	Shockwave.spawn(get_parent(), global_position, color, SMASH_RING, 0, 0)
+	ImpactFx.spawn(get_parent(), global_position + Vector2(0, -16), color, 56.0)
+	GameFeel.shake(6.0, 0.35)
+	GameFeel.hit_stop(0.1)
+	Sound.play(&"bell", 0.0, -2.0)
 
 
 func _smash() -> void:
@@ -197,8 +229,9 @@ func _fight() -> void:
 	for child in champion.get_children():
 		if child is Champion:
 			child.engaged = true  # its walls of light are the gates here
+			child.signature()
 	_player.set_physics_process(true)
-	Sound.music(&"cemetery")
+	Sound.music((get_parent() as Room).music if get_parent() is Room else &"cemetery")
 
 
 ## Clods and stones thrown up from where it breaks the ground.
@@ -224,7 +257,7 @@ func _throw_debris() -> void:
 
 ## Before: the open grave it digs, a mound and the shovel stuck in it. Then the earth cracks.
 func _draw() -> void:
-	if not _burst:
+	if not _burst and _entrance() == &"ground":
 		draw_colored_polygon(PackedVector2Array([Vector2(-22, 8), Vector2(-14, 1), Vector2(14, 1), Vector2(22, 8)]), EARTH)
 		draw_line(Vector2(-14, 1), Vector2(14, 1), EARTH_LIGHT, 1.0)
 		draw_line(Vector2(16, 6), Vector2(20, -14), Color("#5a4630"), 1.5)  # the shovel
