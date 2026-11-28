@@ -2,20 +2,25 @@ class_name Prieur
 extends FlyingBoss
 ## Boss — le Prieur Ailé: Bertrand Fondeur, Ysolde's father, who cast the Veuve with the stolen
 ## Clou de Vesprée in her bronze. He keeps the bell from his daughter, because he knows what it
-## cost. Phase I: molten bronze rains over Ysolde; the bell tolls a ring all round him; a swoop.
-## Phase II: moulds of bronze open under her and on either side, and he swoops twice. Phase III,
-## glowing like the furnace: the Twelve Strokes — twelve tolls, each raising bronze a step
-## further across the chamber, the twelfth a ring that fills it.
+## cost. He fights with the night itself. Phase I: shadows slip out of his robe and hunt Ysolde;
+## the bell tolls a ring all round him; a swoop. Phase II: lances of shadow cross the chamber from
+## its walls at her height; he puts out the light, and in the dark only a circle round her is left
+## while his shadows come; he swoops twice. Phase III: Midnight — the light dies and twelve tolls
+## ring, each driving a lance of shadow from one wall then the other, the twelfth a ring that
+## fills the chamber.
 
 const BRONZE := Color(2.4, 1.5, 0.6)
-const DROP_SPEED := 170.0
-const DROP_DAMAGE := 12
-const DROP_HEIGHT := 170.0
-const DROP_GAP := 34.0
+const SHADOW := Color(0.9, 0.35, 1.8)
+const SHADOWS := 3
+const SHADOW_SPEED := 80.0
+const SHADOW_TURN := 2.2
+const SHADOW_DAMAGE := 12
+const LANCE_WARNING := 0.7
+const LANCE_BURN := 0.3
+const LANCE_GAP := 30.0
+const ECLIPSE := 5.0
 const TOLL_RADIUS := [96.0, 120.0, 140.0]
 const TOLL_DAMAGE := 12
-const MOULD_WINDUP := 0.8
-const MOULD_GAP := 48.0
 const STROKES := 12
 const STROKE_TIME := 0.32
 const DIR := "res://assets/gothicvania/cocher/"
@@ -29,7 +34,6 @@ const TITLE := "Le Prieur Ailé"
 const TRACKS: Array[StringName] = [&"belfry", &"hell_beast_3", &"nightmare"]
 
 var _strokes_left := 0
-var _stroke_at := 0.0
 
 
 func _ready() -> void:
@@ -74,27 +78,32 @@ func music_track() -> StringName:
 
 func attacks() -> Array:
 	return [
-		[&"bronze", &"toll", &"swoop"],
-		[&"mould", &"swoop", &"bronze", &"toll", &"swoop"],
-		[&"strokes", &"bronze", &"swoop", &"mould", &"toll", &"strokes", &"swoop"],
+		[&"shadows", &"toll", &"swoop"],
+		[&"lances", &"swoop", &"eclipse", &"toll", &"lances", &"swoop"],
+		[&"strokes", &"shadows", &"swoop", &"lances", &"toll", &"eclipse", &"strokes", &"swoop"],
 	]
 
 
 func _begin_attack(attack: StringName, player: Player) -> void:
 	match attack:
-		&"bronze", &"toll":
+		&"shadows", &"toll":
 			_state_left = 0.75
 			_sprite.play(&"swing")
-		&"mould":
-			_state_left = MOULD_WINDUP + 0.4
+		&"lances":
+			_state_left = LANCE_WARNING + LANCE_BURN + 0.4
 			_flash_left = 0.2
-			_open_moulds(player)
+			_cast_lances(player)
+		&"eclipse":
+			_state_left = 1.2
+			_flash_left = 0.5
+			Eclipse.cast(get_parent(), player, ECLIPSE)
+			_loose_shadows(player)
 		&"strokes":
 			_strokes_left = STROKES
-			_stroke_at = player.global_position.x
 			_state_left = STROKE_TIME
 			_flash_left = 0.4
 			Sound.play(&"roar", 0.0, -2.0)
+			Eclipse.cast(get_parent(), player, STROKES * STROKE_TIME + 1.0)
 
 
 func _attack_step(player: Player) -> void:
@@ -105,21 +114,44 @@ func _attack_step(player: Player) -> void:
 		return
 	if _state_left > 0.0:
 		return
-	if state == &"bronze":
-		_pour(player)
+	if state == &"shadows":
+		_loose_shadows(player)
 	elif state == &"toll":
 		_toll(TOLL_RADIUS[phase - 1])
 	rest()
 
 
-## Molten bronze drips out of the dark in a line over Ysolde, one drop right above her.
-func _pour(player: Player) -> void:
-	var count := 5 + 2 * phase
-	Sound.play(&"fire")
-	for i in count:
-		var x := player.global_position.x + (i - (count - 1) / 2.0) * DROP_GAP + randf_range(-6.0, 6.0)
-		var at := Vector2(x, player.global_position.y - DROP_HEIGHT - absf(i - (count - 1) / 2.0) * 14.0)
-		Projectile.shoot(get_parent(), at, Vector2(0, DROP_SPEED), DROP_DAMAGE, Combat.PLAYER, BRONZE, Projectile.Look.FIREBALL)
+## Shadows slip out of his robe, slow, and turn to follow her.
+func _loose_shadows(player: Player) -> void:
+	Sound.play(&"wings", 0.1, -4.0)
+	for i in SHADOWS + phase - 1:
+		var out := Vector2.from_angle(PI / 2.0 + (i - (SHADOWS + phase - 2) / 2.0) * 0.9)
+		var shadow := Projectile.shoot(get_parent(), global_position + out * 14.0, out * SHADOW_SPEED, SHADOW_DAMAGE, Combat.PLAYER, SHADOW, Projectile.Look.FIREBALL)
+		shadow.seek = player
+		shadow.seek_turn = SHADOW_TURN
+
+
+## The width of the chamber, wall to wall.
+func _span() -> Rect2:
+	var room := get_parent() as Room
+	return Rect2(room.bounds) if room != null else Rect2(global_position.x - 240.0, 0, 480.0, 0)
+
+
+## A lance of shadow driven across the chamber from one wall at `height`.
+func _lance(height: float, from_left: bool, warn_for: float) -> void:
+	var span := _span()
+	var from := Vector2(span.position.x + Room.TILE if from_left else span.end.x - Room.TILE, height)
+	LightBeam.fire(get_parent(), from, 0.0 if from_left else PI, 0.0 if from_left else PI, span.size.x - Room.TILE * 2.0, warn_for, LANCE_BURN, SHADOW, true)
+
+
+## Lances of shadow at her height; from the second phase, one above and one below as well.
+func _cast_lances(player: Player) -> void:
+	var from_left := player.global_position.x > _span().get_center().x
+	_lance(player.global_position.y, from_left, LANCE_WARNING)
+	if phase == 1:
+		return
+	_lance(player.global_position.y - LANCE_GAP, not from_left, LANCE_WARNING + 0.25)
+	_lance(player.global_position.y + LANCE_GAP * 0.6, not from_left, LANCE_WARNING + 0.25)
 
 
 func _toll(radius: float) -> void:
@@ -128,26 +160,13 @@ func _toll(radius: float) -> void:
 	Shockwave.spawn(get_parent(), global_position, BRONZE, radius, TOLL_DAMAGE, Combat.PLAYER)
 
 
-## Bronze wells up where she stands and, from the second phase, a mould's width either side.
-func _open_moulds(player: Player) -> void:
-	var feet := Vector2(player.global_position.x, player.global_position.y + Player.BODY_SIZE.y / 2.0)
-	FirePillar.raise(get_parent(), feet, MOULD_WINDUP, BRONZE)
-	if phase == 1:
-		return
-	for i in range(1, 3):
-		for side in [-1.0, 1.0]:
-			FirePillar.raise(get_parent(), feet + Vector2(side * i * MOULD_GAP, 0), MOULD_WINDUP + i * 0.15, BRONZE)
-
-
-## One of the Twelve Strokes: a toll, and bronze rising a step further from where she stood,
-## back and forth across the chamber. The twelfth fills the chamber with its ring.
+## One of the Twelve Strokes: a toll, and a lance of shadow at her height, from one wall then the
+## other. The twelfth fills the chamber with its ring.
 func _strike_stroke(player: Player) -> void:
 	_strokes_left -= 1
 	_state_left = STROKE_TIME
-	var feet := player.global_position.y + Player.BODY_SIZE.y / 2.0
 	var step := STROKES - _strokes_left
-	var side := 1.0 if step % 2 == 0 else -1.0
-	FirePillar.raise(get_parent(), Vector2(_stroke_at + side * ceili(step / 2.0) * MOULD_GAP, feet), 0.5, BRONZE)
+	_lance(player.global_position.y, step % 2 == 0, 0.5)
 	Sound.play(&"bell", 0.05, -10.0 + step * 0.6)
 	if _strokes_left > 0:
 		return

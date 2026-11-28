@@ -233,7 +233,7 @@ func test_the_cocher_hovers_throws_lanterns_and_swoops() -> void:
 	made[0].queue_free()
 
 
-func test_the_angel_throws_feathers_and_raises_light_where_she_stands() -> void:
+func test_the_angel_throws_feathers_and_sweeps_a_ray_through_ysolde() -> void:
 	var made := _world()
 	var angel: Angel = load("res://scenes/enemies/angel.tscn").instantiate()
 	angel.position = Vector2(150, -60)
@@ -243,9 +243,10 @@ func test_the_angel_throws_feathers_and_raises_light_where_she_stands() -> void:
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.BLADE), "a fan of feathers")
 	angel.begin(&"light", made[1])
 	await t.physics_frames(2)
-	var pillars: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is FirePillar)
-	t.eq(pillars.size(), 1, "one column of light in the first phase")
-	t.near(pillars[0].global_position.x, made[1].global_position.x, 4.0, "under her")
+	var beams: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is LightBeam)
+	t.eq(beams.size(), 1, "one ray in the first phase")
+	var aim: float = (made[1].global_position - beams[0].global_position).angle()
+	t.ok(angle_difference(beams[0].angle_from, aim) * angle_difference(beams[0].angle_to, aim) < 0.0, "sweeping through where she stands")
 	made[0].queue_free()
 
 
@@ -268,10 +269,11 @@ func test_a_boss_kneels_then_evolves() -> void:
 	made[0].queue_free()
 
 
-## The third phases' own attacks: the Cocher drives his hearse across, raising ghost-fire behind
-## him; the Angel's Judgement marches columns of light across the room; the Prieur's Twelve
-## Strokes raise bronze a step further at each toll.
-func test_third_phase_attacks_raise_fire_across_the_room() -> void:
+## The third phases' own attacks, each of its own element: the Cocher drives his hearse across
+## with the dead grasping up behind him; the Angel's Judgement draws a constellation of burning
+## lines; the Prieur's Twelve Strokes put out the light and drive lances of shadow.
+func test_third_phase_attacks_are_each_their_own() -> void:
+	var made_of := {&"hearse": "GraveHand", &"judgement": "LightBeam", &"strokes": "LightBeam"}
 	for scene in ["res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn"]:
 		var made := _world()
 		var boss: FlyingBoss = load(scene).instantiate()
@@ -282,9 +284,13 @@ func test_third_phase_attacks_raise_fire_across_the_room() -> void:
 		var attack: StringName = boss.attacks()[2][0]
 		var start_x: float = boss.global_position.x
 		boss.begin(attack, made[1])
-		await t.physics_frames(100)  # past the hearse's windup and well into its drive
-		var pillars: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is FirePillar)
-		t.ok(pillars.size() >= 3, "%s's %s raises a row of fire (%d)" % [boss.title(), attack, pillars.size()])
+		# Past the hearse's windup and well into its drive; the constellation while it kindles.
+		await t.physics_frames(20 if attack == &"judgement" else 100)
+		var found: Array = made[0].find_children("*", made_of[attack], false, false)
+		t.ok(found.size() >= 3, "%s's %s: %d %s" % [boss.title(), attack, found.size(), made_of[attack]])
+		t.eq(made[0].find_children("*", "FirePillar", false, false).size(), 0, "and no fire: fire is the Bête's")
+		if attack == &"strokes":
+			t.eq(made[0].find_children("*", "Eclipse", false, false).size(), 1, "the light dies for Midnight")
 		if attack == &"hearse":
 			t.ok(boss.global_position.x < start_x - 40.0, "the hearse drives at Ysolde")
 		made[0].queue_free()
@@ -379,4 +385,25 @@ func test_double_jump_spreads_wings() -> void:
 	t.ok(player.velocity.y < -200.0, "a second jump in the air")
 	t.eq(player.motor.air_jumps_left, 0, "spends the wings")
 	t.eq(player.find_children("*", "WingsFx", false, false).size(), 1, "with wings")
+	made[0].queue_free()
+
+
+func test_the_cocher_raises_his_dead_and_they_go_with_him() -> void:
+	var made := _world()
+	var cocher: Cocher = load("res://scenes/enemies/cocher.tscn").instantiate()
+	cocher.position = Vector2(150, -40)
+	made[0].add_child(cocher)
+	await t.physics_frames(2)
+	cocher.phase = 2
+	cocher.begin(&"raise", made[1])
+	await t.physics_frames(60)
+	var dead: Array = made[0].find_children("*", "Skeleton", false, false)
+	t.eq(dead.size(), 2, "two of the drowned rise, one on either side of her")
+	cocher.begin(&"raise", made[1])
+	await t.physics_frames(60)
+	t.eq(made[0].find_children("*", "Skeleton", false, false).size(), Cocher.RAISED_AT_MOST, "never more than three")
+	cocher.phase = cocher.phases
+	cocher.take_hit(100000, 0.0)
+	await t.physics_frames(2)
+	t.eq(made[0].find_children("*", "Skeleton", false, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion()).size(), 0, "his dead do not outlast him")
 	made[0].queue_free()

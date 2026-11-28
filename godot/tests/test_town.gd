@@ -63,13 +63,18 @@ func test_mare_gallops_into_the_wall_and_staggers() -> void:
 	made[0].queue_free()
 
 
-func test_the_spectral_mare_leaves_fire_in_her_wake() -> void:
+func test_the_spectral_mare_looses_a_tornado_when_she_crashes() -> void:
 	var made := _world("res://scenes/enemies/nightmare.tscn", Vector2(300, 0))
 	var mare: Nightmare = made[1]
 	mare.random_patterns = false  # her gallop first, not a draw
 	mare.phase = 2
-	await t.physics_frames(int((Nightmare.REST + Nightmare.REAR) * 60.0) + 40)
-	t.ok(made[0].find_children("*", "FirePillar", false, false).size() > 0, "fire rises behind her")
+	for i in 400:
+		await t.physics_frames(1)
+		if mare.state == &"crash":
+			break
+	t.eq(mare.state, &"crash", "she gallops into the wall")
+	t.eq(made[0].find_children("*", "FirePillar", false, false).size(), 0, "no fire in her wake: she is the wind")
+	t.eq(made[0].find_children("*", "Tornado", false, false).size(), 1, "the wind she carried runs on as a tornado")
 	made[0].queue_free()
 
 

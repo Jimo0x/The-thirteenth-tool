@@ -23,6 +23,9 @@ var effects := {}
 var shooter: Player
 ## Bursts into a shockwave of this radius where it stops (0 = no burst).
 var blast_radius := 0.0
+## A soul or a shadow that follows its prey, turning towards it at `seek_turn` radians a second.
+var seek: Node2D
+var seek_turn := 0.0
 var _age := 0.0
 var _hit: Array[Node] = []
 var _trail := PackedVector2Array()
@@ -54,6 +57,7 @@ func reflect() -> void:
 	mask = Combat.ENEMY
 	color = Color(1.4, 2.0, 2.4)
 	damage *= 2
+	seek = null
 	_hit.clear()
 
 
@@ -63,6 +67,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	velocity.y += gravity * delta
+	if is_instance_valid(seek):
+		var wanted := (seek.global_position - global_position).angle()
+		velocity = velocity.rotated(clampf(angle_difference(velocity.angle(), wanted), -seek_turn * delta, seek_turn * delta))
 	var from := global_position
 	var to := from + velocity * delta
 	var space := get_world_2d().direct_space_state

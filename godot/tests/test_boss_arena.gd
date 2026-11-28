@@ -9,7 +9,7 @@ func test_a_late_boss_never_plays_the_same_attack_twice_running() -> void:
 	t.ok(boss.random_patterns, "the Jument draws her attacks")
 	var played: Array = []
 	for i in 40:
-		played.append(boss.next_attack([&"gallop", &"stamp", &"embers"]))
+		played.append(boss.next_attack([&"gallop", &"stamp", &"gale"]))
 	t.ok(range(1, played.size()).all(func(i: int) -> bool: return played[i] != played[i - 1]), "never twice running")
 	t.eq(played.reduce(func(seen: Array, attack: StringName) -> Array: return seen if attack in seen else seen + [attack], []).size(), 3, "but all of them in turn")
 	boss.free()
