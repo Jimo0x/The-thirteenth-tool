@@ -191,6 +191,14 @@ const BIOMES := {
 			[preload(SWAMP_DIR + "trees.png"), 0.42, 280.0, Color(0.75, 0.8, 0.72)],
 		],
 	},
+	## Indoors: a house's planks and stone, lamplight, no sky.
+	&"house": {
+		tiles = TOWN_TILES,
+		sky = Color("#1c130d"),
+		ambient = Color(1.0, 0.9, 0.78),
+		tile_tint = Color(1.15, 1.05, 0.95),
+		layers = [],
+	},
 	&"hall": {
 		tiles = HALL_TILES,
 		sky = Color("#0d1a1f"),
@@ -230,9 +238,14 @@ func _ready() -> void:
 	_build_rims()
 	_build_spikes()
 	_place_entities()
+	_build_bounds()
 	for marker in find_children("*", "Marker2D", false):
 		if marker.is_in_group(&"spawn"):
 			_spawns[marker.name] = marker.global_position
+
+
+func has_spawn(spawn_name: StringName) -> bool:
+	return _spawns.has(spawn_name)
 
 
 func spawn_position(spawn_name: StringName) -> Vector2:
@@ -252,6 +265,36 @@ func solid_rects(area: Rect2) -> Array[Rect2]:
 			if _layout.cell(x, y) == RoomLayout.SOLID:
 				rects.append(Rect2(global_position + Vector2(x, y) * TILE, Vector2(TILE, TILE)))
 	return rects
+
+
+## The sky over a street and any open edge are closed by unseen stone one tile outside the room,
+## except where an exit leads on: she can neither jump out of the scenery nor walk off it.
+func _build_bounds() -> void:
+	var ways_out: Array[Rect2] = []
+	for exit in find_children("*", "RoomExit", false, false):
+		for shape: CollisionShape2D in exit.find_children("*", "CollisionShape2D", false, false):
+			var size: Vector2 = shape.shape.size
+			ways_out.append(Rect2(exit.position + shape.position - size / 2.0, size).grow(TILE / 2.0))
+	var edge := PackedVector2Array()
+	for x in _layout.width:
+		edge.append(Vector2(x, -1))
+	for y in _layout.height:
+		edge.append(Vector2(-1, y))
+		edge.append(Vector2(_layout.width, y))
+	var bounds_body := StaticBody2D.new()
+	bounds_body.name = "Bounds"
+	bounds_body.collision_layer = WORLD_LAYER
+	for cell in edge:
+		var inner := Vector2i(clampi(int(cell.x), 0, _layout.width - 1), clampi(int(cell.y), 0, _layout.height - 1))
+		var rect := Rect2(cell * TILE, Vector2(TILE, TILE))
+		if _layout.is_solid(inner.x, inner.y) or ways_out.any(func(way: Rect2) -> bool: return way.intersects(rect)):
+			continue
+		var shape := CollisionShape2D.new()
+		shape.shape = RectangleShape2D.new()
+		shape.shape.size = rect.size
+		shape.position = rect.get_center()
+		bounds_body.add_child(shape)
+	add_child(bounds_body)
 
 
 ## Atlas coordinates for the solid cell at (x, y), and the cap to draw above it (or -1, -1).
@@ -416,6 +459,11 @@ func _place_entities() -> void:
 			continue
 		if Prop.KINDS.has(entity[0]):
 			add_child(Prop.make(entity[0], entity[1]))
+			if entity[0] == "H":
+				_place_door(Door.of_house(room_id, entity[1]), entity[1])
+			continue
+		if entity[0] == "D":
+			_place_door(Door.way_out(room_id), entity[1])
 			continue
 		if entity[0] == "*":
 			node = Torch.new()
@@ -479,6 +527,15 @@ func _place_entities() -> void:
 			continue
 		node.position = (Vector2(entity[1]) + Vector2(0.5, 0.5)) * TILE
 		add_child(node)
+
+
+## A door stands on the floor of its cell; the street spawn in front of a house's door is named
+## after the house (Door.spawn_name) so its way out lands her there.
+func _place_door(door: Door, cell: Vector2i) -> void:
+	door.position = Vector2((cell.x + 0.5) * TILE, (cell.y + 1) * TILE - Player.BODY_SIZE.y / 2.0)
+	add_child(door)
+	if door.target_room != "" and not door.target_room.begins_with(Door.STREETS_DIR):
+		_spawns[Door.spawn_name(door.target_room)] = door.global_position
 
 
 ## Runs of W stacked in a column, top cell first: each run is one false wall.

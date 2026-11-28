@@ -7,6 +7,8 @@ const BOSS_CIRE := 5
 ## the others hold still for ARRIVAL_CALM before they notice her.
 const ARRIVAL_CLEAR := 56.0
 const ARRIVAL_CALM := 1.0
+## Around a Cierge votif, a townsperson or a house's door no Redite stands: those are havens.
+const HAVEN_RADIUS := 160.0
 ## What a boss leaves behind besides its technique: the abilities that open the rest of the night.
 const ABILITIES := {
 	&"cocher": [Arsenal.ABILITY_WINGS, "Ailes de cire : un second saut, en plein air"],
@@ -60,7 +62,7 @@ func _respawn() -> void:
 		player.respawn_at(room.spawn_position(&"start"))
 		return
 	load_room(checkpoint_room, &"shrine")
-	player.respawn_at(room.spawn_position(&"shrine"))
+	player.respawn_at(player.global_position)
 
 
 ## The first time Ysolde enters a zone, its hour of Aubin's night is struck (see WorldMap.ZONES).
@@ -91,7 +93,8 @@ func load_room(path: String, spawn: StringName) -> void:
 	player.room = room
 	world.add_child(room)
 	world.move_child(room, 0)
-	player.global_position = room.spawn_position(spawn)
+	# A Cierge votif that has since been moved: she wakes at the room's start instead.
+	player.global_position = room.spawn_position(spawn if room.has_spawn(spawn) or spawn != &"shrine" else &"start")
 	player.set_camera_limits(room.bounds)
 	Sound.music(room.music)
 	player.snap_camera()
@@ -99,10 +102,14 @@ func load_room(path: String, spawn: StringName) -> void:
 	for shrine: Shrine in room.find_children("*", "Shrine", true, false):
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)
+	var havens: Array[Vector2] = []
+	for haven in room.find_children("*", "Shrine", true, false) + room.find_children("*", "Townsfolk", true, false) + room.find_children("*", "Door", true, false):
+		havens.append(haven.global_position)
 	for redite: Enemy in room.find_children("*", "Enemy", true, false):
 		if redite is Boss:
 			continue
-		if redite.global_position.distance_to(player.global_position) < ARRIVAL_CLEAR:
+		var at := redite.global_position
+		if at.distance_to(player.global_position) < ARRIVAL_CLEAR or havens.any(func(haven: Vector2) -> bool: return at.distance_to(haven) < HAVEN_RADIUS):
 			redite.queue_free()
 			continue
 		redite.calm(ARRIVAL_CALM)
@@ -110,7 +117,8 @@ func load_room(path: String, spawn: StringName) -> void:
 	for boss: Boss in room.find_children("*", "Boss", true, false):
 		boss.defeated.connect(_on_boss_defeated.bind(boss))
 		_meet(boss, path)
-	for exit in room.find_children("*", "RoomExit"):
+	# Doors are added by the room itself, so they have no owner: not only the owned exits.
+	for exit in room.find_children("*", "RoomExit", true, false):
 		exit.entered.connect(load_room, CONNECT_DEFERRED)
 		exit.ignore_until_left()
 

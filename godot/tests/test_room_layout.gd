@@ -266,3 +266,16 @@ func test_no_way_out_while_the_gates_are_down() -> void:
 	await t.physics_frames(3)
 	t.eq(received, [], "the exit stays shut behind a closed gate")
 	room.queue_free()
+
+
+func test_she_cannot_jump_out_over_an_open_sky() -> void:
+	var room := Room.new()
+	room.layout = "......\n......\n......\n######"
+	t.root.add_child(room)
+	var body := _body_at(room, Vector2(40, 30))
+	for i in 30:
+		body.velocity = Vector2(0, -300)
+		body.move_and_slide()
+		await t.physics_frames(1)
+	t.ok(body.position.y >= 16.0 - 0.5, "the sky is closed one tile up (y %s)" % body.position.y)
+	room.queue_free()

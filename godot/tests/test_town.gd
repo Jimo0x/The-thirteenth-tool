@@ -127,3 +127,68 @@ func test_meeting_a_boss_talks_once_then_names_it() -> void:
 	t.eq(again.size(), 1, "the second meeting only shows the name")
 	game.queue_free()
 	SaveGame.erase()
+
+
+func test_the_town_streets_hold_no_redites() -> void:
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if not file.begins_with("ville_") or not file.ends_with(".tscn"):
+			continue
+		var room: Room = load("res://scenes/rooms/" + file).instantiate()
+		var foes := RoomLayout.parse(room.layout).entities.filter(func(entity: Array) -> bool: return entity[0] in "hgswzjiM")
+		room.free()
+		t.eq(foes, [], "%s: only townsfolk in the streets" % file)
+
+
+func test_she_walks_into_the_inn_and_back_out() -> void:
+	SaveGame.erase()
+	var game: Game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	game.load_room("res://scenes/rooms/ville_01.tscn", &"start")
+	await t.physics_frames(2)
+	var doors: Array = game.room.find_children("*", "Door", false, false).filter(func(door: Door) -> bool: return door.target_room.ends_with("auberge.tscn"))
+	t.eq(doors.size(), 1, "the inn has a door on the street")
+	var door_x: float = doors[0].global_position.x
+	game.player.global_position = doors[0].global_position
+	await t.physics_frames(3)
+	await _press_up()
+	t.eq(game.room.room_id, &"auberge", "Up at the door: inside")
+	t.ok(not game.room.find_children("*", "Shrine", false, false).is_empty(), "with a Cierge votif to rest by")
+	var out: Door = game.room.find_children("*", "Door", false, false)[0]
+	game.player.global_position = out.global_position
+	await t.physics_frames(3)
+	await _press_up()
+	t.eq(game.room.room_id, &"ville_01", "and back out to the street")
+	t.near(game.player.global_position.x, door_x, 1.0, "in front of the inn's door")
+	game.queue_free()
+	await t.process_frame
+	SaveGame.erase()
+
+
+## Up as a _process reads it: pressed right after a process frame.
+func _press_up() -> void:
+	await t.process_frame
+	Input.action_press(&"move_up")
+	await t.process_frame
+	await t.process_frame
+	Input.action_release(&"move_up")
+	await t.physics_frames(2)
+
+
+func test_the_pedlar_sells_for_bronze_once() -> void:
+	await t.process_frame  # the last test's Ysolde gone from the tree
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	t.root.add_child(player)
+	player.arsenal.bronze = 250
+	var shop := Shop.open(player, &"boutique", "Bastien", "")
+	var cire: Dictionary = Shop.WARES[&"boutique"].filter(func(ware: Dictionary) -> bool: return ware.id == "cire:shop:1")[0]
+	var tear: Dictionary = Shop.WARES[&"boutique"][0]
+	t.ok(not shop.buy(tear), "too dear")
+	t.ok(shop.buy(cire), "a Cire votive for 200")
+	t.eq(player.arsenal.cire, 1, "she has it")
+	t.eq(player.arsenal.bronze, 50, "paid")
+	player.arsenal.bronze = 1000
+	t.ok(not shop.buy(cire), "sold only once")
+	shop.queue_free()
+	t.root.get_tree().paused = false
+	player.queue_free()

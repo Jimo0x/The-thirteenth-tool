@@ -39,6 +39,8 @@ const ECHOES := {
 	&"spider": ["…", "Le saule. Aubin y grimpait. Je le regardais."],
 }
 const GRAB_HOLD := 0.9
+## Bronze is earned, not showered: a Redite drops this share of its `bronze`.
+const BRONZE_SHARE := 0.5
 const CANTICLE := 1.5
 ## A walker turns to face Ysolde only once she is this far to one side: right under or over it,
 ## it holds its heading instead of flipping every frame.
@@ -369,7 +371,7 @@ func _die() -> void:
 	tween.tween_callback(burst.queue_free)
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	var candle := player != null and player.arsenal.wears(&"chandelle")
-	BronzeCoin.scatter(get_parent(), global_position, ceili(bronze * 1.5) if candle else bronze)
+	BronzeCoin.scatter(get_parent(), global_position, ceili(bronze * BRONZE_SHARE * (1.5 if candle else 1.0)))
 	Sound.play(&"enemy_die")
 	queue_free()
 
