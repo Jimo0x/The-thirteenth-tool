@@ -39,6 +39,7 @@ const ECHOES := {
 	&"spider": ["…", "Le saule. Aubin y grimpait. Je le regardais."],
 }
 const GRAB_HOLD := 0.9
+const CANTICLE := 1.5
 
 static var _flash_shader: Shader
 
@@ -140,7 +141,11 @@ func bestiary_id() -> StringName:
 
 
 ## Off balance: it stops thinking and attacking for a while (a parry, a stunning blow).
+## With the Cantique, Ysolde's Redites reel half as long again: time enough to deliver them.
 func stagger(seconds: float) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player if is_inside_tree() else null
+	if player != null and player.arsenal.has_skill(&"cantique") and can_be_delivered_kind():
+		seconds *= CANTICLE
 	_stun_left = maxf(_stun_left, seconds)
 	_on_stagger()
 
@@ -263,7 +268,12 @@ func _on_stagger() -> void:
 
 ## The Redite can be delivered right now (stunned, small enough, still standing).
 func can_be_delivered() -> bool:
-	return is_stunned() and not heavy and not is_in_group(&"boss") and not _dead
+	return is_stunned() and can_be_delivered_kind() and not _dead
+
+
+## Small enough to be delivered at all (not heavy, not a boss).
+func can_be_delivered_kind() -> bool:
+	return not heavy and not is_in_group(&"boss")
 
 
 ## Laid to rest by Ysolde's hand: it says what it remembers, rises a little and fades, without

@@ -113,7 +113,8 @@ func has_claws() -> bool:
 
 
 func flask_capacity() -> int:
-	return mini(FLASK_BASE + found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size(), FLASK_MAX)
+	var tears := found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size()
+	return mini(FLASK_BASE + tears, FLASK_MAX) + (1 if has_skill(&"gourde_large") else 0)
 
 
 func refill_flask() -> void:
@@ -154,10 +155,10 @@ func collect(id: String) -> bool:
 
 func can_learn(id: StringName) -> bool:
 	var skill: Dictionary = Skills.ALL[id]
-	return id not in skills and cire >= skill.cost and (skill.needs == &"" or skill.needs in skills)
+	return id not in skills and cire >= skill.cost and (skill.needs.is_empty() or skill.needs.any(func(need: StringName) -> bool: return need in skills))
 
 
-## Spends Cire on a skill; false if it is known, too dear, or the one above it is missing.
+## Spends Cire on a skill; false if it is known, too dear, or no skill leading to it is known.
 func learn(id: StringName) -> bool:
 	if not can_learn(id):
 		return false
@@ -303,6 +304,8 @@ func wears(id: StringName) -> bool:
 ## Multiplier on a hit of `weapon_id` for a wielder at `health_ratio` of their life.
 func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 	var multiplier := 1.0
+	if weapon_id != &"technique" and has_skill(&"tranchant"):
+		multiplier *= 1.1
 	if weapon_id == &"sword" and wears(&"battant"):
 		multiplier *= 1.15
 	if weapon_id == &"axe" and wears(&"poing_bronze"):
@@ -323,6 +326,8 @@ func mark(amount: int) -> void:
 	changed.emit()
 
 
+## A Redite delivered: the Fêlure closes (twice as much with Absolution) and its wax is Ysolde's.
 func deliver() -> void:
 	delivered += 1
-	mark(-FELURE_MERCY)
+	cire += 1
+	mark(-FELURE_MERCY * (2 if has_skill(&"absolution") else 1))

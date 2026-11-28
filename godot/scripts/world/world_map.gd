@@ -6,12 +6,28 @@ extends RefCounted
 ## Carte in the Livre.
 
 const ROOMS_DIR := "res://scenes/rooms/"
-const SOLID := Color("#2b1c12")
-const ONE_WAY := Color(0.17, 0.11, 0.07, 0.6)
-const HAZARD := Color("#8a2a18")
-const OPEN := Color(0.85, 0.77, 0.6, 0.55)
+## The picture is drawn in greys and tinted with its zone's ink on the Carte.
+const SOLID := Color(0.32, 0.32, 0.32)
+const ONE_WAY := Color(0.5, 0.5, 0.5, 0.7)
+const HAZARD := Color(1.0, 0.45, 0.4)
+const OPEN := Color(1.0, 1.0, 1.0, 0.5)
+## The zones of Sainte-Vesprée, by the prefix of their rooms' files, with their ink on the Carte.
+const ZONES := {
+	"gouffre": {name = "Le Gouffre", ink = Color("#5a4a6e")},
+	"douves": {name = "Les Douves", ink = Color("#3f6a32")},
+	"marais": {name = "Le Marais d'Aubin", ink = Color("#2f6a64")},
+	"crypte": {name = "Les Cryptes", ink = Color("#6e4630")},
+	"catacombes": {name = "Les Cryptes", ink = Color("#6e4630")},
+	"ville": {name = "La Ville basse", ink = Color("#8a5a1e")},
+	"chateau": {name = "Le Château", ink = Color("#7e2626")},
+	"nef": {name = "La Nef", ink = Color("#36468e")},
+	"beffroi": {name = "Le Beffroi", ink = Color("#8a7418")},
+}
+## Map markers, by layout glyph (bosses and pickups are added from Room).
+const MARKS := {"v": &"shrine", "f": &"forge", "n": &"folk", "e": &"souvenir", "c": &"treasure", "a": &"treasure", "m": &"treasure", "y": &"treasure"}
 
-## room path -> {origin: Vector2i, size: Vector2i (tiles), picture: ImageTexture, shrines: Array[Vector2i]}
+## room path -> {origin: Vector2i, size: Vector2i (tiles), picture: ImageTexture, shrines: Array[Vector2i],
+##   zone: String, marks: Array of {kind, cell, id}, links: Array[String] (rooms its exits lead to)}
 static var _rooms := {}
 
 
@@ -78,7 +94,26 @@ static func _entry(room: Room, origin: Vector2i) -> Dictionary:
 			var color: Color = {RoomLayout.SOLID: SOLID, RoomLayout.ONE_WAY: ONE_WAY, RoomLayout.HAZARD: HAZARD}.get(layout.cell(x, y), OPEN)
 			image.set_pixel(x, y, color)
 	var shrines: Array[Vector2i] = []
+	var marks: Array[Dictionary] = []
+	var room_id := room.scene_file_path.get_file().get_basename()
 	for entity in layout.entities:
-		if entity[0] == "v":
-			shrines.append(entity[1])
-	return {origin = origin, size = Vector2i(layout.width, layout.height), picture = ImageTexture.create_from_image(image), shrines = shrines}
+		var glyph: String = entity[0]
+		var cell: Vector2i = entity[1]
+		if glyph == "v":
+			shrines.append(cell)
+		if MARKS.has(glyph):
+			marks.append({kind = MARKS[glyph], cell = cell, id = "souvenir:%s" % room_id if glyph == "e" else ""})
+		elif glyph in Room.BOSS_GLYPHS:
+			marks.append({kind = &"boss", cell = cell, id = ""})
+		elif Room.PICKUPS.has(glyph):
+			marks.append({kind = &"treasure", cell = cell, id = "%s:%s:%d:%d" % [Room.PICKUPS[glyph], room_id, cell.x, cell.y]})
+	var links: Array[String] = []
+	for exit: RoomExit in room.find_children("*", "RoomExit", false, false):
+		links.append(exit.target_room)
+	return {origin = origin, size = Vector2i(layout.width, layout.height), picture = ImageTexture.create_from_image(image), shrines = shrines, zone = zone_of(room.scene_file_path), marks = marks, links = links}
+
+
+## The zone key of a room path ("res://…/douves_02.tscn" -> "douves").
+static func zone_of(room_path: String) -> String:
+	var prefix := room_path.get_file().get_basename().get_slice("_", 0)
+	return prefix if ZONES.has(prefix) else "gouffre"

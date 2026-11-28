@@ -44,6 +44,7 @@ func _process(delta: float) -> void:
 
 func rest(player: Player) -> void:
 	player.health.hp = player.health.max_hp
+	player.second_wind = true
 	player.arsenal.refill_flask()
 	lit = true
 	rested.emit()

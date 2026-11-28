@@ -73,10 +73,23 @@ const PARRY_STAGGER := 1.2
 const RIPOSTE := 2.0
 const STRONG_RIPOSTE := 3.0
 const PARRY_COLOR := Color(1.4, 2.0, 2.4)
+const HEALTH_SAVED_COLOR := Color(2.2, 1.2, 1.0)
 const ZIP_SPEED := 420.0
 const ZIP_ARRIVAL := 12.0
 const ZIP_RELEASE := Vector2(0.4, -230.0)
 const KILL_HEAL := 4
+## Skills (see Skills): what they change, read where they act.
+const SHARP_TIP := 1.7
+const RED_THREAD := 0.25
+const HEAVY_HAND := 1.3
+const GIANT_BANE := 1.2
+const ECSTASY := 1.25
+const BRONZE_SKIN := 0.85
+const BLESSED_PARRY_HEAL := 8
+const OPEN_HAND_HEAL := 6
+const SHORT_BREATH := 0.75
+## Danse des cloches: a blow dodged within a roll's invulnerability, at most once this often.
+const DANCE_COOLDOWN := 0.6
 ## Hits with the other weapon within CHAIN_WINDOW of the last one build a chain; each link adds
 ## CHAIN_BONUS to the damage, up to CHAIN_MAX links.
 const CHAIN_WINDOW := 1.2
@@ -129,6 +142,9 @@ var _facing_before := 1
 var _run_dust_time := 0.0
 var _afterimage_time := 0.0
 var _outline_material: ShaderMaterial
+## Dernier souffle is ready again after a Cierge or a death.
+var second_wind := true
+var _dance_cooldown := 0.0
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _shape: CollisionShape2D = $Shape
@@ -198,11 +214,20 @@ func moveset() -> Moveset:
 
 ## `source` is what dealt the blow (an Enemy or a Projectile); a parry turns it back on it.
 func hurt(amount: int, from_x: float, source: Node = null) -> void:
-	if _dead or motor.roll_invulnerable:
+	if _dead:
+		return
+	if motor.roll_invulnerable:
+		_dance()
 		return
 	if is_parrying():
 		_parry(source)
 		return
+	if arsenal.has_skill(&"peau_bronze"):
+		amount = ceili(amount * BRONZE_SKIN)
+	if amount >= health.hp and health.iframes <= 0.0 and second_wind and arsenal.has_skill(&"sursaut"):
+		amount = health.hp - 1
+		second_wind = false
+		FloatingText.spawn(get_parent(), global_position + Vector2(0, -30), "Dernier souffle", HEALTH_SAVED_COLOR, 11)
 	if not health.damage(amount):
 		return
 	if _drinking_left > 0.0:  # a blow spills the sip
@@ -226,12 +251,26 @@ func chain() -> int:
 	return _chain
 
 
+## A blow that passes through a roll: with the Danse des cloches, time catches its breath.
+func _dance() -> void:
+	if not arsenal.has_skill(&"danse") or _dance_cooldown > 0.0:
+		return
+	_dance_cooldown = DANCE_COOLDOWN
+	fervour = minf(fervour + Techniques.COST, Techniques.FERVOUR_MAX)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -26), "Esquive parfaite", PARRY_COLOR, 11)
+	Afterimage.spawn(get_parent(), _sprite)
+	GameFeel.hit_stop(0.12)
+	Sound.play(&"parry", 0.2, -6.0)
+
+
 func _parry(source: Node) -> void:
 	_parry_left = 0.0
 	_parry_cooldown = 0.0
 	_riposte = STRONG_RIPOSTE if arsenal.wears(&"riposte") else RIPOSTE
 	if arsenal.has_skill(&"riposte_vive"):
 		fervour = minf(fervour + Techniques.COST, Techniques.FERVOUR_MAX)
+	if arsenal.has_skill(&"parade_benie"):
+		health.heal(BLESSED_PARRY_HEAL)
 	if source is Projectile:
 		source.reflect()
 	elif source != null and source.has_method(&"stagger"):
@@ -247,7 +286,9 @@ func _parry(source: Node) -> void:
 ## Damage after Gigans, the chain and a pending riposte (the next blow that lands uses it up).
 func final_damage(weapon_id: StringName, raw: float) -> int:
 	var total := raw * arsenal.damage_multiplier(weapon_id, float(health.hp) / health.max_hp) * _riposte
-	total *= 1.0 + CHAIN_BONUS * _chain
+	total *= 1.0 + (RED_THREAD if arsenal.has_skill(&"enchainement") else CHAIN_BONUS) * _chain
+	if arsenal.has_skill(&"extase") and fervour >= Techniques.FERVOUR_MAX:
+		total *= ECSTASY
 	return maxi(1, roundi(total))
 
 
@@ -258,7 +299,7 @@ func hit_box(size: Vector2, centre: Vector2, damage: int, effects: Dictionary, a
 	var at := global_position + Vector2(centre.x * motor.facing, centre.y)
 	var box := Rect2(at - size / 2.0, size)
 	var tip := Rect2(box.position + Vector2(size.x * 2.0 / 3.0 if motor.facing > 0 else 0.0, 0.0), Vector2(size.x / 3.0, size.y))
-	var on_tip := hit_rect(tip, roundi(damage * TIP_BONUS), effects, already_hit, tint * TIP_GLOW)
+	var on_tip := hit_rect(tip, roundi(damage * (SHARP_TIP if arsenal.has_skill(&"pointe") else TIP_BONUS)), effects, already_hit, tint * TIP_GLOW)
 	if on_tip:
 		GameFeel.hit_stop(0.08)
 	return hit_rect(box, damage, effects, already_hit, tint) or on_tip
@@ -271,7 +312,7 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 		if target in already_hit:
 			continue
 		already_hit.append(target)
-		if Combat.strike(target, damage, global_position.x, effects):
+		if Combat.strike(target, damage_against(target, damage), global_position.x, effects):
 			landed = true
 			landed_hit(target)
 			ImpactFx.spawn(get_parent(), target.global_position if target is Node2D else rect.get_center(), tint)
@@ -280,6 +321,16 @@ func hit_rect(rect: Rect2, damage: int, effects: Dictionary, already_hit: Array[
 		elif Combat.is_hazard(target):
 			landed = true
 	return landed
+
+
+## A blow's damage on this target: Main lourde on the stunned, Fléau des géants on bosses.
+func damage_against(target: Node, damage: int) -> int:
+	var total := float(damage)
+	if target is Enemy and target.is_stunned() and arsenal.has_skill(&"main_lourde"):
+		total *= HEAVY_HAND
+	if target is Boss and arsenal.has_skill(&"bourreau"):
+		total *= GIANT_BANE
+	return roundi(total)
 
 
 ## Every blow of the drawn weapon that struck an enemy, melee or arrow: riposte, chain, Gigans.
@@ -384,6 +435,7 @@ func respawn_at(pos: Vector2) -> void:
 	_chain_left = 0.0
 	_zip_target = Vector2.INF
 	fervour = 0.0
+	second_wind = true
 	_technique_left = 0.0
 	_drinking_left = 0.0
 	_sprite.modulate = Color.WHITE
@@ -413,8 +465,10 @@ func _apply_gigans() -> void:
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted
-	motor.run_multiplier = 1.1 if arsenal.wears(&"pelerin") else 1.0
-	motor.roll_cooldown_multiplier = 0.6 if arsenal.wears(&"roulade") else 1.0
+	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0)
+	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0)
+	motor.max_air_jumps = 2 if arsenal.has_skill(&"envol") else 1
+	motor.air_dashes = 2 if arsenal.has_skill(&"elan") else 1
 	motor.roll_iframes_multiplier = 1.5 if arsenal.has_skill(&"esquive") else 1.0
 
 
@@ -425,6 +479,7 @@ func _physics_process(delta: float) -> void:
 	_sprite.visible = health.iframes <= 0.0 or int(health.iframes * 20.0) % 2 == 0
 	_parry_left = maxf(0.0, _parry_left - delta)
 	_parry_cooldown = maxf(0.0, _parry_cooldown - delta)
+	_dance_cooldown = maxf(0.0, _dance_cooldown - delta)
 
 	_chain_left = maxf(0.0, _chain_left - delta)
 	if arsenal.has_skill(&"recueillement"):
@@ -665,8 +720,17 @@ func _deliver_nearest() -> void:
 	if near.is_empty():
 		return
 	near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
-	near[0].deliver()
-	ImpactFx.spawn(get_parent(), near[0].global_position, Enemy.MERCY_COLOR, 24.0)
+	var redite: Enemy = near[0]
+	redite.deliver()
+	ImpactFx.spawn(get_parent(), redite.global_position, Enemy.MERCY_COLOR, 24.0)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -30), "+1 Cire", Color(2.0, 1.4, 0.9), 10)
+	if arsenal.has_skill(&"main_tendue"):
+		health.heal(OPEN_HAND_HEAL)
+	if arsenal.has_skill(&"offrande"):
+		BronzeCoin.scatter(get_parent(), redite.global_position, redite.bronze)
+	if arsenal.has_skill(&"vepres"):
+		Shockwave.spawn(get_parent(), redite.global_position, Enemy.MERCY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
+		Sound.play(&"bell", 0.0, -6.0)
 
 
 ## Busy with something else than fighting: landing hard, drinking, a technique.
@@ -679,10 +743,11 @@ func _use_technique() -> void:
 	var id := arsenal.technique
 	if id == &"" or moveset().busy() or motor.state == &"roll" or is_zipping():
 		return
-	if fervour < Techniques.COST:
+	var cost := technique_cost()
+	if fervour < cost:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Pas assez de Ferveur", Color(0.8, 0.7, 0.6), 11)
 		return
-	fervour -= Techniques.COST
+	fervour -= cost
 	var tint: Color = Techniques.ALL[id].color
 	var power := final_damage(&"technique", TECHNIQUE_DAMAGE * (1.4 if arsenal.has_skill(&"maitrise") else 1.0))
 	_technique_left = TECHNIQUE_TIME
@@ -699,6 +764,10 @@ func _use_technique() -> void:
 	ImpactFx.spawn(get_parent(), global_position, tint, 30.0)
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -26), Techniques.ALL[id].name, tint, 11)
 	GameFeel.hit_stop(0.06)
+
+
+func technique_cost() -> float:
+	return Techniques.COST * (SHORT_BREATH if arsenal.has_skill(&"souffle_court") else 1.0)
 
 
 func is_drinking() -> bool:

@@ -73,7 +73,7 @@ layout = "####################################
 ####################################"
 room_id = &"nef_02"
 biome = &"church"
-music = &"crypt"
+music = &"church"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(552, 896)

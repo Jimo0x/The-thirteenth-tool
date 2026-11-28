@@ -2,7 +2,7 @@ class_name Game
 extends Node
 
 const START_ROOM := "res://scenes/rooms/gouffre.tscn"
-const BOSS_CIRE := 3
+const BOSS_CIRE := 5
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -21,6 +21,7 @@ var slain := {}
 
 
 func _ready() -> void:
+	add_to_group(&"game")
 	add_child(Book.new())
 	player.death_finished.connect(_respawn)
 	var save := SaveGame.read()

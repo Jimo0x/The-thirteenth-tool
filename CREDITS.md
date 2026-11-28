@@ -29,6 +29,14 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Hard Boss Battle 1 (Cocher, phase 2) | MintoDog | CC0 1.0 | https://opengameart.org/content/hard-boss-battle-1 | `godot/assets/audio/music/cocher_2.ogg` |
 | RPG Battle Theme (variation) (thème de l'Ange du Vitrail) | CleytonKauffman | CC0 1.0 | https://opengameart.org/content/boss-battle-theme | `godot/assets/audio/music/angel.ogg` |
 | Heavy Boss Battle 1 (Ange, phase 2) | MintoDog | CC0 1.0 | https://opengameart.org/content/heavy-boss-battle-1 | `godot/assets/audio/music/angel_2.ogg` |
+| Midnightcem (musique des Douves) | Tozan | CC0 1.0 | https://opengameart.org/content/midnightcem | `godot/assets/audio/music/cemetery.ogg` |
+| Swamp Theme Loop (musique du Marais d'Aubin) | beardalaxy | CC0 1.0 | https://opengameart.org/content/swamp-theme-loop | `godot/assets/audio/music/swamp.ogg` |
+| Dark Urban Church Theme Loop (musique de la Nef) | beardalaxy | CC0 1.0 | https://opengameart.org/content/dark-urban-church-theme-loop | `godot/assets/audio/music/church.ogg` |
+| Moonlit Lullaby for the Lost (musique du Gouffre) | Tsorthan Grove | CC0 1.0 | https://opengameart.org/content/moonlit-lullaby-for-the-lost | `godot/assets/audio/music/chasm.ogg` (converti en Ogg) |
+| Clocktower (musique du Beffroi) | symphony | CC0 1.0 | https://opengameart.org/content/clocktower | `godot/assets/audio/music/belfry.ogg` (converti en Ogg) |
+| Bellgrave (musique des Catacombes) | Tozan | CC0 1.0 | https://opengameart.org/content/bellgrave | `godot/assets/audio/music/catacombs.ogg` |
+| Battle Theme A (Cocher, phase 3) | cynicmusic | CC0 1.0 | https://opengameart.org/content/battle-theme-a | `godot/assets/audio/music/cocher_3.ogg` (converti en Ogg) |
+| The Rush (Ange du Vitrail, phase 3) | tebruno99 | CC0 1.0 | https://opengameart.org/content/the-rush | `godot/assets/audio/music/angel_3.ogg` (converti en Ogg) |
 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
 | Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |

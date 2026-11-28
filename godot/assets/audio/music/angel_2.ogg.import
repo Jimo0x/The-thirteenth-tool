@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/angel_2.ogg-03fd16da4ebaa3a334ddd3b1d62d39a9.
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

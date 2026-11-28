@@ -15,14 +15,15 @@ var rooted := false
 ## Set from the worn Gigans.
 var run_multiplier := 1.0
 var roll_cooldown_multiplier := 1.0
-## Jumps left before touching the floor or a wall again (the wings).
+## Jumps in the air before touching the floor or a wall again (Second envol adds one).
+var max_air_jumps := 1
 var air_jumps_left := 0
+## Dashes in the air before landing (Élan du vent adds one).
+var air_dashes := 1
 ## Set on the frame of a jump in mid-air, for the body's wings; the body clears it.
 var air_jumped := false
 ## Which way the current roll travels: forward for a slide, backward for a tumble.
 var roll_dir := 1
-
-const AIR_JUMPS := 1
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -32,7 +33,7 @@ var _roll_cooldown := 0.0
 var _hopping := false
 var _hop_iframes := 0.0
 var _dash_time := 0.0
-var _air_dash_ready := true
+var _air_dashes_left := 1
 
 
 ## wall_dir: -1 / 0 / 1 = side of the wall being touched.
@@ -80,8 +81,8 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
 	if on_floor or on_wall:
-		air_jumps_left = AIR_JUMPS
-		_air_dash_ready = true
+		air_jumps_left = max_air_jumps
+		_air_dashes_left = air_dashes
 	_jump_buffer = phys.jumpBuffer if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
 
 	var wall_sliding := on_wall and velocity.y > 0.0
@@ -109,7 +110,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		return
 	if input.roll_pressed and _roll_cooldown <= 0.0:
 		if not on_floor:
-			if _air_dash_ready:
+			if _air_dashes_left > 0:
 				_start_dash(turn if turn != 0 else facing)
 				return
 		elif turn == 0:
@@ -156,7 +157,7 @@ func _start_backhop() -> void:
 
 func _start_dash(direction: int) -> void:
 	facing = direction
-	_air_dash_ready = false
+	_air_dashes_left -= 1
 	_hopping = false
 	_dash_time = Tuning.PHYS.airDashTime
 	velocity = Vector2(direction * Tuning.PHYS.airDashSpeed, 0.0)

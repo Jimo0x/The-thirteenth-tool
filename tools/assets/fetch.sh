@@ -39,6 +39,14 @@ archives=(
   "notanoption.ogg 9730739f83f47247eb55d8acd7bac8e77725662c58adeb2d2cee3b48932d4b9f https://opengameart.org/sites/default/files/Fighting%20is%20not%20an%20option.ogg"
   "fight.wav 4e9614d4bc07e91e4d279199fbef4ab1b02ec190e4c47f5d1741e44b25e87ba9 https://opengameart.org/sites/default/files/fight_looped.wav"
   "darkmemories.ogg 514c8f2ae4b2ff057cc46fd13106128c21125a3398aba5998f07062543ac075d https://opengameart.org/sites/default/files/Dark%20Memories.ogg"
+  "midnightcem.ogg 955167981b38a9dd8e435bbd06b462182c76806824ccd3b851f7702c0e42b55b https://opengameart.org/sites/default/files/Midnightcem_0.ogg"
+  "swamp_loop.ogg 972a1b92ff6d9e026bb2b8ee8b665bcbbc3f29e744ed452875013804dd669681 https://opengameart.org/sites/default/files/swamp_in_game.ogg"
+  "church_loop.ogg c08353261a113b86267827ad6f5912838c877dbd7a34b944ba33b1731561b535 https://opengameart.org/sites/default/files/church_in_game.ogg"
+  "lullaby.flac 808a1a2e0eef7e611b3ce6c99577525502b01f898685dce70ac9b15485b3e9fb https://opengameart.org/sites/default/files/moonlit_lullaby_for_the_lost_loop.flac"
+  "clocktower.mp3 2a1e2006ccdc151aa237c67131d0ccacbde40303616c15a2330e3234ab925316 https://opengameart.org/sites/default/files/cubed%20-%20clocktower.mp3"
+  "bellgrave.ogg 39401d3412c8f93ec6ea4e4611c5684d58190d40ab025560925ca1f22838501a https://opengameart.org/sites/default/files/bellgrave_0.ogg"
+  "battle_a.mp3 6042399782e581d753d616bc703e66483d5eccb5fb687a20c9a552d68c49e620 https://opengameart.org/sites/default/files/battleThemeA.mp3"
+  "the_rush.mp3 25f3056aa69985f878fd70526b4661d3f0492f1c4adb1174dadea837ac265f5d https://opengameart.org/sites/default/files/The%20Rush.mp3"
 )
 
 for entry in "${archives[@]}"; do
@@ -84,8 +92,8 @@ for line in manifest.read_text().splitlines():
         with zipfile.ZipFile(cache / archive) as z:
             data = strip(z, member) if "*" in member else z.read(member)  # frames joined into a strip
     source = archive if member == "-" else member
-    if source.endswith(".wav") and dest.endswith(".ogg"):  # loops only published as WAV, kept small
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "wav", "-i", "pipe:", "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)
+    if dest.endswith(".ogg") and not source.endswith(".ogg"):  # WAV, MP3 or FLAC: Ogg Vorbis, kept small
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:", "-vn", "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)
     else:
         target.write_bytes(data)
     print(dest)

@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/cocher.ogg-4cd2f18947ebe19e982b4b9a3d64d39c.o
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

@@ -257,3 +257,57 @@ func test_a_souvenir_is_remembered_once_and_can_be_read_again() -> void:
 	t.ok(box != null and box.is_showing() and box.text == Souvenir.TEXTS[&"marais_02"], "read in the speech box")
 	souvenir.queue_free()
 	box.queue_free()
+
+
+func test_the_rose_forks_and_its_capstone_needs_either_side() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.cire = 20
+	for id in [&"tranchant", &"enchainement", &"main_lourde"]:
+		t.ok(arsenal.learn(id), "%s along the Lame petal" % id)
+	t.ok(arsenal.can_learn(&"pointe"), "the other side of the fork stays open")
+	t.ok(arsenal.learn(&"bourreau"), "one side of the fork opens the capstone")
+	t.eq(Skills.ALL.size(), 30, "six petals of five")
+	for branch in Skills.BRANCHES.size():
+		t.eq(Skills.in_branch(branch).size(), 5, "%s has five skills" % Skills.BRANCHES[branch].name)
+
+
+func test_delivering_gives_cire() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.deliver()
+	t.eq(arsenal.cire, 1, "a delivered Redite leaves its wax")
+	arsenal.cire = 2
+	arsenal.learn(&"cantique")
+	arsenal.learn(&"main_tendue")
+	arsenal.cire = 2
+	arsenal.learn(&"absolution")
+	arsenal.felure = 30
+	arsenal.deliver()
+	t.eq(arsenal.felure, 30 - 2 * Arsenal.FELURE_MERCY, "Absolution closes the Fêlure twice as much")
+
+
+func test_body_skills_change_ysolde() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player.arsenal.skills.assign([&"pas_leger", &"roulade_vive", &"envol", &"elan", &"peau_bronze", &"gourde_large"])
+	player.arsenal.changed.emit()
+	t.eq(player.motor.max_air_jumps, 2, "Second envol: one more jump in the air")
+	t.eq(player.motor.air_dashes, 2, "Élan du vent: two dashes in the air")
+	t.eq(player.arsenal.flask_capacity(), Arsenal.FLASK_BASE + 1, "Gourde de pèlerin: one more sip")
+	var before := player.health.hp
+	player.hurt(20, player.global_position.x - 10.0)
+	t.eq(before - player.health.hp, 17, "Peau de bronze takes 15 % off a blow")
+	made[0].queue_free()
+
+
+func test_dernier_souffle_saves_her_once() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player.arsenal.skills.assign([&"sursaut"])
+	player.hurt(10000, player.global_position.x - 10.0)
+	t.eq(player.health.hp, 1, "a lethal blow leaves her at 1")
+	player.health.tick(Tuning.COMBAT.hurtIFrames)
+	player.hurt(10000, player.global_position.x - 10.0)
+	t.ok(player.is_dead(), "but only once between two Cierges")
+	made[0].queue_free()

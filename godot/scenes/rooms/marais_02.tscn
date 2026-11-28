@@ -28,7 +28,7 @@ G...v..........................................e.#
 ##################################################"
 room_id = &"marais_02"
 biome = &"swamp"
-music = &"crypt"
+music = &"swamp"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(24, 240)
