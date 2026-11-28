@@ -207,7 +207,7 @@ func _on_boss_defeated(boss: Boss) -> void:
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
 	if BossRemains.PARTS.has(boss.bestiary_id()):
-		BossRemains.lay(room, boss.bestiary_id(), room.to_local(boss.global_position))
+		BossRemains.lay(room, boss.bestiary_id(), room.to_local(boss.global_position), true, (boss.get_node(^"Sprite") as AnimatedSprite2D).flip_h)
 	FloatingText.spawn(room, player.global_position + Vector2(0, -20), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
 	_save()
 	if boss is Clown:

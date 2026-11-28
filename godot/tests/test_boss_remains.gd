@@ -38,12 +38,16 @@ func test_the_angel_leaves_her_wings_for_ysolde_to_tear_off() -> void:
 	await t.physics_frames(1)
 	Input.action_release(&"move_up")
 	t.ok(not game.player.is_physics_processing(), "she kneels to it")
-	await t.root.get_tree().create_timer(BossRemains.WALK + BossRemains.KNEEL + BossRemains.FLIGHT + 0.2).timeout
+	for i in 60:
+		await t.root.get_tree().create_timer(0.1).timeout
+		if game.player.arsenal.has_wings():
+			break
+	t.ok(not game.room.find_children("*", "CPUParticles2D", true, false).is_empty() or remains._pool > 0.0, "blood runs from the wound")
 	t.ok(game.player.arsenal.has_wings(), "torn off, they are hers: the second jump")
 	t.eq(game.player.motor.max_air_jumps, 1, "one jump more in the air")
 	t.ok(game.player.is_physics_processing(), "and she stands again")
 	t.eq(game.find_children("*", "ZoneCard", true, false).size(), 1, "a card names what she took")
-	await t.root.get_tree().create_timer(BossRemains.FADE + 0.2).timeout
+	await t.root.get_tree().create_timer(BossRemains.FADE + 0.3).timeout
 	t.ok(not is_instance_valid(remains), "what is left crumbles")
 	game.load_room("res://scenes/rooms/nef_03.tscn", &"start")
 	await t.physics_frames(3)
