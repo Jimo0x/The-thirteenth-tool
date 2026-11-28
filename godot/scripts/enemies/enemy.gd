@@ -40,6 +40,11 @@ const ECHOES := {
 }
 const GRAB_HOLD := 0.9
 const CANTICLE := 1.5
+## A walker turns to face Ysolde only once she is this far to one side: right under or over it,
+## it holds its heading instead of flipping every frame.
+const TURN_DEADBAND := 12.0
+## A walker hops a one-tile step in its way at this speed.
+const STEP_HOP := 250.0
 
 static var _flash_shader: Shader
 
@@ -64,6 +69,8 @@ var _dead := false
 var base_tint := Color.WHITE
 var _yank := Vector2.INF
 var _yank_speed := YANK_SPEED
+## Set by Game when Ysolde walks in: for this long the Redite stands as if it had not seen her.
+var _calm_left := 0.0
 
 @onready var _contact: Area2D = $Contact
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -179,9 +186,11 @@ func _physics_process(delta: float) -> void:
 		_step_yank(delta)
 		return
 	_shove = move_toward(_shove, 0.0, SHOVE_DECAY * delta)
-	if not is_stunned():
+	_calm_left = maxf(0.0, _calm_left - delta)
+	var idle := is_stunned() or _calm_left > 0.0
+	if not idle:
 		_think(delta)
-	velocity.x = (0.0 if is_stunned() else _walk_velocity()) + _shove
+	velocity.x = (0.0 if idle else _walk_velocity()) + _shove
 	if _uses_gravity():
 		velocity.y += Tuning.PHYS.gravity * delta
 	move_and_slide()
@@ -190,6 +199,55 @@ func _physics_process(delta: float) -> void:
 	if not is_stunned():
 		_hurt_overlapping_player()
 	_show_mercy_hint()
+
+
+## Holds still for `seconds`, as if it had not noticed her yet (Ysolde just came in).
+func calm(seconds: float) -> void:
+	_calm_left = seconds
+
+
+## Ysolde when she is within `box` (half extents) and nothing solid hides her from it.
+func spot_player(box: Vector2) -> Player:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or player.is_dead():
+		return null
+	var to_player := player.global_position - global_position
+	if absf(to_player.x) > box.x or absf(to_player.y) > box.y:
+		return null
+	var query := PhysicsRayQueryParameters2D.create(global_position, player.global_position, Combat.WORLD, [get_rid(), player.get_rid()])
+	return player if get_world_2d().direct_space_state.intersect_ray(query).is_empty() else null
+
+
+## `heading` turned toward global x `x`, unless that is within TURN_DEADBAND.
+func heading_to(x: float, heading: float) -> float:
+	var gap := x - global_position.x
+	return signf(gap) if absf(gap) > TURN_DEADBAND else heading
+
+
+## There is floor to walk on `probe` px ahead: not a drop deeper than `depth` below the middle of
+## the body (half of it below the feet), and no spikes, under its feet or standing on the floor.
+func safe_ground_ahead(heading: float, probe: float, depth: float) -> bool:
+	var space := get_world_2d().direct_space_state
+	var from := global_position + Vector2(heading * probe, 0)
+	var at_feet := PhysicsPointQueryParameters2D.new()
+	at_feet.position = from + Vector2(0, depth / 2.0 - 2.0)
+	at_feet.collision_mask = Combat.HAZARD
+	if not space.intersect_point(at_feet, 1).is_empty():
+		return false
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, depth), Combat.WORLD | Combat.HAZARD, [get_rid()])
+	var hit := space.intersect_ray(query)
+	return not hit.is_empty() and not Combat.is_hazard(hit.collider)
+
+
+## Walking into a wall no higher than one tile, it hops onto it. Returns true when it hopped.
+func hop_step(heading: float) -> bool:
+	if not is_on_floor() or not is_on_wall() or signf(get_wall_normal().x) == signf(heading):
+		return false
+	var above := Vector2(0, -Room.TILE - 2)
+	if test_move(global_transform.translated(above), Vector2(heading * 4.0, 0)) or test_move(global_transform, above):
+		return false
+	velocity.y = -STEP_HOP
+	return true
 
 
 func _show_mercy_hint() -> void:

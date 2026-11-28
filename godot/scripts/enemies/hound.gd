@@ -5,7 +5,7 @@ extends Enemy
 
 const WALK_SPEED := 40.0
 const CHARGE_SPEED := 230.0
-const SIGHT := Vector2(170.0, 28.0)
+const SIGHT := Vector2(120.0, 24.0)
 const WINDUP := 0.45
 const CHARGE := 0.7
 const RECOVER := 0.7
@@ -74,19 +74,12 @@ func _enter(next: StringName, seconds: float) -> void:
 
 
 func _sees_player() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null or player.is_dead():
+	var player := spot_player(SIGHT)
+	if player == null:
 		return false
-	var to_player := player.global_position - global_position
-	if absf(to_player.x) > SIGHT.x or absf(to_player.y) > SIGHT.y:
-		return false
-	direction = signf(to_player.x) if to_player.x != 0.0 else direction
+	direction = heading_to(player.global_position.x, direction)
 	return true
 
 
 func _ground_ahead() -> bool:
-	var space := get_world_2d().direct_space_state
-	var from := global_position + Vector2(direction * LEDGE_PROBE, 0)
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, BODY_HEIGHT))
-	query.collision_mask = collision_mask
-	return not space.intersect_ray(query).is_empty()
+	return safe_ground_ahead(direction, LEDGE_PROBE, BODY_HEIGHT)

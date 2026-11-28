@@ -3,6 +3,10 @@ extends Node
 
 const START_ROOM := "res://scenes/rooms/gouffre.tscn"
 const BOSS_CIRE := 5
+## Walking into a room, no Redite stands on her (within ARRIVAL_CLEAR of where she comes in) and
+## the others hold still for ARRIVAL_CALM before they notice her.
+const ARRIVAL_CLEAR := 56.0
+const ARRIVAL_CALM := 1.0
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -91,8 +95,13 @@ func load_room(path: String, spawn: StringName) -> void:
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)
 	for redite: Enemy in room.find_children("*", "Enemy", true, false):
-		if not redite is Boss:
-			redite.died.connect(_on_redite_down)
+		if redite is Boss:
+			continue
+		if redite.global_position.distance_to(player.global_position) < ARRIVAL_CLEAR:
+			redite.queue_free()
+			continue
+		redite.calm(ARRIVAL_CALM)
+		redite.died.connect(_on_redite_down)
 	for boss: Boss in room.find_children("*", "Boss", true, false):
 		boss.defeated.connect(_on_boss_defeated.bind(boss))
 		_meet(boss, path)

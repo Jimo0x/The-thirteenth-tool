@@ -4,7 +4,7 @@ extends Enemy
 ## shrieks a ring of sound (the telegraph is the widening mouth).
 
 const DRIFT_SPEED := 28.0
-const SIGHT := 220.0
+const SIGHT := 160.0
 const BLINK_EVERY := 3.2
 const BEHIND := 44.0
 const SHRIEK_WINDUP := 0.55

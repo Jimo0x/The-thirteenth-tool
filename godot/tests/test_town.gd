@@ -28,12 +28,24 @@ func _world(scene: String, at: Vector2, player_x := INF) -> Array:
 func test_wolf_crouches_then_leaps_at_a_close_player() -> void:
 	var made := _world("res://scenes/enemies/wolf.tscn", Vector2(0, 30), 100.0)
 	var wolf: Wolf = made[1]
-	await t.physics_frames(8)  # it lands first: it only crouches on the ground
+	for i in 60:  # it lands, then runs her down: it only crouches on the ground, close to her
+		await t.physics_frames(1)
+		if wolf.state == &"crouch":
+			break
 	t.eq(wolf.state, &"crouch", "drops low first")
-	await t.physics_frames(int(Wolf.CROUCH * 60.0))
+	await t.physics_frames(int(Wolf.CROUCH * 60.0) + 3)
 	t.eq(wolf.state, &"leap", "then leaps")
 	t.ok(wolf.velocity.y < 0.0, "upwards")
 	t.eq(wolf.direction, 1.0, "at the player")
+	made[0].queue_free()
+
+
+func test_wolf_runs_her_down_from_afar() -> void:
+	var made := _world("res://scenes/enemies/wolf.tscn", Vector2(0, 30), 140.0)
+	var wolf: Wolf = made[1]
+	await t.physics_frames(12)
+	t.eq(wolf.state, &"chase", "it has seen her: it runs")
+	t.ok(wolf.velocity.x > Wolf.TROT, "faster than its trot")
 	made[0].queue_free()
 
 
