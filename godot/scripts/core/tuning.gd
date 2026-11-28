@@ -4,6 +4,9 @@ class_name Tuning
 const PHYS := {
 	gravity = 1050.0,
 	maxFall = 600.0,
+	## Down held while falling.
+	diveGravityMul = 1.8,
+	diveFallMul = 1.4,
 	runSpeed = 150.0,
 	runAccel = 1500.0,
 	runDecel = 1900.0,

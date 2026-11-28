@@ -12,16 +12,17 @@ const ONE_WAY := Color(0.5, 0.5, 0.5, 0.7)
 const HAZARD := Color(1.0, 0.45, 0.4)
 const OPEN := Color(1.0, 1.0, 1.0, 0.5)
 ## The zones of Sainte-Vesprée, by the prefix of their rooms' files, with their ink on the Carte.
+## Each zone is an hour of the night Aubin died, struck as Ysolde first enters it.
 const ZONES := {
-	"gouffre": {name = "Le Gouffre", ink = Color("#5a4a6e")},
-	"douves": {name = "Les Douves", ink = Color("#3f6a32")},
-	"marais": {name = "Le Marais d'Aubin", ink = Color("#2f6a64")},
-	"crypte": {name = "Les Cryptes", ink = Color("#6e4630")},
-	"catacombes": {name = "Les Cryptes", ink = Color("#6e4630")},
-	"ville": {name = "La Ville basse", ink = Color("#8a5a1e")},
-	"chateau": {name = "Le Château", ink = Color("#7e2626")},
-	"nef": {name = "La Nef", ink = Color("#36468e")},
-	"beffroi": {name = "Le Beffroi", ink = Color("#8a7418")},
+	"gouffre": {name = "Le Gouffre", ink = Color("#5a4a6e"), hour = "Six heures du soir", line = "La cloche a sonné contre l'heure. Ysolde tombe."},
+	"douves": {name = "Les Douves", ink = Color("#3f6a32"), hour = "Sept heures", line = "Aubin longeait les douves, sa lanterne à la main."},
+	"marais": {name = "Le Marais d'Aubin", ink = Color("#2f6a64"), hour = "Huit heures", line = "Le marais l'a pris. Le corbillard n'est pas venu."},
+	"crypte": {name = "Les Cryptes", ink = Color("#6e4630"), hour = "Neuf heures", line = "La chapelle brûle. Sous elle, les morts chantent la messe."},
+	"catacombes": {name = "Les Cryptes", ink = Color("#6e4630"), hour = "Neuf heures", line = "La chapelle brûle. Sous elle, les morts chantent la messe."},
+	"ville": {name = "La Ville basse", ink = Color("#8a5a1e"), hour = "Dix heures", line = "On a fermé les portes. Personne n'est sorti le chercher."},
+	"chateau": {name = "Le Château", ink = Color("#7e2626"), hour = "Onze heures", line = "Le Bailli a signé l'ordre, et la fonderie s'est tue."},
+	"nef": {name = "La Nef", ink = Color("#36468e"), hour = "Onze heures et demie", line = "Dans le vitrail, l'Ange compte les coups."},
+	"beffroi": {name = "Le Beffroi", ink = Color("#8a7418"), hour = "Minuit", line = "Douze coups. Le treizième attend sa sonneuse."},
 }
 ## Map markers, by layout glyph (bosses and pickups are added from Room).
 const MARKS := {"v": &"shrine", "f": &"forge", "n": &"folk", "e": &"souvenir", "c": &"treasure", "a": &"treasure", "m": &"treasure", "y": &"treasure"}

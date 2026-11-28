@@ -197,3 +197,14 @@ func test_a_dodge_in_the_air_dashes_once() -> void:
 	input.roll_pressed = true
 	_step(motor, input, false)
 	t.eq(motor.state, &"dash", "the floor gives it back")
+
+
+func test_down_held_while_falling_dives() -> void:
+	var plain := PlayerMotor.new()
+	var diving := PlayerMotor.new()
+	var down := MotorInput.new()
+	down.down = true
+	_step(plain, MotorInput.new(), false, 0, 30)
+	_step(diving, down, false, 0, 30)
+	t.ok(diving.velocity.y > plain.velocity.y, "she falls faster with down held (%d > %d)" % [diving.velocity.y, plain.velocity.y])
+	t.ok(diving.velocity.y <= P.maxFall * P.diveFallMul, "up to a steeper cap")

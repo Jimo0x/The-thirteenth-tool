@@ -201,3 +201,26 @@ func test_going_back_to_the_title_asks_first() -> void:
 	t.ok(not pause._quit_asked, "closing the menu forgets the question")
 	t.paused = false
 	game.queue_free()
+
+
+## Each zone is an hour of Aubin's night, struck once as Ysolde first enters it.
+func test_entering_a_zone_strikes_its_hour_once() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	var cards := func() -> Array: return game.get_children().filter(func(node: Node) -> bool: return node is ZoneCard)
+	t.eq(cards.call().size(), 1, "the chasm strikes six")
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["gouffre"].hour, "its own hour")
+	game.load_room("res://scenes/rooms/douves_01.tscn", &"start")
+	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call().size(), 1, "the moat strikes seven over the chasm's card, once for all its rooms")
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["douves"].hour, "seven")
+	game.load_room("res://scenes/rooms/crypte_01.tscn", &"start")
+	game.load_room("res://scenes/rooms/catacombes.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call().size(), 1, "the crypts and catacombs share their hour")
+	game.load_room("res://scenes/rooms/catacombes.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["crypte"].hour, "struck once, on the way in")
+	game.queue_free()

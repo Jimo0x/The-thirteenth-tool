@@ -54,6 +54,16 @@ func _respawn() -> void:
 	player.respawn_at(room.spawn_position(&"shrine"))
 
 
+## The first time Ysolde enters a zone, its hour of Aubin's night is struck (see WorldMap.ZONES).
+func _strike_the_hour(path: String) -> void:
+	var zone: Dictionary = WorldMap.ZONES[WorldMap.zone_of(path)]
+	var struck := "hour:%s" % zone.name
+	if struck in player.arsenal.found:
+		return
+	player.arsenal.found.append(struck)
+	ZoneCard.strike(self, zone)
+
+
 ## The night is drawn dark; the Luminosité setting lifts it for the screen at hand.
 func _apply_brightness() -> void:
 	var environment := ($View/World/WorldEnvironment as WorldEnvironment).environment
@@ -76,6 +86,7 @@ func load_room(path: String, spawn: StringName) -> void:
 	player.set_camera_limits(room.bounds)
 	Sound.music(room.music)
 	player.snap_camera()
+	_strike_the_hour(path)
 	for shrine: Shrine in room.find_children("*", "Shrine", true, false):
 		shrine.lit = path == checkpoint_room
 		shrine.rested.connect(_on_rested)

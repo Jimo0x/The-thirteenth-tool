@@ -354,3 +354,34 @@ Les fins attendent le beffroi.
 - **Récompenses cachées** : Cœur de bronze `l` (+10 PV), Griffes du sonneur `d` (saut mural,
   galerie piégée de nef_02). Caches derrière faux murs : nef_01, douves_02 (galerie haute),
   crypte_02 (au-dessus des anneaux), chateau_02 ; une cheminée de nef_02 ne s'ouvre qu'aux Griffes.
+
+### 8.12 Rosace, champions, quêtes et heures de la nuit (2026-11-28)
+
+Demande : une histoire liée d'un niveau à l'autre, des zones bien plus longues, des boss plus
+endurants, un vrai arbre de compétences, une musique partout, un Livre, des menus et un HUD plus
+beaux, une nuit lisible, des mini-boss et des quêtes secondaires.
+
+- **Heures de la nuit.** Chaque zone est une heure de la nuit où Aubin s'est noyé, frappée par un
+  cartouche à la première entrée (`WorldMap.ZONES`, `ZoneCard`) : Gouffre six heures, Douves
+  sept, Marais huit, Cryptes neuf (la chapelle brûle), Ville basse dix, Château onze, Nef onze et
+  demie, Beffroi minuit.
+- **Rosace de compétences.** Six branches (Corps, Lame, Esprit, Garde, Pas, Miséricorde) de cinq
+  compétences chacune : deux paliers, une fourche, une clef de voûte qui demande l'un ou l'autre
+  côté de la fourche. Payée en Cire (délivrer +1, boss +5, cires votives).
+- **Boss en trois phases**, vie relevée (720 à 920). Phase III du Cocher : le corbillard traverse
+  le ponton en semant du feu-follet. Phase III de l'Ange : le Jugement, une marche de colonnes de
+  lumière d'un bout de la nef à l'autre. Une musique par phase.
+- **Champions** (glyphes `1`–`7`) : une Redite géante, nommée, qui garde un tronçon de zone. Sa
+  barre s'affiche à l'approche ; à mi-vie elle enrage et frappe le sol d'une onde à sauter ; abattue
+  pour de bon, elle laisse un Cœur, une Larme ou une Cire. Le Fossoyeur et le Limier (douves), la
+  Fileuse (marais), le Brûlé de la Chapelle (catacombes), le Chien du Guet (ville), la Tête du
+  Bailli (château), le Grand Chantre (nef).
+- **Quêtes des habitants** (`Quests`, chapitre « Quêtes » du Livre) : l'écharpe d'Aubin et le
+  chien qui n'a pas aboyé (Héloïse), celui qui chantait (Gaspard), les cloches muettes — trois
+  battants (Anselme), le registre des morts et le Fossoyeur (Corentin). Objets de quête : glyphe `&`.
+- **Zones allongées** : une grande salle (96 à 112 tuiles) avant chaque boss, deux dans les douves,
+  générées par `tools/rooms/make_rooms.py` et vérifiées par `reach.py`.
+- **Déplacements** : saut mural sans relique, rebord à hauteur de poitrine (Ysolde s'y hisse),
+  bas en l'air pour plonger.
+- **Lecture** : réglage « Luminosité » (cinq crans), HUD réduit et ciselé, Livre et Carte
+  redessinés, titre doré au cadran des treize coups, pause en vitrail.

@@ -177,10 +177,10 @@ const BIOMES := {
 	&"swamp": {
 		tiles = SWAMP_TILES,
 		sky = Color("#2f2c1e"),
-		ambient = Color(1.05, 1.1, 0.98),
-		tile_tint = Color(1.35, 1.3, 1.15),
+		ambient = Color(0.92, 0.96, 0.88),
+		tile_tint = Color(1.15, 1.1, 1.0),
 		layers = [
-			[preload(SWAMP_DIR + "background.png"), 0.0, 262.0, Color(1.1, 1.15, 1.1)],
+			[preload(SWAMP_DIR + "background.png"), 0.0, 270.0, Color(1.1, 1.15, 1.1)],
 			[preload(SWAMP_DIR + "mid-layer-01.png"), 0.1, 270.0, Color(1.05, 1.1, 1.0)],
 			[preload(SWAMP_DIR + "mid-layer-02.png"), 0.2, 274.0, Color(1.1, 1.1, 1.05)],
 			[preload(SWAMP_DIR + "trees.png"), 0.42, 280.0, Color(0.75, 0.8, 0.72)],

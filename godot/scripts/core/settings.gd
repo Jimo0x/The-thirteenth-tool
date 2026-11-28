@@ -6,7 +6,7 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const VOLUME_STEPS := 10
-const BRIGHTNESS := [1.0, 1.12, 1.25, 1.4, 1.55]
+const BRIGHTNESS := [0.9, 1.0, 1.1, 1.2, 1.35]
 const BASE_SIZE := Vector2i(480, 270)
 ## Room left for the window frame and the taskbar when picking the automatic size.
 const SCREEN_MARGIN := Vector2i(0, 48)

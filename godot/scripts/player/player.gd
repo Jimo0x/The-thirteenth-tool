@@ -111,6 +111,11 @@ const LOOK_AHEAD_SPEED := 3.0
 const OUTLINE_SHADER := "shader_type canvas_item;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tCOLOR = c * tint;\n\t}\n}\n"
 ## Corner correction: bumping the head on a ledge's corner slides her past it, this far at most.
 const CORNER_SLIDE := 6
+## Ledge haul: how far above her a wall's top may be (chest height), the step she takes onto it,
+## and the rising speed past which she is still jumping and does not grab.
+const MANTLE_REACH := 24
+const MANTLE_STEP := 4
+const MANTLE_RISING := 60.0
 const DISSOLVE_SHADER := "shader_type canvas_item;\nuniform float burn = 0.0;\nfloat hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = hash(UV / TEXTURE_PIXEL_SIZE * 0.5) * 0.7 + (1.0 - UV.y) * 0.3;\n\tif (n < burn) { discard; }\n\tfloat edge = smoothstep(burn + 0.12, burn, n);\n\tCOLOR = vec4(mix(c.rgb, vec3(2.4, 0.9, 0.3), edge), c.a);\n}\n"
 
 var health := Health.new()
@@ -537,6 +542,7 @@ func _physics_process(delta: float) -> void:
 	velocity = motor.velocity + Vector2(knockback, 0.0)
 	_slide_past_corner(delta)
 	move_and_slide()
+	_mantle(input)
 	motor.velocity = velocity
 	if not is_on_wall():
 		motor.velocity.x -= knockback
@@ -576,6 +582,24 @@ func _slide_past_corner(delta: float) -> void:
 			if not test_move(global_transform, aside) and not test_move(global_transform.translated(aside), rise):
 				global_position += aside
 				return
+
+
+## Pressing into a wall whose top is no higher than her chest, in the air and not rising fast,
+## she hauls herself over it rather than sliding down.
+func _mantle(input: MotorInput) -> void:
+	var toward := int(input.right) - int(input.left)
+	if is_on_floor() or not is_on_wall() or toward != -int(signf(get_wall_normal().x)) or velocity.y < -MANTLE_RISING:
+		return
+	var reach := Vector2(toward * MANTLE_STEP, 0.0)
+	for lift in range(4, MANTLE_REACH + 1, 4):
+		var up := Vector2(0.0, -lift)
+		if test_move(global_transform, up):
+			return  # a ceiling over her: no room to climb
+		if not test_move(global_transform.translated(up), reach):
+			global_position += up + reach
+			velocity.y = 0.0
+			Dust.spawn(get_parent(), global_position + Vector2(0, BODY_SIZE.y / 2.0), &"land")
+			return
 
 
 ## Hauled along the Lacot to a ring; let go with a little hop once there.

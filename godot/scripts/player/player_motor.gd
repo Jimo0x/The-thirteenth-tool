@@ -73,7 +73,10 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	if not _hopping:
 		velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
 	var hanging: bool = not on_floor and input.jump_held and absf(velocity.y) < phys.apexSpeed
-	velocity.y = minf(velocity.y + phys.gravity * (phys.apexGravityMul if hanging else 1.0) * dt, phys.maxFall)
+	# Down held while falling: she drops like a stone, faster than she would fall.
+	var diving: bool = not on_floor and input.down and velocity.y > 0.0
+	var gravity_mul: float = phys.apexGravityMul if hanging else (phys.diveGravityMul if diving else 1.0)
+	velocity.y = minf(velocity.y + phys.gravity * gravity_mul * dt, phys.maxFall * (phys.diveFallMul if diving else 1.0))
 
 	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
 	if on_wall and velocity.y > 0.0:

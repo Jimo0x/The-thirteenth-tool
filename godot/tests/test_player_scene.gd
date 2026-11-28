@@ -186,3 +186,24 @@ func test_ysolde_climbs_a_single_wall_by_jumping_off_it() -> void:
 	Input.action_release(&"move_left")
 	t.ok(highest < floor_y - 200.0, "she climbs well above a double jump (rose %d px)" % int(floor_y - highest))
 	world.queue_free()
+
+
+func test_ysolde_hauls_herself_onto_a_ledge_at_chest_height() -> void:
+	var world := Node2D.new()
+	for spec in [[Vector2(0, 50), Vector2(400, 20)], [Vector2(-40, 26), Vector2(60, 28)]]:
+		var body := StaticBody2D.new()
+		var shape := CollisionShape2D.new()
+		shape.shape = RectangleShape2D.new()
+		shape.shape.size = spec[1]
+		body.add_child(shape)
+		body.position = spec[0]
+		world.add_child(body)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(-3, 10)  # in the air beside the wall, feet below its top
+	world.add_child(player)
+	t.root.add_child(world)
+	Input.action_press(&"move_left")
+	await t.physics_frames(30)
+	Input.action_release(&"move_left")
+	t.ok(player.position.x < 0.0 and player.position.y < 12.0 - Player.BODY_SIZE.y / 2.0 + 2.0, "she stands on the ledge (%s)" % player.position)
+	world.queue_free()
