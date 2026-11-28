@@ -4,7 +4,7 @@ extends Node2D
 ## the chain wavering, then reeled back. Drawn every frame from `extent` (0..1) set by the moveset.
 
 const LINKS := 14
-const IRON := Color("#3c4150")
+const IRON := Color("#9aa1b4")
 const OUTLINE := Color("#08070b")
 
 var color := Color.WHITE
