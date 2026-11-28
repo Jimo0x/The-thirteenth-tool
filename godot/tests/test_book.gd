@@ -275,9 +275,14 @@ func test_the_rose_forks_and_its_capstone_needs_either_side() -> void:
 		t.ok(arsenal.learn(id), "%s along the Lame petal" % id)
 	t.ok(arsenal.can_learn(&"pointe"), "the other side of the fork stays open")
 	t.ok(arsenal.learn(&"bourreau"), "one side of the fork opens the capstone")
-	t.eq(Skills.ALL.size(), 30, "six petals of five")
+	var fresh := Arsenal.new()
+	fresh.cire = 20
+	t.ok(not fresh.can_learn(&"lame_sainte"), "the rim waits on the capstone")
+	arsenal.cire = 3
+	t.ok(arsenal.learn(&"lame_sainte"), "past the capstone, the rim forks")
+	t.eq(Skills.ALL.size(), 42, "six petals of seven")
 	for branch in Skills.BRANCHES.size():
-		t.eq(Skills.in_branch(branch).size(), 5, "%s has five skills" % Skills.BRANCHES[branch].name)
+		t.eq(Skills.in_branch(branch).size(), 7, "%s has seven skills" % Skills.BRANCHES[branch].name)
 
 
 func test_delivering_gives_cire() -> void:

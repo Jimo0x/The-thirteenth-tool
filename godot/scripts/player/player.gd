@@ -11,11 +11,15 @@ signal parried
 const TIP_BONUS := 1.4
 const TIP_GLOW := 1.8
 const DRINK_TIME := 0.7
+## Her breathing at rest: radians per second and how much taller she stands at the top of a breath.
+const BREATH_SPEED := 2.4
+const BREATH_DEPTH := 0.025
 ## What the Gigan de l'Épine sends back into whoever strikes her.
 const THORN_DAMAGE := 12
 const SIP_HEAL := 0.4
 const DRINK_COLOR := Color(1.3, 1.6, 0.9)
 const GENEROUS_SIP := 0.55
+const SOURCE_SIP := 0.7
 ## Ferveur: each blow that lands adds FERVOUR_PER_HIT; a technique spends Techniques.COST.
 const FERVOUR_PER_HIT := 4.0
 const FERVOUR_DRIFT := 1.5
@@ -109,8 +113,9 @@ const AFTERIMAGE_INTERVAL := 0.035
 const DEATH_BURN := 1.1
 const LOOK_AHEAD := 28.0
 const LOOK_AHEAD_SPEED := 3.0
-## A 1 px dark outline round her sprite, so she stands out from the scenery; her own colours untouched.
-const OUTLINE_SHADER := "shader_type canvas_item;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tCOLOR = c * tint;\n\t}\n}\n"
+## A 1 px dark outline round her sprite, so she stands out from the scenery, and a thin rim of
+## candlelight along her top edges; her own colours untouched beneath.
+const OUTLINE_SHADER := "shader_type canvas_item;\nuniform vec4 outline : source_color = vec4(0.03, 0.02, 0.04, 0.85);\nuniform vec4 rim : source_color = vec4(1.0, 0.86, 0.62, 0.2);\nvarying vec4 tint;\nvoid vertex() {\n\ttint = COLOR;\n}\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE;\n\tfloat around = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));\n\tif (c.a < 0.1) {\n\t\tCOLOR = around > 0.1 ? vec4(outline.rgb, outline.a * tint.a) : vec4(0.0);\n\t} else {\n\t\tCOLOR = c * tint;\n\t\tif (texture(TEXTURE, UV - vec2(0.0, px.y)).a < 0.1) {\n\t\t\tCOLOR.rgb += rim.rgb * rim.a;\n\t\t}\n\t}\n}\n"
 ## Corner correction: bumping the head on a ledge's corner slides her past it, this far at most.
 const CORNER_SLIDE := 6
 ## Ledge haul: how far above her a wall's top may be (chest height), the step she takes onto it,
@@ -178,7 +183,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_camera.offset = GameFeel.shake_offset
 	_camera.position.x = move_toward(_camera.position.x, motor.facing * LOOK_AHEAD, LOOK_AHEAD * LOOK_AHEAD_SPEED * delta)
-	_sprite.scale = _sprite.scale.move_toward(Vector2.ONE * (ROLL_SCALE if motor.state == &"roll" else 1.0), SQUASH_RECOVERY * delta)
+	var rest := Vector2.ONE * (ROLL_SCALE if motor.state == &"roll" else 1.0)
+	if _sprite.animation == &"idle":  # she breathes, standing still: the chest rises, the feet stay
+		var breath := sin(Time.get_ticks_msec() / 1000.0 * BREATH_SPEED) * BREATH_DEPTH
+		rest = Vector2(1.0 - breath * 0.5, 1.0 + breath)
+	_sprite.scale = _sprite.scale.move_toward(rest, SQUASH_RECOVERY * delta)
 
 
 ## Skips the camera glide after a teleport.
@@ -230,6 +239,8 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 		_parry(source)
 		return
 	if arsenal.has_skill(&"peau_bronze"):
+		amount = ceili(amount * BRONZE_SKIN)
+	if arsenal.has_skill(&"rempart"):
 		amount = ceili(amount * BRONZE_SKIN)
 	if amount >= health.hp and health.iframes <= 0.0 and second_wind and arsenal.has_skill(&"sursaut"):
 		amount = health.hp - 1
@@ -283,7 +294,7 @@ func _parry(source: Node) -> void:
 	if source is Projectile:
 		source.reflect()
 	elif source != null and source.has_method(&"stagger"):
-		source.stagger(PARRY_STAGGER)
+		source.stagger(PARRY_STAGGER * (2.0 if arsenal.has_skill(&"contre") else 1.0))
 	if arsenal.wears(&"tocsin"):
 		Shockwave.spawn(get_parent(), global_position, PARRY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
 		Sound.play(&"bell", 0.0, -6.0)
@@ -342,6 +353,8 @@ func damage_against(target: Node, damage: int) -> int:
 		total *= HEAVY_HAND
 	if target is Boss and arsenal.has_skill(&"bourreau"):
 		total *= GIANT_BANE
+	if target is Enemy and arsenal.has_skill(&"coup_de_grace") and target.health.hp < target.health.max_hp * 0.25:
+		total *= 1.3
 	return roundi(total)
 
 
@@ -355,7 +368,7 @@ func landed_hit(target: Node) -> void:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -38), "+1 gorgée", DRINK_COLOR, 10)
 	if target is Enemy:
 		arsenal.see(target.bestiary_id())
-	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0) * (1.5 if arsenal.wears(&"lune_creuse") else 1.0), Techniques.FERVOUR_MAX)
+	fervour = minf(fervour + FERVOUR_PER_HIT * (1.5 if arsenal.has_skill(&"ferveur") else 1.0) * (1.5 if arsenal.wears(&"lune_creuse") else 1.0) * (1.3 if arsenal.has_skill(&"ardeur") else 1.0), Techniques.FERVOUR_MAX)
 	if _riposte > 1.0:
 		_riposte = 1.0
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Riposte !", PARRY_COLOR, 11)
@@ -471,14 +484,14 @@ func _on_arsenal_changed() -> void:
 ## Gigans and skills: what they change on the body.
 func _apply_gigans() -> void:
 	var wanted := BASE_MAX_HP + (PALE_DAWN_HP if arsenal.wears(&"aube_pale") else 0)
-	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0)
+	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0) + (25 if arsenal.has_skill(&"coeur_cloche") else 0)
 	wanted += arsenal.hearts() * Arsenal.HEART_HP
 	motor.wall_cling = arsenal.has_claws()
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted
-	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0)
-	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0)
+	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0) * (1.08 if arsenal.has_skill(&"vent_arriere") else 1.0)
+	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0) * (0.7 if arsenal.has_skill(&"pied_sur") else 1.0)
 	motor.max_air_jumps = 1 + int(arsenal.has_skill(&"envol")) + int(arsenal.wears(&"plume"))
 	motor.air_dashes = 1 + int(arsenal.has_skill(&"elan")) + int(arsenal.wears(&"chaine"))
 	motor.roll_iframes_multiplier = (1.5 if arsenal.has_skill(&"esquive") else 1.0) * (1.5 if arsenal.wears(&"ombre") else 1.0)
@@ -756,7 +769,7 @@ func _deliver_nearest() -> void:
 	ImpactFx.spawn(get_parent(), redite.global_position, Enemy.MERCY_COLOR, 24.0)
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -30), "+1 Cire", Color(2.0, 1.4, 0.9), 10)
 	if arsenal.has_skill(&"main_tendue"):
-		health.heal(OPEN_HAND_HEAL)
+		health.heal(OPEN_HAND_HEAL * (2 if arsenal.has_skill(&"grace") else 1))
 	if arsenal.has_skill(&"offrande"):
 		BronzeCoin.scatter(get_parent(), redite.global_position, redite.bronze)
 	if arsenal.wears(&"echo") and arsenal.flask_sips < arsenal.flask_capacity():
@@ -784,7 +797,7 @@ func _use_technique() -> void:
 		return
 	fervour -= cost
 	var tint: Color = Techniques.ALL[id].color
-	var power := final_damage(&"technique", TECHNIQUE_DAMAGE * (1.4 if arsenal.has_skill(&"maitrise") else 1.0))
+	var power := final_damage(&"technique", TECHNIQUE_DAMAGE * (1.4 if arsenal.has_skill(&"maitrise") else 1.0) * (1.3 if arsenal.has_skill(&"illumination") else 1.0))
 	_technique_left = TECHNIQUE_TIME
 	match id:
 		&"glas":
@@ -822,7 +835,7 @@ func _drink(delta: float) -> void:
 	if _drinking_left > 0.0:
 		return
 	_sprite.modulate = Color.WHITE
-	var amount := ceili(health.max_hp * (GENEROUS_SIP if arsenal.has_skill(&"gorgee") else SIP_HEAL) * (1.0 - arsenal.felure_ratio() * Arsenal.FELURE_POWER))
+	var amount := ceili(health.max_hp * (SOURCE_SIP if arsenal.has_skill(&"source_vive") else GENEROUS_SIP if arsenal.has_skill(&"gorgee") else SIP_HEAL) * (1.0 - arsenal.felure_ratio() * Arsenal.FELURE_POWER))
 	health.heal(amount)
 	arsenal.flask_sips -= 1
 	arsenal.changed.emit()

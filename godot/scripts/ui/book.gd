@@ -48,10 +48,10 @@ const FLIP_TIME := 0.22
 const ROW := 28.0
 ## The rose window of skills, on the left page: its centre, the radius of each tier, and how far
 ## apart (in radians) the two skills of a fork stand.
-const ROSE_CENTRE := Vector2(136, 134)
-const ROSE_RADII := [22.0, 41.0, 61.0, 80.0]
+const ROSE_CENTRE := Vector2(136, 130)
+const ROSE_RADII := [16.0, 33.0, 48.0, 63.0, 78.0]
 const ROSE_FORK := 0.25
-const ROSE_NODE := 7.0
+const ROSE_NODE := 6.5
 const LEAD := Color("#1a1210")
 
 ## The frame the book was closed on: the same Escape must not also open the pause menu.
@@ -664,6 +664,45 @@ func _draw_skill_sign(id: StringName, at: Vector2, size: float, color: Color) ->
 		&"absolution":
 			_canvas.draw_circle(Vector2(0, 1.2), 2.6, color)
 			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -4.5), Vector2(2.3, 0), Vector2(-2.3, 0)]), color)
+		&"coeur_cloche":
+			heart.call(Vector2(0, 1), 0.85)
+			_canvas.draw_arc(Vector2(0, 0.5), 5.0, PI * 1.15, PI * 1.85, 8, color, 1.0)
+		&"source_vive":
+			_canvas.draw_circle(Vector2(0, 1.5), 3.0, color)
+			_canvas.draw_rect(Rect2(-1, -4, 2, 3), color)
+			for side in [-1.0, 1.0]:
+				_canvas.draw_circle(Vector2(side * 4.2, -2.5), 0.9, color)
+		&"lame_sainte":
+			_canvas.draw_line(Vector2(0, 4.5), Vector2(0, -4.5), color, 1.5)
+			_canvas.draw_line(Vector2(-3, 1.5), Vector2(3, 1.5), color, 1.2)
+			_canvas.draw_arc(Vector2(0, -3), 2.2, 0.0, TAU, 10, color, 0.7)
+		&"coup_de_grace":
+			_canvas.draw_line(Vector2(-4, -4), Vector2(4, 4), color, 1.5)
+			_canvas.draw_line(Vector2(4, -4), Vector2(-4, 4), color, 1.5)
+		&"ardeur":
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -5), Vector2(2.2, -1), Vector2(3.2, 2), Vector2(0, 4.5), Vector2(-3.2, 2), Vector2(-1.4, -0.5)]), color)
+		&"illumination":
+			star.call(8, 4.8, 1.8)
+		&"rempart":
+			shield.call()
+			_canvas.draw_line(Vector2(-3.5, -1.5), Vector2(3.5, -1.5), Color(0, 0, 0, 0.6), 1.0)
+		&"contre":
+			for side in [-1.0, 1.0]:
+				_canvas.draw_line(Vector2(side * 4.5, -3), Vector2(side * 0.8, 0), color, 1.3)
+				_canvas.draw_line(Vector2(side * 0.8, 0), Vector2(side * 4.5, 3), color, 1.3)
+		&"vent_arriere":
+			for row in 3:
+				_canvas.draw_line(Vector2(-4 + row, -3 + row * 3), Vector2(4 - row, -3 + row * 3), color, 1.1)
+		&"pied_sur":
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-2.5, -4.5), Vector2(1, -4.5), Vector2(1, 1), Vector2(4.5, 2), Vector2(4.5, 4), Vector2(-2.5, 4)]), color)
+		&"grace":
+			_canvas.draw_arc(Vector2(0, -3), 3.5, PI, TAU, 10, color, 1.0)
+			_canvas.draw_circle(Vector2(0, 1.5), 2.6, color)
+		&"litanie":
+			for note in [Vector2(-2, 3), Vector2(2.5, 2)]:
+				_canvas.draw_circle(note, 1.5, color)
+				_canvas.draw_line(note + Vector2(1.3, 0), note + Vector2(1.3, -6), color, 1.0)
+			_canvas.draw_line(Vector2(-0.7, -3), Vector2(3.8, -4), color, 1.2)
 	_canvas.draw_set_transform(Vector2(0, _lift()))
 
 

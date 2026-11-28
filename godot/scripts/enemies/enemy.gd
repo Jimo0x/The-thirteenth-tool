@@ -146,6 +146,8 @@ func stagger(seconds: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player if is_inside_tree() else null
 	if player != null and player.arsenal.has_skill(&"cantique") and can_be_delivered_kind():
 		seconds *= CANTICLE
+	if player != null and player.arsenal.has_skill(&"litanie") and can_be_delivered_kind():
+		seconds *= 1.5
 	if player != null and player.arsenal.wears(&"pardon") and can_be_delivered_kind():
 		seconds *= 2.0
 	_stun_left = maxf(_stun_left, seconds)

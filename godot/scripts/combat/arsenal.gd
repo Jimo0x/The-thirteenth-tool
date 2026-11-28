@@ -323,6 +323,8 @@ func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 	var multiplier := 1.0
 	if weapon_id != &"technique" and has_skill(&"tranchant"):
 		multiplier *= 1.1
+	if weapon_id != &"technique" and has_skill(&"lame_sainte"):
+		multiplier *= 1.15
 	if weapon_id == &"sword" and wears(&"battant"):
 		multiplier *= 1.15
 	if weapon_id == &"axe" and wears(&"poing_bronze"):
