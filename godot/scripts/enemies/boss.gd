@@ -11,6 +11,8 @@ extends Enemy
 
 signal defeated
 signal evolved(phase: int)
+## At one of its shares of life, it falls to its knees.
+signal knelt
 
 const KNEEL_TIME := 1.5
 const RISE_RING := 70.0
@@ -197,6 +199,7 @@ func _kneel() -> void:
 	GameFeel.shake(5.0, 0.4)
 	Sound.play(&"enemy_die", 0.0, -4.0)
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -40), "%s chancelle…" % title(), Color(1.6, 1.4, 1.2), 11)
+	knelt.emit()
 
 
 ## Rises in its next form: a ring throws Ysolde back while the new look takes hold.

@@ -43,6 +43,30 @@ const ALL := {
 		done = "Plus personne ne creuse à ma place. La concurrence est morte, deux fois. Prends ça, c'est la maison qui offre.",
 		goal = {found = "champion:1", count = 1}, hint = "Le Fossoyeur, au fond des douves.", reward = &"coeur",
 	},
+	&"masques": {
+		name = "Les masques volés", giver = &"ombeline", after = &"",
+		ask = "Le Clown m'a pris mes trois masques, ceux que je portais sur la corde. Il les a semés dans la foire pour que je ne remonte jamais. Tu me les rapportes ?",
+		done = "Les trois ! Sans eux, je n'osais plus regarder le vide. Tiens. Ce n'est pas grand-chose, mais là-haut, tout pèse.",
+		goal = {found = "masque:", count = 3}, hint = "Trois masques, haut perchés dans la Foire aux Masques.", reward = &"coeur",
+	},
+	&"rideau": {
+		name = "Le baisser de rideau", giver = &"ombeline", after = &"masques",
+		ask = "Il reste un rôle que personne ne lui a jamais pris : le sien. Fais tomber le Clown, sonneuse. Qu'on puisse enfin éteindre les lampions.",
+		done = "Le rideau est tombé. Écoute : plus de musique. Pour la première fois, j'entends l'eau.",
+		goal = {found = "boss:clown", count = 1}, hint = "Le Clown, sous le Chapiteau.", reward = &"tear",
+	},
+	&"soupe": {
+		name = "Le bol d'Aubin", giver = &"margot", after = &"",
+		ask = "Le Grand Chantre tient sa note depuis neuf heures, au fond de la Nef. Plus personne ne dort, même mes clients. Fais-le taire, et je t'offre mieux qu'une soupe.",
+		done = "Le silence… Tu entends ? Même le Cierge a l'air soulagé. Prends ça. Et reviens manger.",
+		goal = {found = "champion:6", count = 1}, hint = "Le Grand Chantre, dans la Nef.", reward = &"cire",
+	},
+	&"fileuse": {
+		name = "La soie de la Fileuse", giver = &"bastien", after = &"",
+		ask = "La Fileuse tend sous l'eau noire des fils plus solides que du bronze. Une bête comme ça, c'est un marché. Abats-la, je saurai quoi faire de sa soie.",
+		done = "De la soie de Redite… Je n'ai jamais rien vendu d'aussi cher. Ta part. Ne dis à personne d'où elle vient.",
+		goal = {found = "champion:2", count = 1}, hint = "La Fileuse, dans le marais.", reward = &"tear",
+	},
 }
 ## Where each quest item lies, per room (the layout glyph `&` says where in it).
 const ITEMS_BY_ROOM := {
@@ -50,6 +74,7 @@ const ITEMS_BY_ROOM := {
 	&"douves_04": &"battant",
 	&"ville_05": &"battant",
 	&"chateau_04": &"battant",
+	&"rive_02": &"masque",
 }
 
 

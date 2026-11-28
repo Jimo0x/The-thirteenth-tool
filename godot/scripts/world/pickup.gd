@@ -12,6 +12,7 @@ const LOOKS := {
 	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Lacet tourbillon (Livre)"},
 	&"echarpe": {color = Color(2.0, 0.6, 0.5), text = "L'écharpe d'Aubin, rouge sous la vase"},
 	&"battant": {color = Color(1.8, 1.4, 0.7), text = "Un battant de cloche, en bronze"},
+	&"masque": {color = Color(2.0, 1.2, 1.8), text = "Un masque de funambule, peint à la main"},
 }
 
 ## &"tear", &"cire" or a technique id.
@@ -67,6 +68,10 @@ func _draw() -> void:
 		&"battant":
 			draw_line(bob + Vector2(0, -5), bob + Vector2(0, 1), Color(color, 0.9), 1.5)
 			draw_circle(bob + Vector2(0, 2), 2.5, Color(color, 0.9))
+		&"masque":
+			draw_colored_polygon(PackedVector2Array([bob + Vector2(-5, -4), bob + Vector2(5, -4), bob + Vector2(4, 1), bob + Vector2(0, 3), bob + Vector2(-4, 1)]), Color(color, 0.9))
+			draw_circle(bob + Vector2(-2, -2), 1.0, Color.BLACK)
+			draw_circle(bob + Vector2(2, -2), 1.0, Color.BLACK)
 		_:
 			draw_rect(Rect2(bob + Vector2(-5, -4), Vector2(10, 7)), Color(color, 0.85))
 			draw_line(bob + Vector2(-6, -4), bob + Vector2(-6, 3), color.lightened(0.4), 2.0)

@@ -31,8 +31,9 @@ const ENTITIES := {
 	"A": preload("res://scenes/enemies/angel.tscn"),
 	"M": preload("res://scenes/enemies/chantre.tscn"),
 	"P": preload("res://scenes/enemies/prieur.tscn"),
+	"Q": preload("res://scenes/enemies/clown.tscn"),
 }
-const BOSS_GLYPHS := "BNCAP"
+const BOSS_GLYPHS := "BNCAPQ"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
@@ -555,6 +556,11 @@ func _place_entities() -> void:
 		if entity[0] == "D":
 			_place_door(Door.way_out(room_id), entity[1])
 			continue
+		if entity[0] == "F":
+			var ferry := Ferry.at(room_id)
+			_place_door(ferry, entity[1])
+			_spawns[&"ferry"] = ferry.global_position
+			continue
 		if entity[0] == "*":
 			node = Torch.new()
 		elif entity[0] == "o":
@@ -599,6 +605,7 @@ func _place_entities() -> void:
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "c":
 			node = Relic.new()
+			node.id = "altar:%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
 		elif RELIC_WEAPONS.has(entity[0]):
 			node = Relic.new()
 			node.weapon = RELIC_WEAPONS[entity[0]]

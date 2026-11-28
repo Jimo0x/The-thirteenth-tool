@@ -10,6 +10,13 @@ const ARRIVAL_CALM := 1.0
 ## Around a Cierge votif, a townsperson or a house's door no Redite stands: those are havens.
 const HAVEN_RADIUS := 160.0
 ## What a boss leaves behind besides its technique: the abilities that open the rest of the night.
+const EPILOGUE := [
+	{text = "Le dernier masque du Clown roule sur la piste. Dessous, pas de visage : une corde de cloche, nouée en collerette.", backdrop = &"hall", figure = &"", mood = Color(1.2, 0.8, 1.1)},
+	{text = "Il n'a jamais été qu'un rôle. Celui que Sainte-Vesprée s'est donné pour ne pas pleurer : rejouer la nuit d'Aubin, et en rire, soir après soir.", backdrop = &"cemetery", figure = &"bell", mood = Color(0.8, 0.75, 1.1)},
+	{text = "Les Redites, les bêtes, les boss : la ville jouait sa faute pour ne pas l'avouer. Et le premier rôle, celui de la sonneuse qui ne descend pas, c'était le sien.", backdrop = &"church", figure = &"ysolde", mood = Color(1.0, 0.85, 1.0)},
+	{text = "Au premier rang, la lanterne d'Aubin brûle encore. Ysolde la prend. Elle est légère, comme une main d'enfant.", backdrop = &"swamp", figure = &"lantern", mood = Color(0.7, 0.75, 1.0)},
+	{text = "« Le spectacle est fini, Aubin. On rentre. » Sur l'eau noire, pour la première fois, la barque revient avec deux passagers.", backdrop = &"swamp", figure = &"ysolde", mood = Color(1.3, 1.05, 0.9)},
+]
 const ABILITIES := {
 	&"cocher": [Arsenal.ABILITY_WINGS, "Ailes de cire : un second saut, en plein air"],
 	&"nightmare": [Arsenal.ABILITY_CLAWS, "Griffes du sonneur : agrippe-toi aux murs, saute de l'un à l'autre"],
@@ -161,6 +168,7 @@ func _meet(boss: Boss, path: String) -> void:
 ## and teaches its technique.
 func _on_boss_defeated(boss: Boss) -> void:
 	bosses_down.append(room.scene_file_path)
+	player.arsenal.found.append("boss:%s" % boss.bestiary_id())
 	player.arsenal.rank = 1 + bosses_down.size()
 	FloatingText.spawn(room, player.global_position + Vector2(0, -52), "Niveau %d" % player.arsenal.rank, Color(2.0, 1.7, 1.0), 12)
 	Sound.music(room.music)
@@ -178,6 +186,23 @@ func _on_boss_defeated(boss: Boss) -> void:
 		FloatingText.spawn(room, player.global_position + Vector2(0, -68), ability[1], Color(1.4, 1.8, 2.2), 12)
 	FloatingText.spawn(room, player.global_position + Vector2(0, -20), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
 	_save()
+	if boss is Clown:
+		_tell_epilogue()
+
+
+## Under the Clown's last mask, what the night was: told once he falls, then she plays on.
+func _tell_epilogue() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	get_tree().paused = true
+	Sound.music(&"story")
+	var told := Cinematic.play(layer, EPILOGUE, "La treizième heure", "La nuit vue à %s" % Completion.label(player.arsenal))
+	told.finished.connect(func() -> void:
+		layer.queue_free()
+		get_tree().paused = false
+		Sound.music(room.music))
 
 
 ## The night is over (Ending): kept in the save, so the title can know it.

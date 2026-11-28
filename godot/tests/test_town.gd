@@ -66,6 +66,7 @@ func test_mare_gallops_into_the_wall_and_staggers() -> void:
 func test_the_spectral_mare_leaves_fire_in_her_wake() -> void:
 	var made := _world("res://scenes/enemies/nightmare.tscn", Vector2(300, 0))
 	var mare: Nightmare = made[1]
+	mare.random_patterns = false  # her gallop first, not a draw
 	mare.phase = 2
 	await t.physics_frames(int((Nightmare.REST + Nightmare.REAR) * 60.0) + 40)
 	t.ok(made[0].find_children("*", "FirePillar", false, false).size() > 0, "fire rises behind her")

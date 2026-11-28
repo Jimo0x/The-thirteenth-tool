@@ -18,6 +18,7 @@ const WHO_BY_ROOM := {
 	&"eglise": &"anselme",
 	&"auberge": &"margot",
 	&"boutique": &"bastien",
+	&"rive_01": &"ombeline",
 }
 ## Per townsperson: sprite strip and frame count, then lines for a low, middle and high Fêlure,
 ## and what they confide once Ysolde has delivered TRUST Redites with a low Fêlure.
@@ -69,6 +70,15 @@ const PEOPLE := {
 		],
 		wares = &"boutique",
 		confide = "Le Bailli m'a acheté le dernier lot de bronze de la fonderie, la veille. Je savais à quoi il servirait. J'ai pris l'argent quand même.",
+	},
+	&"ombeline": {
+		name = "Ombeline, funambule", strip = "woman.png", frames = 7, tint = Color(1.2, 0.85, 1.3),
+		lines = [
+			["Tu as passé l'eau ? Alors la nuit est finie, là-bas. Ici, elle se joue encore. Tous les soirs, même heure.", "Le Chapiteau est au bout de la foire. Le Clown y tient tous les rôles. Il les a appris en vous regardant.", "Sur la corde, je ne tombe jamais. C'est en bas que je ne tiens pas debout."],
+			["Tu as la démarche de ceux qui jouent un rôle trop longtemps. Fais attention à toi.", "Il t'attend. Il a gardé ton rôle pour la fin."],
+			["Ne monte pas sous le chapiteau comme ça. Il te prendrait pour un de ses masques.", "Tu ressembles à l'affiche. Ce n'est pas un compliment."],
+		],
+		confide = "J'étais là, la nuit d'Aubin. Sur la corde, au-dessus de la place. Je l'ai vu courir vers le marais, et je n'ai pas crié : le Clown m'avait dit que c'était le meilleur moment du spectacle.",
 	},
 	&"corentin": {
 		name = "Corentin Vasse, croque-mort", strip = "hat_man.png", frames = 4,

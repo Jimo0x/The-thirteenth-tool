@@ -10,8 +10,7 @@ size = Vector2(36, 40)
 
 [node name="HellBeast" type="CharacterBody2D"]
 script = ExtResource("1")
-max_hp = 860
-random_patterns = true
+max_hp = 720
 phases = 3
 contact_damage = 13
 bronze = 60

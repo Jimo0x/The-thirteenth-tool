@@ -6,6 +6,9 @@ extends RefCounted
 ## Carte in the Livre.
 
 const ROOMS_DIR := "res://scenes/rooms/"
+const FAR_SHORE := "res://scenes/rooms/rive_01.tscn"
+## Tiles of open water between Sainte-Vesprée and the far shore on the Carte.
+const SEA := 24
 ## The picture is drawn in greys and tinted with its zone's ink on the Carte.
 const SOLID := Color(0.32, 0.32, 0.32)
 const ONE_WAY := Color(0.5, 0.5, 0.5, 0.7)
@@ -23,6 +26,7 @@ const ZONES := {
 	"chateau": {name = "Le Château", ink = Color("#7e2626"), hour = "Onze heures", line = "Le Bailli a signé l'ordre, et la fonderie s'est tue."},
 	"nef": {name = "La Nef", ink = Color("#36468e"), hour = "Onze heures et demie", line = "Dans le vitrail, l'Ange compte les coups."},
 	"beffroi": {name = "Le Beffroi", ink = Color("#8a7418"), hour = "Minuit", line = "Douze coups. Le treizième attend sa sonneuse."},
+	"rive": {name = "L'Autre Rive", ink = Color("#8a3a6e"), hour = "La treizième heure", line = "Elle n'existe sur aucune horloge. On y joue la nuit d'Aubin, tous les soirs, à guichets fermés."},
 }
 ## Map markers, by layout glyph (bosses and pickups are added from Room).
 const MARKS := {"v": &"shrine", "f": &"forge", "n": &"folk", "e": &"souvenir", "c": &"treasure", "a": &"treasure", "m": &"treasure", "y": &"treasure"}
@@ -51,8 +55,21 @@ static func _build() -> void:
 		file = file.trim_suffix(".remap")  # exported builds list the imported name
 		if file.ends_with(".tscn"):
 			scenes[ROOMS_DIR + file] = load(ROOMS_DIR + file).instantiate()
-	var queue: Array[String] = [Game.START_ROOM]
 	_rooms[Game.START_ROOM] = _entry(scenes[Game.START_ROOM], Vector2i.ZERO)
+	_walk(scenes, Game.START_ROOM)
+	# The far shore is reached by boat, not by a door: a land of its own, laid out apart.
+	var east := 0
+	for entry: Dictionary in _rooms.values():
+		east = maxi(east, entry.origin.x + entry.size.x)
+	_rooms[FAR_SHORE] = _entry(scenes[FAR_SHORE], Vector2i(east + SEA, 0))
+	_walk(scenes, FAR_SHORE)
+	for room: Room in scenes.values():
+		room.free()
+
+
+## Lays out every room reached by doors from `start`, already placed.
+static func _walk(scenes: Dictionary, start: String) -> void:
+	var queue: Array[String] = [start]
 	while not queue.is_empty():
 		var path: String = queue.pop_front()
 		var room: Room = scenes[path]
@@ -67,8 +84,6 @@ static func _build() -> void:
 				continue
 			_rooms[exit.target_room] = _entry(next, _neighbour_origin(here, exit.position / Room.TILE, RoomLayout.parse(next.layout), spawn.position / Room.TILE))
 			queue.append(exit.target_room)
-	for room: Room in scenes.values():
-		room.free()
 
 
 ## Lays the next room against the edge of `here` nearest to the exit, lined up on the spawn.

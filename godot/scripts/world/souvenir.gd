@@ -11,6 +11,8 @@ const TEXTS := {
 	&"marais_01": "La lanterne du Cocher passait ici chaque soir, au ras de l'eau. Ce soir-là, il est arrivé trop tard. Il arrive toujours trop tard. Toi aussi.",
 	&"nef_03": "Derrière la rosace, l'escalier du beffroi. La porte est scellée de cire noire. Ce soir-là, tu l'as montée en courant. Tu ne l'as jamais redescendue.",
 	&"beffroi_01": "L'escalier. Tes mains se souviennent de la corde avant toi : rêche, mouillée, tiède. Ton père criait d'en bas. Tu as tiré quand même, une fois de trop.",
+	&"rive_01": "Un débarcadère que personne n'a construit. Sur l'affiche clouée au poteau : « Ce soir, la Nuit d'Aubin. Tous les rôles par la troupe du Clown. » Ton nom est en petit, tout en bas.",
+	&"rive_03": "Sous le Chapiteau, des gradins vides, et une seule place réservée, au premier rang : celle d'Aubin. On y a posé sa lanterne, encore chaude.",
 	&"marais_02": "Le ponton. Aubin te cherchait. Sa voix courait sur l'eau : « Ysolde ! Tu avais promis de me montrer la cloche ! » Tu étais là-haut, à la corde. Tu n'es pas descendue.",
 }
 

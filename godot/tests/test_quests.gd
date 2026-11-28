@@ -32,9 +32,12 @@ func test_every_quest_item_lies_in_its_room() -> void:
 		var goal: Dictionary = Quests.ALL[id].goal
 		if goal.has("found") and goal.found.begins_with("champion:"):
 			t.ok(Champion.ALL.has(goal.found.get_slice(":", 1)), "%s's champion exists" % id)
+		elif goal.has("found") and goal.found.begins_with("boss:"):
+			var targets := Completion.targets()
+			t.ok(goal.found in targets.base + targets.hidden, "%s's boss stands somewhere" % id)
 		elif goal.has("found"):
-			var items := Quests.ITEMS_BY_ROOM.values().filter(func(kind: StringName) -> bool: return goal.found == "%s:" % kind)
-			t.eq(items.size(), goal.count, "%s: as many items in the world as it asks for" % id)
+			var items: int = Quests.ITEMS_BY_ROOM.keys().filter(func(room_id: StringName) -> bool: return goal.found == "%s:" % Quests.ITEMS_BY_ROOM[room_id]).reduce(func(count: int, room_id: StringName) -> int: return count + layouts[room_id].count("&"), 0)
+			t.eq(items, goal.count, "%s: as many items in the world as it asks for" % id)
 		t.ok(Townsfolk.PEOPLE.has(Quests.ALL[id].giver), "%s's giver lives somewhere" % id)
 
 

@@ -840,13 +840,13 @@ func _quests(arsenal: Arsenal) -> Array:
 	return Quests.ALL.keys().filter(func(id: StringName) -> bool: return Quests.offered(id, arsenal))
 
 
-## Left, the quests asked of Ysolde, a wax seal on those settled; right, the chosen one: who asked,
-## what, how far along, and where to look.
+## Left, the quests asked of Ysolde, a wax seal on those settled, and how much of the night she
+## has seen (Completion); right, the chosen one: who asked, what, how far along, and where to look.
 func _draw_quests(arsenal: Arsenal) -> void:
 	_draw_title(LEFT, "Quêtes")
 	var ids := _quests(arsenal)
 	var settled := ids.filter(func(id: StringName) -> bool: return Quests.settled(id, arsenal)).size()
-	_text(LEFT.position + Vector2(10, 46), "%d accomplies · %d en cours" % [settled, ids.size() - settled], FADED)
+	_text(LEFT.position + Vector2(10, 46), "%d accomplies · %d en cours · nuit vue à %s" % [settled, ids.size() - settled, Completion.label(arsenal)], FADED)
 	if ids.is_empty():
 		_paragraph(LEFT.position + Vector2(12, 70), "Personne ne t'a encore rien demandé. Les habitants lucides ont peut-être quelque chose sur le cœur.", FADED, LEFT.size.x - 24)
 		return

@@ -204,7 +204,6 @@ func test_beast_raises_fire_and_dies() -> void:
 	var made := _world()
 	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
 	beast.position = Vector2(120, 16)
-	beast.random_patterns = false  # its first attack in the cycle, not a draw
 	made[0].add_child(beast)
 	var defeated := [false]
 	beast.defeated.connect(func() -> void: defeated[0] = true)
