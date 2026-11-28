@@ -51,6 +51,7 @@ var _title: Label
 var _subtitle: Label
 var _menu: Control
 var _veil: ColorRect
+var _dial: Control
 
 
 func _ready() -> void:
@@ -86,8 +87,14 @@ func _build() -> void:
 	environment.environment.glow_hdr_threshold = 1.0
 	environment.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	add_child(environment)
+	_dial = Control.new()
+	_dial.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dial.draw.connect(_draw_dial)
+	add_child(_dial)
 	_title = _label(NAME, TITLE_SIZE, Vector2(0, 34))
 	_title.add_theme_font_override(&"font", Fonts.TITLE)
+	_title.material = _gilding()
 	_subtitle = _label(SUBTITLE, 12, Vector2(0, 86))
 	add_child(_ysolde())
 	_menu = Control.new()
@@ -131,6 +138,28 @@ func _ysolde() -> AnimatedSprite2D:
 	return ysolde
 
 
+## Gilt lettering: pale gold at the top of the letters, deep bronze at their foot, and a glint
+## sweeping across now and then.
+func _gilding() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = """shader_type canvas_item;
+uniform float time = 0.0;
+varying vec2 local;
+void vertex() {
+	local = VERTEX;
+}
+void fragment() {
+	float t = clamp((local.y - 10.0) / 40.0, 0.0, 1.0);
+	vec3 gold = mix(vec3(1.25, 1.1, 0.78), vec3(0.72, 0.38, 0.14), t);
+	float sweep = fract(time * 0.12) * 900.0 - 200.0;
+	float glint = smoothstep(26.0, 0.0, abs(local.x - sweep - local.y * 0.6)) * 0.7;
+	COLOR = vec4(COLOR.rgb * (gold + glint), COLOR.a);
+}
+"""
+	return material
+
+
 func _vignette() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = Shader.new()
@@ -166,7 +195,10 @@ func _process(delta: float) -> void:
 	var span := BACKDROP.get_width() - 480.0
 	_backdrop.position.x = -span * (0.5 + 0.5 * sin(_time * PAN_SPEED / span))
 	var accent := Settings.accent_color()
-	_title.modulate = accent.lerp(Color.WHITE, 0.3) * (1.35 + 0.15 * sin(_time * 1.3))
+	_title.modulate = accent.lerp(Color.WHITE, 0.85) * (1.05 + 0.06 * sin(_time * 1.3))
+	(_title.material as ShaderMaterial).set_shader_parameter(&"time", _time)
+	_dial.visible = page == &"main" or page == &"credits"
+	_dial.queue_redraw()
 	_subtitle.modulate = Color(INK, 0.75)
 	_title.visible = page != &"controls"
 	_subtitle.visible = page == &"main" or page == &"credits"
@@ -335,11 +367,12 @@ func _draw_menu() -> void:
 	var font := get_theme_default_font()
 	var accent := Settings.accent_color()
 	_draw_moonlight()
+	_draw_fog()
 	_draw_ledge()
 	_draw_frame()
 	if page == &"main":
 		_draw_ornament(Vector2(240, 108), accent)
-		_draw_panel(Rect2(150, LAYOUTS[page][0] - 18, 180, _rows().size() * LAYOUTS[page][1] + 12))
+		_draw_arch_panel(Rect2(158, LAYOUTS[page][0] - 20, 164, _rows().size() * LAYOUTS[page][1] + 14))
 	if page != &"controls":
 		var keys := "%s : choisir   ·   %s : retour" % [ControllerGlyphs.label(&"jump", InputDevice.family), ControllerGlyphs.label(&"dash", InputDevice.family)]
 		_menu.draw_string(font, Vector2(0, 254), keys, HORIZONTAL_ALIGNMENT_CENTER, 480, 9, Color(DIM, 0.8))
@@ -358,31 +391,90 @@ func _draw_menu() -> void:
 		var selected := i == cursor
 		var text: String = rows[i] + _value(i)
 		var y := top + i * row_height
-		var color := accent.lerp(Color.WHITE, 0.25) * 1.3 if selected else DIM
-		if selected:  # a dark band behind the chosen row, ruled in bronze
-			var band := Rect2(156, y - font_size + 1, 168, minf(font_size + 6, row_height - 1))
-			_menu.draw_rect(band, Color(0, 0, 0, 0.55))
+		var color := Color("#f3e2b8").lerp(accent, 0.25) * 1.15 if selected else DIM
+		if selected:  # warm light behind the chosen row, fading out at both ends
+			var band := Rect2(162, y - font_size + 1, 156, minf(font_size + 6, row_height - 1))
+			for k in 12:
+				var strip := Rect2(band.position.x + band.size.x * k / 12.0, band.position.y, band.size.x / 12.0 + 0.5, band.size.y)
+				_menu.draw_rect(strip, Color(0.55, 0.25, 0.08, 0.32 * sin(PI * (k + 0.5) / 12.0)))
 			for edge in [band.position.y, band.end.y]:
-				_menu.draw_line(Vector2(band.position.x + 10, edge), Vector2(band.end.x - 10, edge), Color(BRONZE, 0.5), 1.0)
+				_menu.draw_line(Vector2(band.position.x + 18, edge), Vector2(band.end.x - 18, edge), Color(BRONZE, 0.55), 0.5)
 		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
 		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
 		if selected:
 			var half := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0 + 12.0
 			var sway := 2.0 * sin(_time * 4.0)
 			for side in [-1.0, 1.0]:
-				var at := Vector2(240.0 + side * (half + sway), y - 4.0)
-				_menu.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), accent * 1.4)
-				_menu.draw_line(at + Vector2(side * 5.0, 0), at + Vector2(side * 12.0, 0), Color(accent, 0.6), 1.0)
+				_draw_candle(Vector2(240.0 + side * (half + 2.0 + sway * 0.5), y + 1.0))
 
 
-## A dark panel behind the menu, ruled in bronze, a diamond at each corner.
-func _draw_panel(panel: Rect2) -> void:
-	_menu.draw_rect(panel, Color(0.02, 0.015, 0.03, 0.6))
-	_menu.draw_rect(panel, Color(BRONZE, 0.45), false, 1.0)
-	_menu.draw_rect(panel.grow(-3.0), Color(BRONZE, 0.2), false, 1.0)
-	for corner in [panel.position, Vector2(panel.end.x, panel.position.y), panel.end, Vector2(panel.position.x, panel.end.y)]:
+## A small votive candle: wax, a wick, a flame that flickers.
+func _draw_candle(foot: Vector2) -> void:
+	_menu.draw_rect(Rect2(foot + Vector2(-1.5, -6), Vector2(3, 6)), Color("#e8d8b0"))
+	_menu.draw_rect(Rect2(foot + Vector2(-1.5, -6), Vector2(1, 6)), Color("#fff4dc"))
+	var flicker := 0.8 + 0.2 * sin(_time * 17.0 + foot.x)
+	var tip := foot + Vector2(0.4 * sin(_time * 9.0 + foot.x), -10.5 - flicker)
+	_menu.draw_circle(foot + Vector2(0, -8), 4.0 * flicker, Color(1.0, 0.6, 0.2, 0.18))
+	_menu.draw_colored_polygon(PackedVector2Array([tip, foot + Vector2(1.4, -7.5), foot + Vector2(0, -6.6), foot + Vector2(-1.4, -7.5)]), Color(2.2, 1.4, 0.5))
+	_menu.draw_circle(foot + Vector2(0, -7.6), 0.7, Color(2.4, 2.2, 1.6))
+
+
+## A window for the menu to sit in: a low pointed arch on two jambs (the bell ornament hangs at
+## its crown), a double bronze came, dark glass.
+func _draw_arch_panel(panel: Rect2) -> void:
+	var outline := _lancet(panel)
+	_menu.draw_colored_polygon(outline, Color(0.02, 0.015, 0.03, 0.72))
+	_menu.draw_polyline(outline + PackedVector2Array([outline[0]]), Color(BRONZE, 0.7), 1.0)
+	var inner := _lancet(panel.grow(-3.0))
+	_menu.draw_polyline(inner + PackedVector2Array([inner[0]]), Color(BRONZE, 0.3), 0.5)
+	for corner in [panel.end, Vector2(panel.position.x, panel.end.y)]:
 		_menu.draw_colored_polygon(Hud.diamond(corner, 3.0), Color(0.03, 0.02, 0.03))
 		_menu.draw_colored_polygon(Hud.diamond(corner, 2.0), BRONZE)
+
+
+## The outline of a low pointed arch standing on `rect`'s sides, its point a tenth of its width above.
+func _lancet(rect: Rect2) -> PackedVector2Array:
+	var points := PackedVector2Array([Vector2(rect.position.x, rect.end.y), rect.position])
+	var rise := rect.size.x * 0.1
+	for k in range(1, 12):
+		var t := k / 12.0
+		var x := lerpf(rect.position.x, rect.end.x, t)
+		var from_side := minf(t, 1.0 - t) * 2.0
+		points.append(Vector2(x, rect.position.y - rise * sqrt(from_side * (2.0 - from_side))))
+	points.append(Vector2(rect.end.x, rect.position.y))
+	points.append(rect.end)
+	return points
+
+
+## Low mist drifting along the foot of the screen.
+func _draw_fog() -> void:
+	for i in 9:
+		var x := fmod(i * 71.0 + _time * (4.0 + i % 3), 600.0) - 60.0
+		var y := 246.0 + (i % 3) * 8.0
+		for k in 4:
+			_menu.draw_circle(Vector2(x + k * 14.0, y + sin(_time * 0.5 + i + k) * 2.0), 16.0 - k * 2.0, Color(0.6, 0.65, 0.8, 0.014))
+
+
+## Behind the name, the face of the town clock: twelve hours in roman figures, and a thirteenth
+## mark beside the twelfth, the one that does not exist, glowing red.
+func _draw_dial() -> void:
+	var centre := Vector2(240, 60)
+	var radius := 74.0
+	var dim := Color(BRONZE, 0.16)
+	_dial.draw_arc(centre, radius, 0.0, TAU, 96, dim, 1.0)
+	_dial.draw_arc(centre, radius - 4.0, 0.0, TAU, 96, Color(BRONZE, 0.09), 0.5)
+	var numerals := ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+	for hour in 12:
+		var angle := -PI / 2.0 + hour * TAU / 12.0
+		var tick := centre + Vector2.from_angle(angle) * (radius - 2.0)
+		_dial.draw_line(tick, centre + Vector2.from_angle(angle) * (radius + 3.0), Color(BRONZE, 0.3), 1.0)
+		var at := centre + Vector2.from_angle(angle) * (radius - 12.0)
+		_dial.draw_string(get_theme_default_font(), at + Vector2(-12, 3), numerals[hour], HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(BRONZE, 0.14))
+	var thirteenth := -PI / 2.0 - TAU / 48.0
+	var pulse := 0.5 + 0.5 * sin(_time * 1.8)
+	var mark := centre + Vector2.from_angle(thirteenth) * (radius + 0.5)
+	_dial.draw_line(centre + Vector2.from_angle(thirteenth) * (radius - 3.0), centre + Vector2.from_angle(thirteenth) * (radius + 5.0), Color(2.0, 0.4, 0.25, 0.5 + 0.4 * pulse), 1.5)
+	_dial.draw_circle(mark, 3.0 + pulse * 2.0, Color(1.0, 0.2, 0.1, 0.12 + 0.1 * pulse))
 
 
 ## The broken parapet Ysolde stands on, lit along its top by the moon.
@@ -424,8 +516,8 @@ func _draw_ornament(at: Vector2, accent: Color) -> void:
 	for point in [Vector2(-2, -6), Vector2(2, -6), Vector2(4, -3), Vector2(5, 2), Vector2(7, 4), Vector2(-7, 4), Vector2(-5, 2), Vector2(-4, -3)]:
 		bell.append(at + point.rotated(swing))
 	_menu.draw_colored_polygon(bell, Color(0.03, 0.02, 0.03))
-	_menu.draw_polyline(bell + PackedVector2Array([bell[0]]), accent.lerp(BRONZE, 0.5) * 1.3, 1.0)
-	_menu.draw_circle(at + Vector2(0, 6).rotated(swing), 1.5, accent * 1.5)
+	_menu.draw_polyline(bell + PackedVector2Array([bell[0]]), BRONZE.lerp(accent, 0.2).lightened(0.25), 1.0)
+	_menu.draw_circle(at + Vector2(0, 6).rotated(swing), 1.5, BRONZE.lightened(0.4))
 
 
 func _value(row: int) -> String:
