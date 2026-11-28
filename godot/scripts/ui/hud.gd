@@ -64,9 +64,10 @@ static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, col
 			canvas.draw_line(at + Vector2(-3, 0), at + Vector2(5, 0), color, 1.0)
 			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(4, -2), at + Vector2(7, 0), at + Vector2(4, 2)]), color)
 		&"axe":
-			canvas.draw_line(at + Vector2(-5, 6), at + Vector2(3, -5), bronze.darkened(0.2), 2.0)
-			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(4, -8), at + Vector2(7, -4), at + Vector2(6, 2), at + Vector2(2, -1)]), color)
-			canvas.draw_line(at + Vector2(4, -8), at + Vector2(7, -4), color.lightened(0.5), 1.0)
+			canvas.draw_line(at + Vector2(0, 7), at + Vector2(0, -7), bronze.darkened(0.2), 2.0)
+			for side in [-1.0, 1.0]:  # the double head, a crescent either side of the haft
+				canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 1, -5), at + Vector2(side * 6, -8), at + Vector2(side * 7, -4), at + Vector2(side * 6, 0), at + Vector2(side * 1, -2)]), color)
+				canvas.draw_line(at + Vector2(side * 6, -8), at + Vector2(side * 6, 0), color.lightened(0.5), 1.0)
 
 
 func _ready() -> void:
