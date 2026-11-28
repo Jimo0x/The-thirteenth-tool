@@ -47,3 +47,19 @@ func test_the_veuve_ends_the_night_once_the_prieur_is_down() -> void:
 	ending.queue_free()
 	t.paused = false
 	game.queue_free()
+
+
+func test_an_ending_is_told_shot_by_shot_then_its_title() -> void:
+	var holder := Control.new()
+	holder.size = Vector2(480, 270)
+	t.root.add_child(holder)
+	var told := Cinematic.play(holder, Ending.ALL[&"treizieme"].shots, "Le treizième coup")
+	var done := [false]
+	told.finished.connect(func() -> void: done[0] = true)
+	for shot in Ending.ALL[&"treizieme"].shots:
+		t.ok(Room.BIOMES.has(shot.backdrop), "a known backdrop: %s" % shot.backdrop)
+	for i in Ending.ALL[&"treizieme"].shots.size() + 1:
+		told._time = Cinematic.SHOT_TIME
+		await t.process_frame
+	t.ok(done[0], "after the last shot and the title card, it ends")
+	holder.queue_free()

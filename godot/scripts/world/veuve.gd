@@ -39,19 +39,25 @@ func _keeper_down() -> bool:
 
 
 func _draw() -> void:
-	var sway := sin(_time * 0.9) * 0.05
-	draw_set_transform(Vector2.ZERO, sway)
-	draw_line(Vector2(0, -SIZE), Vector2.ZERO, Color("#2a1a10"), 3.0)  # the yoke
+	draw_bell(self, Vector2.ZERO, SIZE, _time)
+
+
+## The Veuve hung from `at` (her yoke), `size` px to the shoulder: also drawn by the Cinematic.
+static func draw_bell(canvas: CanvasItem, at: Vector2, size: float, time: float) -> void:
+	var sway := sin(time * 0.9) * 0.05
+	canvas.draw_set_transform(at, sway)
+	canvas.draw_line(Vector2(0, -size), Vector2.ZERO, Color("#2a1a10"), 3.0)  # the yoke
 	var bell := PackedVector2Array()
 	for point in [Vector2(-0.35, 0.1), Vector2(0.35, 0.1), Vector2(0.5, 0.5), Vector2(0.58, 1.2), Vector2(0.85, 1.6), Vector2(-0.85, 1.6), Vector2(-0.58, 1.2), Vector2(-0.5, 0.5)]:
-		bell.append(point * SIZE)
-	draw_colored_polygon(bell, BRONZE)
-	draw_polyline(bell + PackedVector2Array([bell[0]]), Color("#2a1a10"), 1.5)
-	draw_line(Vector2(-0.45, 0.4) * SIZE, Vector2(-0.55, 1.4) * SIZE, Color(BRONZE_LIGHT, 0.7), 2.0)  # shine
-	draw_line(Vector2(-0.8, 1.45) * SIZE, Vector2(0.8, 1.45) * SIZE, Color(BRONZE_LIGHT, 0.5), 1.0)  # the lip
+		bell.append(point * size)
+	canvas.draw_colored_polygon(bell, BRONZE)
+	canvas.draw_polyline(bell + PackedVector2Array([bell[0]]), Color("#2a1a10"), 1.5)
+	canvas.draw_line(Vector2(-0.45, 0.4) * size, Vector2(-0.55, 1.4) * size, Color(BRONZE_LIGHT, 0.7), 2.0)  # shine
+	canvas.draw_line(Vector2(-0.8, 1.45) * size, Vector2(0.8, 1.45) * size, Color(BRONZE_LIGHT, 0.5), 1.0)  # the lip
 	# The crack, from the lip up towards the shoulder, glowing like a vein.
 	var crack := PackedVector2Array([Vector2(0.3, 1.6), Vector2(0.22, 1.3), Vector2(0.3, 1.05), Vector2(0.18, 0.75), Vector2(0.24, 0.5)])
 	for i in crack.size():
-		crack[i] *= SIZE
-	draw_polyline(crack, Color(2.4, 1.4, 0.5, 0.7 + 0.3 * sin(_time * 2.0)), 1.2)
-	draw_circle(Vector2(0, 1.75) * SIZE, 3.0, Color("#2a1a10"))  # the clapper
+		crack[i] *= size
+	canvas.draw_polyline(crack, Color(2.4, 1.4, 0.5, 0.7 + 0.3 * sin(time * 2.0)), 1.2)
+	canvas.draw_circle(Vector2(0, 1.75) * size, 3.0, Color("#2a1a10"))  # the clapper
+	canvas.draw_set_transform(Vector2.ZERO)
