@@ -22,6 +22,8 @@ var slain := {}
 
 func _ready() -> void:
 	add_to_group(&"game")
+	Settings.changed.connect(_apply_brightness)
+	_apply_brightness()
 	add_child(Book.new())
 	player.death_finished.connect(_respawn)
 	var save := SaveGame.read()
@@ -50,6 +52,13 @@ func _respawn() -> void:
 		return
 	load_room(checkpoint_room, &"shrine")
 	player.respawn_at(room.spawn_position(&"shrine"))
+
+
+## The night is drawn dark; the Luminosité setting lifts it for the screen at hand.
+func _apply_brightness() -> void:
+	var environment := ($View/World/WorldEnvironment as WorldEnvironment).environment
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = Settings.brightness_factor()
 
 
 func load_room(path: String, spawn: StringName) -> void:

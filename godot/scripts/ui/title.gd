@@ -18,11 +18,11 @@ const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
 const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédits", "Quitter"]
-const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Commandes", "Revoir l'introduction", "Retour"]
+const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Luminosité", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
 	&"main": [146.0, 20.0, 13],
-	&"settings": [104.0, 14.0, 11],
+	&"settings": [100.0, 13.0, 11],
 	&"controls": [40.0, 13.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
@@ -295,11 +295,11 @@ func _choose() -> void:
 				get_tree().quit()
 		return
 	match [page, cursor]:
-		[&"settings", 7]:
-			_open(&"controls")
 		[&"settings", 8]:
-			_leave_to(STORY)
+			_open(&"controls")
 		[&"settings", 9]:
+			_leave_to(STORY)
+		[&"settings", 10]:
 			_open(&"main", "Paramètres")
 		[&"credits", 0]:
 			_open(&"main", "Crédits")
@@ -333,6 +333,8 @@ func _adjust(step: int) -> void:
 			Settings.fullscreen = not Settings.fullscreen
 		6:
 			Settings.boss_health_bar = not Settings.boss_health_bar
+		7:
+			Settings.brightness = clampi(Settings.brightness + step, 0, Settings.BRIGHTNESS.size() - 1)
 		_:
 			return
 	Settings.save()
@@ -548,6 +550,8 @@ func _value(row: int) -> String:
 			return "   %s" % ("Oui" if Settings.fullscreen else "Non")
 		6:
 			return "   %s" % ("Barre visible" if Settings.boss_health_bar else "Cachée")
+		7:
+			return "   < %s >" % ("|".repeat(Settings.brightness + 1) + ".".repeat(Settings.BRIGHTNESS.size() - 1 - Settings.brightness))
 	return ""
 
 

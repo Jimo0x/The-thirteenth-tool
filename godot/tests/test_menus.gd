@@ -61,7 +61,7 @@ func test_a_key_can_be_rebound_from_the_controls_page() -> void:
 	t.root.add_child(title)
 	await t.process_frame
 	title.page = &"settings"
-	title.cursor = 7
+	title.cursor = 8
 	await _tap(&"jump")
 	t.eq(title.page, &"controls", "Commandes opens the controls page")
 	title.cursor = 7  # Parade

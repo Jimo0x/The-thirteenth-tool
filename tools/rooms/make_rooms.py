@@ -19,7 +19,7 @@ TILE = 16
 SPECS = [
     dict(name="douves_04", after="douves_02", before="douves_03", width=110, height=26, seed=4, music="cemetery", biome="cemetery", foes="zzhzhz", champion="1", item=True),
     dict(name="douves_05", after="douves_04", before="douves_03", width=96, height=24, seed=15, music="cemetery", biome="cemetery", foes="hzhgz", champion="7"),
-    dict(name="marais_03", after="marais_01", before="marais_02", width=104, height=26, seed=7, music="swamp", biome="swamp", foes="iigiei", champion="2", item=True),
+    dict(name="marais_03", after="marais_01", before="marais_02", width=104, height=26, seed=7, music="swamp", biome="swamp", foes="iigigi", champion="2", item=True),
     dict(name="catacombes_02", after="catacombes", before="crypte_03", width=100, height=26, seed=11, music="catacombs", biome=None, foes="jzsjzg", champion="3"),
     dict(name="ville_05", after="ville_03", before="ville_04", width=112, height=24, seed=5, music="town", biome="town", foes="wwgwsw", champion="4", item=True, town=True),
     dict(name="chateau_04", after="chateau_02", before="chateau_03", width=110, height=28, seed=9, music="hall", biome="hall", foes="sgjsgz", champion="5", item=True),
