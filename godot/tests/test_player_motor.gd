@@ -132,17 +132,22 @@ func test_rooted_swing_holds_the_feet() -> void:
 	t.ok(motor.velocity.y >= 0.0, "no jump while rooted")
 
 
-func test_wall_slide_caps_fall() -> void:
+func test_without_the_griffes_a_wall_is_only_a_wall() -> void:
 	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
 	input.right = true
-	_step(motor, input, false, 1, 60)
-	t.ok(motor.velocity.y <= P.wallSlideSpeed, "slide speed capped")
-	t.eq(motor.state, &"wall", "wall state")
+	_step(motor, input, false, 1, 30)
+	t.ok(motor.state != &"wall", "no grip")
+	t.ok(motor.velocity.y > P.wallClingSpeed * 4.0, "she falls along it")
+	input.jump_pressed = true
+	motor.max_air_jumps = 0
+	_step(motor, input, false, 1)
+	t.ok(motor.velocity.x >= 0.0, "and cannot jump off it")
 
 
 func test_a_wall_jump_pushes_away_from_the_start() -> void:
 	var motor := PlayerMotor.new()
+	motor.climbs = true
 	var input := MotorInput.new()
 	input.right = true
 	input.jump_held = true
@@ -154,11 +159,12 @@ func test_a_wall_jump_pushes_away_from_the_start() -> void:
 
 func test_the_griffes_slow_the_slide_down_a_wall() -> void:
 	var motor := PlayerMotor.new()
-	motor.wall_cling = true
+	motor.climbs = true
 	var input := MotorInput.new()
 	input.right = true
 	_step(motor, input, false, 1, 30)
 	t.ok(motor.velocity.y <= P.wallClingSpeed, "she barely slides")
+	t.eq(motor.state, &"wall", "she grips the wall")
 
 
 func test_a_dodge_with_no_direction_hops_back() -> void:

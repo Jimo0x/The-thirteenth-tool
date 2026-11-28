@@ -22,6 +22,9 @@ const FELURE_POWER := 0.4
 const FLASK_HITS := 10
 ## Life one Cœur de bronze adds to Ysolde's.
 const HEART_HP := 10
+## Abilities a boss leaves behind, kept in `found`.
+const ABILITY_WINGS := "ailes"
+const ABILITY_CLAWS := "griffes:cauchemar"
 const SLOTS := 2
 
 ## weapon id -> level
@@ -107,9 +110,14 @@ func hearts() -> int:
 	return found.filter(func(id: String) -> bool: return id.begins_with("coeur:")).size()
 
 
-## The Griffes du sonneur: she clings to stone instead of sliding down it.
+## The Griffes du sonneur (the Cauchemar's): she grips walls and jumps from one to the other.
 func has_claws() -> bool:
 	return found.any(func(id: String) -> bool: return id.begins_with("griffes:"))
+
+
+## The Ailes de cire (the Cocher's): a second jump in mid-air.
+func has_wings() -> bool:
+	return ABILITY_WINGS in found
 
 
 func flask_capacity() -> int:

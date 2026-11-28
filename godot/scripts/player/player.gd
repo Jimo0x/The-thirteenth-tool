@@ -502,13 +502,13 @@ func _apply_gigans() -> void:
 	var wanted := BASE_MAX_HP + (PALE_DAWN_HP if arsenal.wears(&"aube_pale") else 0)
 	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0) + (25 if arsenal.has_skill(&"coeur_cloche") else 0)
 	wanted += arsenal.hearts() * Arsenal.HEART_HP
-	motor.wall_cling = arsenal.has_claws()
+	motor.climbs = arsenal.has_claws()
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted
 	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0) * (1.08 if arsenal.has_skill(&"vent_arriere") else 1.0)
 	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0) * (0.7 if arsenal.has_skill(&"pied_sur") else 1.0)
-	motor.max_air_jumps = 1 + int(arsenal.has_skill(&"envol")) + int(arsenal.wears(&"plume"))
+	motor.max_air_jumps = 1 + int(arsenal.has_skill(&"envol")) + int(arsenal.wears(&"plume")) if arsenal.has_wings() else 0
 	motor.air_dashes = 1 + int(arsenal.has_skill(&"elan")) + int(arsenal.wears(&"chaine"))
 	motor.roll_iframes_multiplier = (1.5 if arsenal.has_skill(&"esquive") else 1.0) * (1.5 if arsenal.wears(&"ombre") else 1.0)
 

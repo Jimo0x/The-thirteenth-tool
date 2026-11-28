@@ -7,6 +7,7 @@ the Lacot hauls her to any ring (o) within REACH tiles of a jump.
 
     python3 -I tools/rooms/reach.py godot/scenes/rooms               # every room, exit code 1 on a block
     python3 -I tools/rooms/reach.py godot/scenes/rooms --no-grapple  # before the Lacot is found
+    python3 -I tools/rooms/reach.py godot/scenes/rooms --single-jump # before the Ailes de cire
     python3 -I tools/rooms/reach.py godot/scenes/rooms/ville_03.tscn from_next  # draws what she reaches (+)
 """
 import re
@@ -15,8 +16,9 @@ from collections import deque
 from pathlib import Path
 
 TILE = 16
-RISE = 6
-AIR = 8
+SINGLE = "--single-jump" in sys.argv
+RISE = 4 if SINGLE else 6
+AIR = 5 if SINGLE else 8
 REACH = 6
 GRAPPLE = "--no-grapple" not in sys.argv
 

@@ -108,11 +108,14 @@ func test_hearts_and_the_griffes_change_ysolde_for_good() -> void:
 	player.arsenal.collect("coeur:nef_01:5:24")
 	player.arsenal.collect("coeur:nef_02:1:31")
 	t.eq(player.health.max_hp, before + 2 * Arsenal.HEART_HP, "each Cœur de bronze adds to her life")
-	t.ok(not player.motor.wall_cling, "no claws yet")
-	player.arsenal.collect("griffes:nef_02:34:25")
-	t.ok(player.motor.wall_cling, "the Griffes let her cling to walls")
+	t.ok(not player.motor.climbs, "no claws yet")
+	t.eq(player.motor.max_air_jumps, 0, "nor wings: one jump only")
+	player.arsenal.collect(Arsenal.ABILITY_CLAWS)
+	player.arsenal.collect(Arsenal.ABILITY_WINGS)
+	t.ok(player.motor.climbs, "the Griffes let her climb walls")
+	t.eq(player.motor.max_air_jumps, 1, "the Ailes give her a second jump")
 	player.respawn_at(Vector2.ZERO)
-	t.ok(player.motor.wall_cling and player.health.max_hp == before + 2 * Arsenal.HEART_HP, "kept after a death")
+	t.ok(player.motor.climbs and player.motor.max_air_jumps == 1 and player.health.max_hp == before + 2 * Arsenal.HEART_HP, "kept after a death")
 	player.queue_free()
 
 

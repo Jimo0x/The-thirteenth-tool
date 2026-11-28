@@ -7,6 +7,11 @@ const BOSS_CIRE := 5
 ## the others hold still for ARRIVAL_CALM before they notice her.
 const ARRIVAL_CLEAR := 56.0
 const ARRIVAL_CALM := 1.0
+## What a boss leaves behind besides its technique: the abilities that open the rest of the night.
+const ABILITIES := {
+	&"cocher": [Arsenal.ABILITY_WINGS, "Ailes de cire : un second saut, en plein air"],
+	&"nightmare": [Arsenal.ABILITY_CLAWS, "Griffes du sonneur : agrippe-toi aux murs, saute de l'un à l'autre"],
+}
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -159,6 +164,10 @@ func _on_boss_defeated(boss: Boss) -> void:
 			player.arsenal.learn_technique(id)
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
+	if ABILITIES.has(boss.bestiary_id()):
+		var ability: Array = ABILITIES[boss.bestiary_id()]
+		player.arsenal.collect(ability[0])
+		FloatingText.spawn(room, player.global_position + Vector2(0, -68), ability[1], Color(1.4, 1.8, 2.2), 12)
 	FloatingText.spawn(room, player.global_position + Vector2(0, -20), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
 	_save()
 

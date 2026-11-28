@@ -5,8 +5,9 @@ extends RefCounted
 var velocity := Vector2.ZERO
 var facing := 1
 var state := &"fall"
-## The Griffes du sonneur: against a wall she barely slides.
-var wall_cling := false
+## The Griffes du sonneur: she grips a wall, barely sliding, and jumps off it. Without them a
+## wall is only a wall.
+var climbs := false
 var roll_invulnerable := false
 ## Pas de l'ombre stretches the invulnerable part of a roll.
 var roll_iframes_multiplier := 1.0
@@ -15,7 +16,8 @@ var rooted := false
 ## Set from the worn Gigans.
 var run_multiplier := 1.0
 var roll_cooldown_multiplier := 1.0
-## Jumps in the air before touching the floor or a wall again (Second envol adds one).
+## Jumps in the air before touching the floor or a wall again: none before the Ailes de cire,
+## then one (Second envol and the Gigan de la Plume add one each).
 var max_air_jumps := 1
 var air_jumps_left := 0
 ## Dashes in the air before landing (Élan du vent adds one).
@@ -80,9 +82,9 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	var gravity_mul: float = phys.apexGravityMul if hanging else (phys.diveGravityMul if diving else 1.0)
 	velocity.y = minf(velocity.y + phys.gravity * gravity_mul * dt, phys.maxFall * (phys.diveFallMul if diving else 1.0))
 
-	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
+	var on_wall := climbs and not on_floor and wall_dir != 0 and want == wall_dir
 	if on_wall and velocity.y > 0.0:
-		velocity.y = minf(velocity.y, phys.wallClingSpeed if wall_cling else phys.wallSlideSpeed)
+		velocity.y = minf(velocity.y, phys.wallClingSpeed)
 
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
 	if on_floor or on_wall:

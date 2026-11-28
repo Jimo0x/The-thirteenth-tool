@@ -13,7 +13,7 @@ const DECO_Z := 1
 const WALL_Z := 7
 const SPIKE_HEIGHT := 12
 ## Layout glyph -> Pickup kind.
-const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur", "d": &"griffes"}
+const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur"}
 const ENTITIES := {
 	"h": preload("res://scenes/enemies/hound.tscn"),
 	"g": preload("res://scenes/enemies/ghost.tscn"),

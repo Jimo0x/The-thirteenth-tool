@@ -172,6 +172,8 @@ func test_ysolde_climbs_a_single_wall_by_jumping_off_it() -> void:
 	player.position = Vector2(20, 20)
 	world.add_child(player)
 	t.root.add_child(world)
+	player.arsenal.collect(Arsenal.ABILITY_CLAWS)
+	player.arsenal.collect(Arsenal.ABILITY_WINGS)
 	await t.physics_frames(10)
 	var floor_y := player.position.y
 	var highest := floor_y
