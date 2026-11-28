@@ -385,3 +385,30 @@ beaux, une nuit lisible, des mini-boss et des quêtes secondaires.
   bas en l'air pour plonger.
 - **Lecture** : réglage « Luminosité » (cinq crans), HUD réduit et ciselé, Livre et Carte
   redessinés, titre doré au cadran des treize coups, pause en vitrail.
+
+### 8.13 Le Livre des Gigans, la rosace complète, le Beffroi et les fins (2026-11-28)
+
+- **Armes et Gigans se changent dans le Livre**, plus dans la pause. La pause n'est plus qu'un
+  tableau (mains, Gigans portés, état de la nuit) avec « Reprendre » et « Retour au titre ».
+- **Chapitre « Gigans »** du Livre, façon charmes : une grille de 24 médaillons (les non trouvés en
+  pointillés), les crans en losanges, Saut pour porter / ôter. Douze nouveaux Gigans : Aimant,
+  Gorgée vive, Chaîne, Chandelle, Lune creuse, Pardon, Plume, Épine, Écho, Ombre, Fonte, Tocsin.
+  Ils viennent dans l'ordre de `Gigans.ALL` : autels, champions, boss, quêtes réglées. Chaque boss
+  et chaque champion abattu donne aussi **un cran**.
+- **La rosace** passe à 42 compétences : au-delà de la clé de voûte, chaque pétale se fourche une
+  dernière fois au bord (Cœur de cloche / Source vive, Lame consacrée / Coup de grâce, Ardeur /
+  Illumination, Rempart / Contre-coup, Vent arrière / Pied sûr, Grâce / Litanie).
+- **Ysolde** respire au repos (les pieds restent plantés) et porte un liseré de lumière de cierge
+  sur ses arêtes hautes ; ses couleurs ne changent pas.
+- **Le Beffroi** : la porte scellée de cire noire, à gauche de nef_03, est une herse qui se lève
+  quand l'Ange tombe. Elle mène à l'escalier (beffroi_01 : une tour de planches, un Cierge en haut,
+  un souvenir) puis à la chambre des cloches (beffroi_02), où pend la Veuve.
+- **Le Prieur Ailé** (glyphe `P`) : Bertrand Fondeur, sur le démon du pack Patreon recoloré en
+  bronze. Phase I : pluie de bronze fondu, glas en anneau, piqué. Phase II : moules de bronze sous
+  Ysolde et de part et d'autre. Phase III : les Douze Coups, douze glas qui font monter le bronze un
+  pas plus loin à chaque fois, le douzième remplissant la chambre. Musiques : l'horloge du beffroi,
+  puis deux thèmes de combat déjà présents (aucune nouvelle piste sans licence vérifiée).
+- **Les fins** (`Ending`), offertes par la Veuve (glyphe `V`) une fois le Prieur abattu :
+  **Briser la Veuve** toujours possible ; **Le treizième coup** demande une Fêlure au tiers au plus
+  et douze Délivrés ; **Rester** n'apparaît qu'à Fêlure pleine. La fin choisie est racontée ligne
+  à ligne sur fond noir, gardée dans la sauvegarde (`ending:id`), puis le titre revient.

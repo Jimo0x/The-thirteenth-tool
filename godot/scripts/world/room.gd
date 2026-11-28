@@ -23,8 +23,9 @@ const ENTITIES := {
 	"C": preload("res://scenes/enemies/cocher.tscn"),
 	"A": preload("res://scenes/enemies/angel.tscn"),
 	"M": preload("res://scenes/enemies/chantre.tscn"),
+	"P": preload("res://scenes/enemies/prieur.tscn"),
 }
-const BOSS_GLYPHS := "BNCA"
+const BOSS_GLYPHS := "BNCAP"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
@@ -419,6 +420,8 @@ func _place_entities() -> void:
 			continue
 		elif entity[0] == "G":
 			node = Gate.new()
+		elif entity[0] == "V":
+			node = Veuve.new()
 		elif entity[0] == "v":
 			node = Shrine.new()
 			# Ysolde wakes standing on the cell the shrine stands in.

@@ -30,5 +30,5 @@ func test_every_boss_phase_plays_a_looping_track() -> void:
 			continue
 		for phase in range(1, boss.phases + 1):
 			boss.phase = phase
-			t.ok(_looping(Game.boss_track(boss)), "%s has a looping track for phase %d" % [boss.bestiary_id(), phase])
+			t.ok(_looping(boss.music_track()), "%s has a looping track for phase %d" % [boss.bestiary_id(), phase])
 		boss.free()

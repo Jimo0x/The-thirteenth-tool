@@ -130,14 +130,9 @@ func _meet(boss: Boss, path: String) -> void:
 	intro.finished.connect(func() -> void:
 		if is_instance_valid(boss):
 			boss.set_physics_process(true)
-			Sound.music(boss_track(boss))
+			Sound.music(boss.music_track())
 		player.set_physics_process(true))
-	boss.evolved.connect(func(_phase: int) -> void: Sound.music(boss_track(boss)))
-
-
-## Each boss has a theme per phase, named after it: hell_beast.ogg, then hell_beast_2, hell_beast_3.
-static func boss_track(boss: Boss) -> StringName:
-	return boss.bestiary_id() if boss.phase == 1 else StringName("%s_%d" % [boss.bestiary_id(), boss.phase])
+	boss.evolved.connect(func(_phase: int) -> void: Sound.music(boss.music_track()))
 
 
 ## A boss stays down even if Ysolde dies before reaching the next Cierge votif. It leaves Cire
@@ -156,6 +151,12 @@ func _on_boss_defeated(boss: Boss) -> void:
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
 	FloatingText.spawn(room, player.global_position + Vector2(0, -20), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
+	_save()
+
+
+## The night is over (Ending): kept in the save, so the title can know it.
+func end_night(ending: StringName) -> void:
+	player.arsenal.found.append("ending:%s" % ending)
 	_save()
 
 

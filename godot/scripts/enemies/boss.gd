@@ -86,6 +86,11 @@ func phase_looks() -> Array:
 	return [{tint = Color.WHITE, scale = 1.0, aura = null}, {tint = Color.WHITE, scale = 1.0, aura = null}, {tint = Color.WHITE, scale = 1.0, aura = null}]
 
 
+## Its theme for the current phase, named after it: hell_beast.ogg, then hell_beast_2, hell_beast_3.
+func music_track() -> StringName:
+	return bestiary_id() if phase == 1 else StringName("%s_%d" % [bestiary_id(), phase])
+
+
 func kneeling() -> bool:
 	return _kneel_left > 0.0
 

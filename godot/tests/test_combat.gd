@@ -232,9 +232,10 @@ func test_a_boss_kneels_then_evolves() -> void:
 
 
 ## The third phases' own attacks: the Cocher drives his hearse across, raising ghost-fire behind
-## him; the Angel's Judgement marches columns of light across the room.
+## him; the Angel's Judgement marches columns of light across the room; the Prieur's Twelve
+## Strokes raise bronze a step further at each toll.
 func test_third_phase_attacks_raise_fire_across_the_room() -> void:
-	for scene in ["res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn"]:
+	for scene in ["res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn"]:
 		var made := _world()
 		var boss: FlyingBoss = load(scene).instantiate()
 		boss.position = Vector2(150, 0)
@@ -254,11 +255,11 @@ func test_third_phase_attacks_raise_fire_across_the_room() -> void:
 
 
 func test_each_boss_phase_has_its_own_music() -> void:
-	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn"]:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn"]:
 		var boss: Boss = load(scene).instantiate()
 		for phase in boss.phases:
 			boss.phase = phase + 1
-			var track := Game.boss_track(boss)
+			var track := boss.music_track()
 			t.ok(ResourceLoader.exists("res://assets/audio/music/%s.ogg" % track), "%s exists" % track)
 		boss.free()
 
