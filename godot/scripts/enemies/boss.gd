@@ -27,7 +27,7 @@ const DAZED_DAMAGE := 1.3
 const PARRY_PUSH := Vector2(180.0, -80.0)
 const GUARD_COLOR := Color(1.6, 1.4, 0.9)
 
-## The first bosses fight in two phases; a later one may take three.
+## Every boss of the night fights in three phases.
 @export_range(1, 3) var phases := 3
 ## 1..phases.
 var phase := 1

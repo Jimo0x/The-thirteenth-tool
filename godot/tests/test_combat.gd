@@ -220,15 +220,37 @@ func test_a_boss_kneels_then_evolves() -> void:
 	await t.physics_frames(2)
 	beast.take_hit(10000, 0.0)
 	t.ok(not beast.is_dead(), "a huge blow only ends the first phase")
-	t.eq(beast.health.hp, beast.max_hp / 2, "with two phases, it stops halfway")
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "with three phases, it stops at two thirds")
 	t.ok(beast.kneeling(), "and it kneels")
 	beast.take_hit(50, 0.0)
-	t.eq(beast.health.hp, beast.max_hp / 2, "kneeling, it takes no blows")
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "kneeling, it takes no blows")
 	await t.physics_frames(int(Boss.KNEEL_TIME * 60.0) + 4)
 	t.eq(beast.phase, 2, "then rises in its second form")
 	t.ok(beast.base_tint != Color.WHITE, "changed")
 	t.ok(beast.get_node("Sprite").scale.x > 1.0, "and bigger")
 	made[0].queue_free()
+
+
+## The third phases' own attacks: the Cocher drives his hearse across, raising ghost-fire behind
+## him; the Angel's Judgement marches columns of light across the room.
+func test_third_phase_attacks_raise_fire_across_the_room() -> void:
+	for scene in ["res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn"]:
+		var made := _world()
+		var boss: FlyingBoss = load(scene).instantiate()
+		boss.position = Vector2(150, 0)
+		made[0].add_child(boss)
+		await t.physics_frames(2)
+		boss.phase = 3
+		var attack: StringName = boss.attacks()[2][0]
+		var start_x: float = boss.global_position.x
+		boss.begin(attack, made[1])
+		await t.physics_frames(100)  # past the hearse's windup and well into its drive
+		var pillars: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is FirePillar)
+		t.ok(pillars.size() >= 3, "%s's %s raises a row of fire (%d)" % [boss.title(), attack, pillars.size()])
+		if attack == &"hearse":
+			t.ok(boss.global_position.x < start_x - 40.0, "the hearse drives at Ysolde")
+		made[0].queue_free()
+		await t.physics_frames(1)
 
 
 func test_each_boss_phase_has_its_own_music() -> void:

@@ -10,8 +10,8 @@ size = Vector2(32, 48)
 
 [node name="Angel" type="CharacterBody2D"]
 script = ExtResource("1")
-max_hp = 520
-phases = 2
+max_hp = 920
+phases = 3
 contact_damage = 13
 bronze = 90
 heavy = true
