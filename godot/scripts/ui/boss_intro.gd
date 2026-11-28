@@ -29,15 +29,20 @@ var _shown := 0.0
 var _bars := 0.0
 var _card := -1.0
 var _canvas: Control
-var _boss: Boss
+var _boss: Node2D
 
 
 static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
+	return present(parent, boss, boss.title(), boss.epithet(), boss.intro_lines() if with_words else [])
+
+
+## The same meeting for any foe that has a name (a champion in its arena).
+static func present(parent: Node, foe: Node2D, foe_name: String, foe_epithet: String, words: Array) -> BossIntro:
 	var intro := BossIntro.new()
-	intro._boss = boss
-	intro.lines = boss.intro_lines() if with_words else []
-	intro.boss_name = boss.title()
-	intro.epithet = boss.epithet()
+	intro._boss = foe
+	intro.lines = words
+	intro.boss_name = foe_name
+	intro.epithet = foe_epithet
 	parent.add_child(intro)
 	return intro
 
@@ -121,7 +126,8 @@ func _draw_intro() -> void:
 		return
 	var speaker: String = lines[line][0]
 	var text: String = lines[line][1]
-	var box := Rect2(40, view.y - 74, view.x - 80, 52)
+	# At the top: bosses and champions stand on the floor, and the camera cannot go below it.
+	var box := Rect2(40, BAR_HEIGHT + 6, view.x - 80, 52)
 	_canvas.draw_rect(box, Color(0.03, 0.02, 0.04, 0.88))
 	_canvas.draw_rect(box, Color(Settings.accent_color(), 0.6), false, 1.0)
 	var color := YSOLDE_COLOR if speaker == YSOLDE else Settings.accent_color() * 1.25

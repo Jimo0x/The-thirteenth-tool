@@ -575,8 +575,11 @@ func _place_entities() -> void:
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif (entity[0] == "G" or entity[0] in BOSS_GLYPHS) and boss_down:
 			continue
+		elif entity[0] == "G" and _arena_glyph() != "" and Champion.felled(_arena_glyph(), get_tree()):
+			continue
 		elif entity[0] == "G":
 			node = Gate.new()
+			node.waiting = _arena_glyph() != ""
 		elif entity[0] == "V":
 			node = Veuve.new()
 		elif entity[0] == "v":
@@ -612,7 +615,11 @@ func _place_entities() -> void:
 		elif Champion.ALL.has(entity[0]):
 			if Champion.felled(entity[0], get_tree()):
 				continue
-			node = Champion.make(entity[0])
+			if _arena_glyph() == entity[0]:
+				node = ChampionArena.new()
+				node.glyph = entity[0]
+			else:
+				node = Champion.make(entity[0])
 		elif ENTITIES.has(entity[0]):
 			var cell: Vector2i = entity[1]
 			if cell in slain:
@@ -627,6 +634,15 @@ func _place_entities() -> void:
 			continue
 		node.position = (Vector2(entity[1]) + Vector2(0.5, 0.5)) * TILE
 		add_child(node)
+
+
+## The champion whose arena this room is: a room with gates, a champion and no boss.
+func _arena_glyph() -> String:
+	var glyphs: Array = _layout.entities.map(func(entity: Array) -> String: return entity[0])
+	if not "G" in glyphs or glyphs.any(func(glyph: String) -> bool: return glyph in BOSS_GLYPHS):
+		return ""
+	var champions := glyphs.filter(func(glyph: String) -> bool: return Champion.ALL.has(glyph))
+	return champions[0] if not champions.is_empty() else ""
 
 
 ## A door stands on the floor of its cell; the street spawn in front of a house's door is named

@@ -278,11 +278,12 @@ func _draw_boss() -> void:
 ## The champion Ysolde is near: its name over a narrower bar (always shown, its fight is short).
 func _draw_champion() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null:
+	# While an intro strikes its name, the HUD does not repeat it.
+	if player == null or get_tree().get_first_node_in_group(&"boss_intro") != null:
 		return
 	for node in get_tree().get_nodes_in_group(&"champion"):
 		var enemy := node as Enemy
-		if enemy.is_dead() or enemy.global_position.distance_to(player.global_position) > Champion.NOTICE:
+		if enemy.is_dead() or not enemy.visible or enemy.global_position.distance_to(player.global_position) > Champion.NOTICE:
 			continue
 		var champion := enemy.get_children().filter(func(child: Node) -> bool: return child is Champion)[0] as Champion
 		var view := _canvas.size

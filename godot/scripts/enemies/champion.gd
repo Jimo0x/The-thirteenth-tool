@@ -18,7 +18,14 @@ const ARENA_HALF := 14.0 * 16.0
 const ARENA_REACH := 8.0 * 16.0
 
 const ALL := {
-	"1": {base = "z", name = "Le Fossoyeur", epithet = "Qui creusait la fosse avant qu'on ait le corps", hp = 260, scale = 1.8, tint = Color(1.25, 1.15, 0.95), reward = &"coeur"},
+	"1": {base = "z", name = "Le Fossoyeur", epithet = "Qui creusait la fosse avant qu'on ait le corps", hp = 260, scale = 1.8, tint = Color(1.25, 1.15, 0.95), reward = &"coeur",
+		lines = [
+			["Le Fossoyeur", "Tu marches sur ma fosse, sonneuse. Trois cents nuits que je la creuse."],
+			[BossIntro.YSOLDE, "C'est celle d'Aubin. On n'a jamais retrouvé son corps."],
+			["Le Fossoyeur", "Alors je creuse plus profond. Elle n'est jamais assez profonde pour ce que tu y as jeté."],
+			[BossIntro.YSOLDE, "Pose ta pelle."],
+			["Le Fossoyeur", "Viens me la prendre. Et prends ta place dedans."],
+		]},
 	"2": {base = "i", name = "La Fileuse", epithet = "Qui tend ses filets sous l'eau noire", hp = 220, scale = 2.4, tint = Color(1.1, 1.4, 1.1), reward = &"tear"},
 	"3": {base = "j", name = "Le Brûlé de la Chapelle", epithet = "Qui chantait encore quand le toit tomba", hp = 300, scale = 1.7, tint = Color(1.6, 1.0, 0.7), reward = &"cire"},
 	"4": {base = "w", name = "Le Chien du Guet", epithet = "Qui n'a pas aboyé cette nuit-là", hp = 300, scale = 1.9, tint = Color(0.9, 0.95, 1.4), reward = &"coeur"},

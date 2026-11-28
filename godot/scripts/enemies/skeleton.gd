@@ -41,6 +41,12 @@ func _ready() -> void:
 	collision_layer = 0
 
 
+## Out of the earth at once, by another's doing (a champion's arena): walking, and open to blows.
+func wake() -> void:
+	state = &"rise"
+	_on_risen()
+
+
 func _on_risen() -> void:
 	if state != &"rise":
 		return

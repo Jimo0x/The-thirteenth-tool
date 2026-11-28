@@ -1,0 +1,193 @@
+class_name ChampionArena
+extends Node2D
+## A champion's own room. Ysolde walks in and nothing stirs; as she nears the far way out, the
+## gates at both openings fall like a dungeon's and the champion makes its entrance where it
+## waits (its `entrance`: &"ground" — the earth shakes and cracks, it bursts out and smashes the
+## floor coming down). Then the two of them speak (the first time only), its name is struck, and
+## the fight begins. Felled, it is gone for good and so are the gates (see Room).
+
+const TRIGGER_FROM_EXIT := 7.0 * 16.0
+const LOOK := 0.6
+const RUMBLE := 1.3
+const BURST_HEIGHT := 64.0
+const RISE := 0.35
+const FALL := 0.22
+const SMASH_RING := 90.0
+const CRACKS := 7
+const EARTH := Color("#6a4e38")
+const EARTH_LIGHT := Color("#c09060")
+const STONE := Color("#b8b0c4")
+const GLOW := Color(2.2, 1.2, 0.5)
+
+signal started
+
+## Champion glyph, set by Room.
+var glyph := ""
+var champion: Enemy
+var _player: Player
+var _arrival_x := INF
+var _gates: Array[Gate] = []
+var _started := false
+var _cracks := 0.0
+var _burst := false
+var _time := 0.0
+## Where the champion stands once out (its own _ready lifts a big body clear of the floor).
+var _rest := Vector2.ZERO
+
+
+func _ready() -> void:
+	z_index = Room.DECO_Z + 1
+	champion = Champion.make(glyph)
+	champion.position = position
+	champion.visible = false
+	champion.process_mode = Node.PROCESS_MODE_DISABLED
+	# A child of the room, like any foe there: its gates look for it among the room's children.
+	get_parent().add_child.call_deferred(champion)
+	champion.ready.connect(func() -> void: _rest = champion.position, CONNECT_ONE_SHOT)
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	queue_redraw()
+	if _started:
+		return
+	_player = get_tree().get_first_node_in_group(&"player") as Player
+	if _player == null or _player.is_dead():
+		return
+	if _arrival_x == INF:
+		# On her first frame here: every gate of the room is laid by now.
+		_arrival_x = _player.global_position.x
+		_gates.assign(get_parent().find_children("*", "Gate", false, false))
+	if _gates.is_empty():
+		push_error("ChampionArena %s: the room has no gates (G) to shut." % glyph)
+		set_physics_process(false)
+		return
+	var far_gate: Gate = _gates[0]
+	for gate in _gates:
+		if absf(gate.global_position.x - _arrival_x) > absf(far_gate.global_position.x - _arrival_x):
+			far_gate = gate
+	if absf(_player.global_position.x - far_gate.global_position.x) < TRIGGER_FROM_EXIT:
+		begin()
+
+
+## The doors fall and the champion comes.
+func begin() -> void:
+	if _started:
+		return
+	_started = true
+	started.emit()
+	_player = get_tree().get_first_node_in_group(&"player") as Player
+	_player.velocity = Vector2.ZERO
+	_player.set_physics_process(false)
+	for gate in _gates:
+		gate.shut()
+	Sound.play(&"slam", 0.0)
+	GameFeel.shake(4.0, 0.3)
+	Sound.music(&"")
+	var scene := create_tween()
+	scene.tween_interval(0.5)
+	scene.tween_property(_player, "camera_focus", global_position - _player.global_position, LOOK).set_trans(Tween.TRANS_SINE)
+	scene.tween_callback(_rumble)
+	scene.tween_property(self, "_cracks", 0.6, RUMBLE)
+	scene.tween_callback(_burst_out)
+	scene.tween_property(champion, "position", _rest + Vector2(0, -BURST_HEIGHT), RISE).from(_rest + Vector2(0, 24)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	scene.tween_property(champion, "position", _rest, FALL).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	scene.tween_callback(_smash)
+	scene.tween_interval(0.5)
+	scene.tween_callback(_speak)
+
+
+func _rumble() -> void:
+	GameFeel.shake(3.0, RUMBLE)
+	Sound.play(&"slam", 0.2, -12.0)
+	for i in 5:
+		get_tree().create_timer(i * RUMBLE / 5.0).timeout.connect(func() -> void:
+			ImpactFx.spawn(get_parent(), global_position + Vector2(randf_range(-20, 20), 0), EARTH_LIGHT, 10.0)
+			Sound.play(&"punch", 0.3, -14.0))
+
+
+func _burst_out() -> void:
+	_burst = true
+	champion.visible = true
+	if champion.has_method(&"wake"):
+		champion.wake()  # out of the earth standing, not as a mound
+	ImpactFx.spawn(get_parent(), global_position, EARTH_LIGHT, 36.0)
+	_throw_debris()
+	Sound.play(&"roar", 0.1)
+	GameFeel.shake(6.0, 0.3)
+
+
+func _smash() -> void:
+	_cracks = 1.0
+	Shockwave.spawn(get_parent(), global_position, GLOW, SMASH_RING, 0, 0)
+	_throw_debris()
+	ImpactFx.spawn(get_parent(), global_position, STONE, 48.0)
+	GameFeel.shake(9.0, 0.45)
+	GameFeel.hit_stop(0.12)
+	Sound.play(&"slam", 0.0)
+
+
+func _speak() -> void:
+	var data: Dictionary = Champion.ALL[glyph]
+	var met := "met:champion:%s" % glyph
+	var words: Array = data.get("lines", []) if met not in _player.arsenal.found else []
+	if met not in _player.arsenal.found:
+		_player.arsenal.found.append(met)
+	# Under the Game, like a boss's intro: at full resolution, not in the world's SubViewport.
+	var host: Node = get_parent()
+	while host != null and not host is Game:
+		host = host.get_parent()
+	var intro := BossIntro.present(host if host != null else get_tree().root, champion, data.name, data.epithet, words)
+	intro.finished.connect(_fight)
+
+
+func _fight() -> void:
+	if not is_instance_valid(champion):
+		return
+	champion.process_mode = Node.PROCESS_MODE_INHERIT
+	for child in champion.get_children():
+		if child is Champion:
+			child.engaged = true  # its walls of light are the gates here
+	_player.set_physics_process(true)
+	Sound.music(&"cemetery")
+
+
+## Clods and stones thrown up from where it breaks the ground.
+func _throw_debris() -> void:
+	var debris := CPUParticles2D.new()
+	debris.one_shot = true
+	debris.explosiveness = 0.9
+	debris.amount = 26
+	debris.lifetime = 1.1
+	debris.direction = Vector2.UP
+	debris.spread = 55.0
+	debris.initial_velocity_min = 90.0
+	debris.initial_velocity_max = 190.0
+	debris.gravity = Vector2(0, 420)
+	debris.scale_amount_min = 1.5
+	debris.scale_amount_max = 3.5
+	debris.color = EARTH_LIGHT
+	debris.position = Vector2(0, 6)
+	add_child(debris)
+	debris.emitting = true
+	debris.finished.connect(debris.queue_free)
+
+
+## Before: the open grave it digs, a mound and the shovel stuck in it. Then the earth cracks.
+func _draw() -> void:
+	if not _burst:
+		draw_colored_polygon(PackedVector2Array([Vector2(-22, 8), Vector2(-14, 1), Vector2(14, 1), Vector2(22, 8)]), EARTH)
+		draw_line(Vector2(-14, 1), Vector2(14, 1), EARTH_LIGHT, 1.0)
+		draw_line(Vector2(16, 6), Vector2(20, -14), Color("#5a4630"), 1.5)  # the shovel
+		draw_rect(Rect2(17.5, -18, 5, 5), STONE)
+		var shiver := sin(_time * 40.0) * _cracks * 2.0
+		draw_rect(Rect2(-30 + shiver, -20, 6, 28), STONE.darkened(0.3))  # the headstone
+		draw_rect(Rect2(-33 + shiver, -12, 12, 3), STONE.darkened(0.3))
+	for i in CRACKS:
+		var angle := PI + (i + 0.5) * PI / CRACKS
+		var reach := 46.0 * _cracks * (0.6 + 0.4 * sin(i * 2.3))
+		var bend := Vector2.from_angle(angle + 0.3) * reach * 0.5
+		var tip := Vector2(cos(angle) * reach, 8.0 - absf(sin(angle)) * 3.0)
+		var crack := PackedVector2Array([Vector2(0, 8), Vector2(bend.x, 8), tip])
+		draw_polyline(crack, Color(GLOW, 0.35), 3.0)  # embers glowing in the split earth
+		draw_polyline(crack, Color(GLOW, 0.9), 1.0)
