@@ -113,7 +113,7 @@ func _draw() -> void:
 	var to_local_trail := PackedVector2Array()
 	for point in _trail:
 		to_local_trail.append(to_local(point))
-	if to_local_trail.size() >= 2:
+	if to_local_trail.size() >= 2 and mask != Combat.PLAYER:  # only hers streak; theirs fly bare
 		draw_polyline(to_local_trail, Color(color, 0.35), radius)
 	match look:
 		Look.ARROW:

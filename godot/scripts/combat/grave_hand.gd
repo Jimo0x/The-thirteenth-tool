@@ -8,8 +8,10 @@ const REACH := Rect2(-10, -34, 20, 34)
 const RISE := 0.12
 const HOLD := 0.45
 const SINK := 0.25
-const BONE := Color("#ddd6c2")
-const BONE_SHADE := Color("#8f8774")
+const BONE := Color("#d9c48e")
+const BONE_SHADE := Color("#8a7346")
+const JOINT := Color("#4a3a22")
+const SLEEVE := Color("#2b2430")
 const OUTLINE := Color("#08070b")
 const EARTH := Color("#3a2e26")
 
@@ -48,6 +50,7 @@ func _physics_process(delta: float) -> void:
 	if _age < warning:
 		_glow.energy = 1.2 * _age / warning
 		return
+	_glow.energy = maxf(0.0, _glow.energy - delta * 4.0)  # the glow was the grave's, not the bone's
 	if was_under:
 		ImpactFx.spawn(get_parent(), global_position, EARTH.lightened(0.4), 16.0)
 		Dust.spawn(get_parent(), global_position, &"land")
@@ -87,10 +90,14 @@ func _draw() -> void:
 		return
 	# The hand, clawed fingers spread to grasp, stretching up out of the earth as it rises.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, height))
-	var arm := PackedVector2Array([Vector2(-3, -2), Vector2(-4, -16), Vector2(4, -16), Vector2(3, -2)])
-	draw_polyline(arm + PackedVector2Array([arm[0]]), OUTLINE, 1.6)
-	draw_colored_polygon(arm, BONE_SHADE)
-	draw_line(Vector2(0, -3), Vector2(0, -15), BONE, 1.0)
+	# Two forearm bones in the rag of a sleeve.
+	var sleeve := PackedVector2Array([Vector2(-5, 0), Vector2(-5, -9), Vector2(-3, -7), Vector2(-1, -11), Vector2(1, -8), Vector2(4, -10), Vector2(5, 0)])
+	draw_polyline(sleeve + PackedVector2Array([sleeve[0]]), OUTLINE, 1.6)
+	draw_colored_polygon(sleeve, SLEEVE)
+	for x in [-1.8, 1.8]:
+		draw_line(Vector2(x, -8), Vector2(x * 1.3, -16), OUTLINE, 3.0)
+		draw_line(Vector2(x, -8), Vector2(x * 1.3, -16), BONE_SHADE if x < 0.0 else BONE, 1.6)
+	draw_circle(Vector2(0, -16.5), 2.0, JOINT)  # the wrist
 	var palm := PackedVector2Array([Vector2(-6, -16), Vector2(-7, -23), Vector2(7, -23), Vector2(6, -16)])
 	draw_polyline(palm + PackedVector2Array([palm[0]]), OUTLINE, 1.6)
 	draw_colored_polygon(palm, BONE)
@@ -100,6 +107,7 @@ func _draw() -> void:
 		var tip: Vector2 = knuckle + Vector2.from_angle(-PI / 2.0 + finger[1] * 2.5) * 5.0
 		draw_polyline(PackedVector2Array([root, knuckle, tip]), OUTLINE, 3.0)
 		draw_polyline(PackedVector2Array([root, knuckle, tip]), BONE, 1.6)
+		draw_rect(Rect2(knuckle - Vector2(0.5, 0.5), Vector2(1, 1)), JOINT)
 	draw_line(Vector2(-7, -18), Vector2(-11, -24), OUTLINE, 3.0)  # the thumb
 	draw_line(Vector2(-7, -18), Vector2(-11, -24), BONE, 1.6)
 	draw_set_transform(Vector2.ZERO)

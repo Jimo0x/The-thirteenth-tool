@@ -132,6 +132,8 @@ func _attack_step(player: Player) -> void:
 						_raise_dead(player)
 				rest()
 		&"breath":
+			if _sprite.frame < BREATH_DANGER_FRAME:  # down to her height first: from his perch it would pass over her
+				velocity.y = (player.global_position.y - 6.0 - global_position.y) * 6.0
 			if _sprite.frame >= BREATH_DANGER_FRAME:
 				_blow()
 			if _state_left <= 0.0:
