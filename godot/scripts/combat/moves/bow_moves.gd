@@ -74,9 +74,11 @@ func _loose(input: MotorInput) -> void:
 		count += 1
 	_quick_shots = 0 if charged else _quick_shots + 1
 	_volley_left = VOLLEY_GRACE
-	if _quick_shots == 3:
+	var volley := _quick_shots == 3
+	if volley:
 		_quick_shots = 0
 		count += VOLLEY_ARROWS - 1
+		_volley_flourish()
 	var aim := UP_ANGLE if input.up else 0.0
 	for i in count:
 		var angle := aim + (i - (count - 1) / 2.0) * SPREAD
@@ -94,3 +96,15 @@ func _loose(input: MotorInput) -> void:
 func _ensure_bow() -> void:
 	if _bow == null:
 		_bow = player.get_node(^"Bow")
+
+
+## The volley kicks: the string cracks, light bursts off the bow and the recoil pushes her back.
+func _volley_flourish() -> void:
+	var facing := player.motor.facing
+	var at := player.global_position + Vector2(facing * 12, -6)
+	ImpactFx.spawn(player.get_parent(), at, color() * 1.6, 26.0)
+	Shockwave.spawn(player.get_parent(), at, color(), 30.0, 0, 0)
+	Sound.play(&"swing_heavy", 0.1)
+	GameFeel.shake(3.0, 0.15)
+	if player.is_on_floor():
+		player.launch(Vector2(-facing * 120.0, 0.0))

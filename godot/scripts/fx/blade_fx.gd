@@ -77,14 +77,12 @@ func _draw_longsword(tint: Color) -> void:
 	draw_line(Vector2(3, 0), Vector2(20, 0), STEEL_DARK, 1.0)  # the fuller
 	draw_line(Vector2(2, -1.2), Vector2(23, -1.0), EDGE, 1.0)
 	draw_rect(Rect2(6, -0.5, 2, 1), Color(tint, 1.0))  # the rune
-	_outlined(PackedVector2Array([Vector2(-6, -1.4), Vector2(0, -1.4), Vector2(0, 1.4), Vector2(-6, 1.4)]), LEATHER)
-	for x in [-4.5, -2.5]:
-		draw_line(Vector2(x, -1.4), Vector2(x + 1, 1.4), LEATHER.darkened(0.4), 1.0)
-	# The crossguard, its arms curling towards the blade.
-	_outlined(PackedVector2Array([Vector2(0, -6), Vector2(2, -6.5), Vector2(2, 6.5), Vector2(0, 6), Vector2(-1, 4), Vector2(-1, -4)]), BRONZE)
-	draw_circle(Vector2(-7, 0), 2.4, OUTLINE)
-	draw_circle(Vector2(-7, 0), 1.6, BRONZE)
-	draw_circle(Vector2(-7, 0), 0.6, Color(tint, 1.0))
+	_outlined(PackedVector2Array([Vector2(-4, -1.1), Vector2(0, -1.1), Vector2(0, 1.1), Vector2(-4, 1.1)]), LEATHER)
+	draw_line(Vector2(-2.5, -1.1), Vector2(-1.5, 1.1), LEATHER.darkened(0.4), 1.0)
+	# The crossguard, short, its arms curling towards the blade.
+	_outlined(PackedVector2Array([Vector2(0, -3.5), Vector2(1.5, -3.8), Vector2(1.5, 3.8), Vector2(0, 3.5), Vector2(-0.5, 2.5), Vector2(-0.5, -2.5)]), BRONZE)
+	draw_circle(Vector2(-5, 0), 1.7, OUTLINE)
+	draw_circle(Vector2(-5, 0), 1.1, BRONZE)
 
 
 func _draw_short_sword(tint: Color) -> void:

@@ -143,6 +143,7 @@ func _fall() -> void:
 		return
 	GameFeel.shake(3.0, 0.15)
 	if _animation == &"axe_3":
+		_whirl(facing)
 		return
 	var ahead := player.global_position + Vector2(facing * 26.0, 0.0)
 	if has(&"gravity"):
@@ -169,3 +170,21 @@ func _chain_from(struck: Node) -> void:
 	_hits.append(nearest)
 	Combat.strike(nearest, damage(0.6), struck.global_position.x, effects())
 	ArcFx.spawn(player.get_parent(), struck.global_position, nearest.global_position, color())
+
+
+## The whirl's flourish: a ring of fire round her, the ground split under her feet, the room shakes.
+func _whirl(facing: int) -> void:
+	var parent := player.get_parent()
+	var at := player.global_position
+	var fire := color() * 1.5
+	SlashFx.spawn(parent, at + Vector2(0, -6), facing, 44.0 * data().scale, -PI, PI, fire, 12.0 * data().scale)
+	SlashFx.spawn(parent, at + Vector2(0, -6), facing, 30.0 * data().scale, PI, -PI, Color(2.4, 1.2, 0.4), 5.0)
+	Shockwave.spawn(parent, at + Vector2(0, 12), fire, 72.0 * data().scale, 0, 0)
+	ImpactFx.spawn(parent, at + Vector2(0, 10), Color(2.4, 1.4, 0.6), 34.0)
+	Dust.spawn(parent, at + Vector2(-14, 14), &"land")
+	Dust.spawn(parent, at + Vector2(14, 14), &"land")
+	GameFeel.shake(6.0, 0.3)
+	GameFeel.hit_stop(0.06)
+	Sound.play(&"slam", 0.1)
+	for i in 4:
+		player.get_tree().create_timer(i * 0.05).timeout.connect(Afterimage.spawn.bind(parent, player.sprite()))
