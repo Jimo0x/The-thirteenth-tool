@@ -54,6 +54,11 @@ func clear(x: int, y: int) -> void:
 	_cells[y * width + x] = EMPTY
 
 
+## Changes a cell while the room stands (a boss's arena reshaping itself).
+func set_cell(x: int, y: int, kind: int) -> void:
+	_cells[y * width + x] = kind
+
+
 func cell(x: int, y: int) -> int:
 	if x < 0 or y < 0 or x >= width or y >= height:
 		return EMPTY

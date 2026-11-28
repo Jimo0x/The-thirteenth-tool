@@ -10,7 +10,8 @@ size = Vector2(60, 48)
 
 [node name="Nightmare" type="CharacterBody2D"]
 script = ExtResource("1")
-max_hp = 860
+max_hp = 1040
+random_patterns = true
 phases = 3
 contact_damage = 14
 bronze = 80

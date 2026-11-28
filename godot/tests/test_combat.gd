@@ -204,6 +204,7 @@ func test_beast_raises_fire_and_dies() -> void:
 	var made := _world()
 	var beast: HellBeast = load("res://scenes/enemies/hell_beast.tscn").instantiate()
 	beast.position = Vector2(120, 16)
+	beast.random_patterns = false  # its first attack in the cycle, not a draw
 	made[0].add_child(beast)
 	var defeated := [false]
 	beast.defeated.connect(func() -> void: defeated[0] = true)
@@ -234,6 +235,7 @@ func test_the_angel_throws_feathers_and_raises_light_where_she_stands() -> void:
 	var made := _world()
 	var angel: Angel = load("res://scenes/enemies/angel.tscn").instantiate()
 	angel.position = Vector2(150, -60)
+	angel.random_patterns = false  # its first attack in the cycle, not a draw
 	made[0].add_child(angel)
 	await t.physics_frames(int((angel.rest_time() + 0.5) * 60.0) + 10)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.BLADE), "a fan of feathers")

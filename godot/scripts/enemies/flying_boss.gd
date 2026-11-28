@@ -16,7 +16,6 @@ const SWOOP_TIME := 0.9
 
 var state := &"rest"
 var _state_left := 1.2
-var _attack := 0
 var _hover_y := 0.0
 var _facing := -1.0
 var _swoop := Vector2.ZERO
@@ -74,9 +73,7 @@ func _fight(delta: float) -> void:
 			_face(player)
 			velocity.y = (_hover_y + sin(_time * 2.0) * BOB - global_position.y) * 3.0
 			if _state_left <= 0.0:
-				var list: Array = attacks()[phase - 1]
-				begin(list[_attack % list.size()], player)
-				_attack += 1
+				begin(next_attack(attacks()[phase - 1]), player)
 		&"swoop_windup":
 			velocity.y = -SWOOP_RISE
 			if _state_left <= 0.0:

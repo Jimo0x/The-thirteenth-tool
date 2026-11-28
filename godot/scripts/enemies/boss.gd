@@ -29,8 +29,13 @@ const GUARD_COLOR := Color(1.6, 1.4, 0.9)
 
 ## Every boss of the night fights in three phases.
 @export_range(1, 3) var phases := 3
+## Past the first two bosses of the night, a boss keeps to no cycle: it draws its next attack at
+## random, never the same twice running.
+@export var random_patterns := false
 ## 1..phases.
 var phase := 1
+var _attacks_played := 0
+var _last_attack := &""
 var _kneel_left := 0.0
 var _aura: CPUParticles2D
 var _guard_left := 0.0
@@ -216,6 +221,15 @@ func _evolve() -> void:
 	Sound.play(&"roar", 0.0)
 	_flash_left = 0.3
 	evolved.emit(phase)
+
+
+## The attack after this rest, out of this phase's `list`.
+func next_attack(list: Array) -> StringName:
+	_attacks_played += 1
+	if not random_patterns or list.size() < 2:
+		return list[(_attacks_played - 1) % list.size()]
+	_last_attack = list.filter(func(attack: StringName) -> bool: return attack != _last_attack).pick_random()
+	return _last_attack
 
 
 ## Blow after blow, it closes up.

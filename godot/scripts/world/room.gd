@@ -12,6 +12,9 @@ const DECO_Z := 1
 ## (a cape, an axe head, the Lacot's tip, a slash) disappears behind it instead of over it.
 const WALL_Z := 7
 const SPIKE_HEIGHT := 12
+## Spikes a boss's third form raises against each side of its arena, after a warning.
+const SIDE_SPIKES := 2
+const SPIKE_WARNING := 0.9
 ## Layout glyph -> Pickup kind.
 const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur"}
 const ENTITIES := {
@@ -226,6 +229,8 @@ var bounds := Rect2i()
 var _tiles: Dictionary
 var _layout: RoomLayout
 var _spawns := {}
+var _raised_spikes: Array[Vector2i] = []
+var _spike_teeth: Node2D
 
 
 func _ready() -> void:
@@ -440,15 +445,100 @@ func _build_spikes() -> void:
 		return
 	for y in _layout.height:
 		for x in _layout.width:
-			if _layout.cell(x, y) != RoomLayout.HAZARD:
-				continue
-			var base := Vector2(x, y + 1) * TILE
-			for i in 4:
-				var tooth := Polygon2D.new()
-				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -SPIKE_HEIGHT), base + Vector2(i * 4 + 4, 0)])
-				tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
-				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
-				add_child(tooth)
+			if _layout.cell(x, y) == RoomLayout.HAZARD:
+				_draw_spike(x, y, self)
+
+
+func _draw_spike(x: int, y: int, parent: Node) -> void:
+	var base := Vector2(x, y + 1) * TILE
+	for i in 4:
+		var tooth := Polygon2D.new()
+		tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -SPIKE_HEIGHT), base + Vector2(i * 4 + 4, 0)])
+		tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
+		tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
+		parent.add_child(tooth)
+
+
+## A boss rising in a new form reshapes its arena. Phase II: every plank moves a quarter of the
+## room along, at the same height, so it is as easy to reach from the floor. Phase III: after a
+## warning, spikes rise from the floor against both sides of the arena, until the boss falls.
+func reshape(phase: int, boss: Boss) -> void:
+	if phase == 2:
+		_shift_planks(maxi(_layout.width / 4, 3))
+	elif phase == 3:
+		_raise_side_spikes(boss)
+
+
+func _shift_planks(shift: int) -> void:
+	var planks := get_node(^"Planks") as TileMapLayer
+	var deco := get_node(^"Deco") as TileMapLayer
+	var moved: Array[Vector2i] = []
+	for y in _layout.height:
+		for x in _layout.width:
+			if _layout.cell(x, y) == RoomLayout.ONE_WAY:
+				moved.append(Vector2i(x, y))
+	for cell in moved:
+		_layout.set_cell(cell.x, cell.y, RoomLayout.EMPTY)
+		planks.erase_cell(cell)
+		deco.erase_cell(cell + Vector2i.UP)
+	for cell in moved:
+		var to := Vector2i(1 + posmod(cell.x - 1 + shift, _layout.width - 2), cell.y)
+		if _layout.cell(to.x, to.y) != RoomLayout.EMPTY:
+			to = cell
+		_layout.set_cell(to.x, to.y, RoomLayout.ONE_WAY)
+		var plank: Vector2i = _tiles.one_way[posmod(to.x, 2)]
+		planks.set_cell(to, 0, plank)
+		deco.set_cell(to + Vector2i.UP, 0, plank + DECO_ROW_OFFSET)
+		ImpactFx.spawn(self, global_position + (Vector2(to) + Vector2(0.5, 0.5)) * TILE, Color(1.4, 1.2, 0.9), 10.0)
+	GameFeel.shake(4.0, 0.4)
+	Sound.play(&"slam", 0.1, -6.0)
+
+
+## The floor under the boss, walked out to the walls (or gates) either side: SIDE_SPIKES cells of
+## it against each.
+func _raise_side_spikes(boss: Boss) -> void:
+	var at := Vector2i(((boss.global_position - global_position) / TILE).floor())
+	var floor_y := at.y
+	while floor_y < _layout.height - 1 and not _layout.is_solid(at.x, floor_y + 1):
+		floor_y += 1
+	var gates := _layout.entities.filter(func(entity: Array) -> bool: return entity[0] == "G").map(func(entity: Array) -> int: return entity[1].x)
+	var cells: Array[Vector2i] = []
+	for side in [-1, 1]:
+		var x := at.x
+		while not _layout.is_solid(x + side, floor_y) and not (x + side) in gates and x + side > 0 and x + side < _layout.width - 1:
+			x += side
+		for i in SIDE_SPIKES:
+			var cell := Vector2i(x - side * i, floor_y)
+			if _layout.cell(cell.x, cell.y) == RoomLayout.EMPTY and _layout.is_solid(cell.x, cell.y + 1):
+				cells.append(cell)
+	_spike_teeth = Node2D.new()
+	_spike_teeth.modulate.a = 0.35
+	add_child(_spike_teeth)
+	for cell in cells:
+		_draw_spike(cell.x, cell.y, _spike_teeth)
+	# Bound to the teeth: if the boss falls during the warning, they go and nothing rises.
+	var rise := _spike_teeth.create_tween()
+	rise.tween_property(_spike_teeth, "modulate:a", 0.6, SPIKE_WARNING).set_trans(Tween.TRANS_SINE)
+	rise.tween_callback(func() -> void:
+		_spike_teeth.modulate.a = 1.0
+		var hazards := get_node(^"Hazards") as TileMapLayer
+		for cell in cells:
+			_layout.set_cell(cell.x, cell.y, RoomLayout.HAZARD)
+			hazards.set_cell(cell, 0, _tiles.hazard[posmod(cell.x, 2)] if _tiles.has("hazard") else _tiles.blank)
+		_raised_spikes = cells
+		GameFeel.shake(5.0, 0.3)
+		Sound.play(&"slam", 0.0, -2.0))
+
+
+## The boss is down: the spikes it raised sink back.
+func _retract_spikes() -> void:
+	var hazards := get_node(^"Hazards") as TileMapLayer
+	for cell in _raised_spikes:
+		_layout.set_cell(cell.x, cell.y, RoomLayout.EMPTY)
+		hazards.erase_cell(cell)
+	_raised_spikes.clear()
+	if is_instance_valid(_spike_teeth):
+		_spike_teeth.queue_free()
 
 
 func _place_entities() -> void:
@@ -522,6 +612,9 @@ func _place_entities() -> void:
 				continue
 			node = ENTITIES[entity[0]].instantiate()
 			node.died.connect(func(_mercy: bool) -> void: slain.append(cell))
+			if node is Boss:
+				node.evolved.connect(reshape.bind(node))
+				node.died.connect(func(_mercy: bool) -> void: _retract_spikes())
 		else:
 			push_error("Room %s: no scene for glyph \"%s\" yet. Add it to Room.ENTITIES." % [room_id, entity[0]])
 			continue

@@ -34,7 +34,6 @@ var state := &"rest"
 var direction := -1.0
 var _state_left := REST
 var _last_trail_x := INF
-var _attack := 0
 var _next := &"gallop"
 var _return_gallop := false
 
@@ -79,9 +78,7 @@ func _fight(delta: float) -> void:
 		&"rest":
 			_face_player()
 			if _state_left <= 0.0:
-				var attacks: Array = ATTACKS[phase - 1]
-				_next = attacks[_attack % attacks.size()]
-				_attack += 1
+				_next = next_attack(ATTACKS[phase - 1])
 				_enter(&"rear", REAR)
 		&"rear":
 			if _state_left <= 0.0:
