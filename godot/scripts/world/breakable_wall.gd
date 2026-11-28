@@ -27,6 +27,12 @@ func _ready() -> void:
 	position = Vector2(cells[0]) * Room.TILE
 
 
+## The Bête's horn goes through it in one charge.
+func shatter() -> void:
+	_hits = HITS - 1
+	take_hit(0, 0.0)
+
+
 func take_hit(_damage: int, _from_x: float) -> void:
 	_hits += 1
 	queue_redraw()

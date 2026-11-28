@@ -24,8 +24,6 @@ const BREATH := 0.035
 const SWAY := 0.04
 const STEP := 7.0
 const LEAN := 0.12
-## How fast the camera closes on the framing of the two of them (per second).
-const FRAMING := 3.0
 
 signal started
 
@@ -62,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 	if _framing:
-		_frame_both(delta)
+		BossIntro.frame_both(_player, champion, delta)
 	if _speaking:
 		# It does not stand there like a post: it breathes and sways while they talk.
 		_sprite.scale = Vector2(1.0 - BREATH * 0.5 * sin(_time * 3.0), 1.0 + BREATH * sin(_time * 3.0))
@@ -156,26 +154,19 @@ func _speak() -> void:
 	var host: Node = get_parent()
 	while host != null and not host is Game:
 		host = host.get_parent()
-	var intro := BossIntro.present(host if host != null else get_tree().root, champion, data.name, data.epithet, words, false)
+	var intro := BossIntro.present(host if host != null else get_tree().root, champion, data.name, data.epithet, words)
 	intro.line_started.connect(_gesture)
 	intro.finished.connect(_fight)
 	_sprite = champion.get_node(^"Sprite") as AnimatedSprite2D
 	# The strips of the Redites face left: turned to her.
 	_sprite.flip_h = _player.global_position.x > champion.global_position.x
 	_speaking = true
+	_framing = false  # the intro holds the two of them now
 
 
 ## Where the champion stands once out, in the world.
 func _where_it_stands() -> Vector2:
 	return get_parent().to_global(_rest)
-
-
-## The camera slides until Ysolde and the champion stand either side of the screen's middle.
-## Measured on screen, not computed: the room's limits and the camera's smoothing both move it.
-func _frame_both(delta: float) -> void:
-	var view := _player.get_viewport().get_visible_rect().size
-	var on_screen := (_player.get_global_transform_with_canvas().origin.x + champion.get_global_transform_with_canvas().origin.x) / 2.0
-	_player.camera_focus.x += (on_screen - view.x / 2.0) * minf(1.0, FRAMING * delta)
 
 
 ## On its own line, the speaker takes a step towards the other and back; the champion leans in.

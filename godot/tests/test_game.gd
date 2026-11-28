@@ -65,6 +65,7 @@ func test_arriving_on_an_exit_does_not_fire_it_until_left() -> void:
 	await t.physics_frames(3)
 	game.player.global_position = exit_position
 	await t.physics_frames(3)
+	await t.root.get_tree().create_timer(Game.FADE_OUT + Game.FADE_HOLD + Game.FADE_IN + 0.05).timeout  # the fade to black
 	t.eq(game.room.room_id, &"douves_02", "re-entering the exit fires it")
 	game.queue_free()
 

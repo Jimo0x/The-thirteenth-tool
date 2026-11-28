@@ -304,6 +304,7 @@ func test_body_skills_change_ysolde() -> void:
 	var player: Player = made[1]
 	await t.physics_frames(2)
 	player.arsenal.collect(Arsenal.ABILITY_WINGS)
+	player.arsenal.collect(Arsenal.ABILITY_ELAN)
 	player.arsenal.skills.assign([&"pas_leger", &"roulade_vive", &"envol", &"elan", &"peau_bronze", &"gourde_large"])
 	player.arsenal.changed.emit()
 	t.eq(player.motor.max_air_jumps, 2, "Second envol: one more jump in the air")

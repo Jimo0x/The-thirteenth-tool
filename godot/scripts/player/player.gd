@@ -509,7 +509,7 @@ func _apply_gigans() -> void:
 	motor.run_multiplier = (1.1 if arsenal.wears(&"pelerin") else 1.0) * (1.08 if arsenal.has_skill(&"pas_leger") else 1.0) * (1.08 if arsenal.has_skill(&"vent_arriere") else 1.0)
 	motor.roll_cooldown_multiplier = (0.6 if arsenal.wears(&"roulade") else 1.0) * (0.7 if arsenal.has_skill(&"roulade_vive") else 1.0) * (0.7 if arsenal.has_skill(&"pied_sur") else 1.0)
 	motor.max_air_jumps = 1 + int(arsenal.has_skill(&"envol")) + int(arsenal.wears(&"plume")) if arsenal.has_wings() else 0
-	motor.air_dashes = 1 + int(arsenal.has_skill(&"elan")) + int(arsenal.wears(&"chaine"))
+	motor.air_dashes = 1 + int(arsenal.has_skill(&"elan")) + int(arsenal.wears(&"chaine")) if arsenal.has_elan() else 0
 	motor.roll_iframes_multiplier = (1.5 if arsenal.has_skill(&"esquive") else 1.0) * (1.5 if arsenal.wears(&"ombre") else 1.0)
 
 
@@ -579,6 +579,8 @@ func _physics_process(delta: float) -> void:
 	_slide_past_corner(delta)
 	move_and_slide()
 	_mantle(input)
+	if motor.state == &"dash" and is_on_wall():
+		_charge_through_wall()
 	motor.velocity = velocity
 	if not is_on_wall():
 		motor.velocity.x -= knockback
@@ -755,15 +757,23 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 		_afterimage_time = 0.0
 
 
-## Still for a scene (physics off): turned towards global x `toward`, upright, breathing.
-func stand_facing(toward: float) -> void:
+## A dash that meets a cracked wall goes through it: the Bête's horn.
+func _charge_through_wall() -> void:
+	var ahead := global_position + Vector2(motor.facing * (BODY_SIZE.x / 2.0 + 4.0), -BODY_SIZE.y / 2.0)
+	for wall: BreakableWall in get_parent().find_children("*", "BreakableWall", true, false):
+		if Rect2(wall.global_position, Vector2(Room.TILE, Room.TILE * wall.cells.size())).has_point(ahead):
+			wall.shatter()
+
+
+## Still for a scene (physics off): turned towards global x `toward`, upright, in `pose`.
+func stand_facing(toward: float, pose := &"idle") -> void:
 	velocity = Vector2.ZERO
 	if toward != global_position.x:
 		motor.facing = signf(toward - global_position.x)
 	_sprite.flip_h = motor.facing < 0
 	_sprite.rotation = 0.0
 	_place_sprite(false)
-	_sprite.play(&"idle")
+	_sprite.play(pose)
 
 
 func _animate() -> void:

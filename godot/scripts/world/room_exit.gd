@@ -24,9 +24,24 @@ func ignore_until_left() -> void:
 		_ignoring = false
 
 
-func _on_body_entered(_body: Node2D) -> void:
-	if not _ignoring and not sealed():
-		entered.emit(target_room, target_spawn)
+func _on_body_entered(body: Node2D) -> void:
+	if _ignoring or sealed():
+		return
+	if target_room == BossRemains.FINAL_ROOM and body is Player:
+		var left := BossRemains.guardians_left(body.arsenal)
+		if not left.is_empty():
+			_turn_back(body, left)
+			return
+	entered.emit(target_room, target_spawn)
+
+
+## The Beffroi's door is chained while a boss of the night still stands: she is sent back.
+func _turn_back(player: Player, left: Array[String]) -> void:
+	var away := signf(player.global_position.x - global_position.x)
+	player.global_position.x += (away if away != 0.0 else -1.0) * 20.0
+	player.velocity.x = 0.0
+	FloatingText.spawn(get_parent(), player.global_position + Vector2(0, -44), "Le Beffroi est scellé. Debout encore : %s." % ", ".join(left), Color(1.6, 1.3, 0.9), 10)
+	Sound.play(&"slam", 0.1, -10.0)
 
 
 ## A boss's gates are down: no way out of the room, whatever slips past the bars, until it falls.

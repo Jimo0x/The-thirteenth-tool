@@ -7,6 +7,10 @@ const BOSS_CIRE := 5
 ## the others hold still for ARRIVAL_CALM before they notice her.
 const ARRIVAL_CLEAR := 56.0
 const ARRIVAL_CALM := 1.0
+## Room to room: the fade to black, the moment held in the dark, the fade back.
+const FADE_OUT := 0.25
+const FADE_HOLD := 0.1
+const FADE_IN := 0.35
 ## Around a Cierge votif, a townsperson or a house's door no Redite stands: those are havens.
 const HAVEN_RADIUS := 160.0
 ## What a boss leaves behind besides its technique: the abilities that open the rest of the night.
@@ -17,10 +21,6 @@ const EPILOGUE := [
 	{text = "Au premier rang, la lanterne d'Aubin brûle encore. Ysolde la prend. Elle est légère, comme une main d'enfant.", backdrop = &"swamp", figure = &"lantern", mood = Color(0.7, 0.75, 1.0)},
 	{text = "« Le spectacle est fini, Aubin. On rentre. » Sur l'eau noire, pour la première fois, la barque revient avec deux passagers.", backdrop = &"swamp", figure = &"ysolde", mood = Color(1.3, 1.05, 0.9)},
 ]
-const ABILITIES := {
-	&"cocher": [Arsenal.ABILITY_WINGS, "Ailes de cire : un second saut, en plein air"],
-	&"nightmare": [Arsenal.ABILITY_CLAWS, "Griffes du sonneur : agrippe-toi aux murs, saute de l'un à l'autre"],
-}
 
 var room: Room
 ## The room of the last lit Cierge votif, or "" before the first one.
@@ -31,6 +31,9 @@ var bosses_down: Array[String] = []
 var bosses_met: Array[String] = []
 ## Room path -> cells of the enemies killed there. They stay dead until Ysolde rests or dies.
 var slain := {}
+## Black over the whole screen while Ysolde goes from one room to the next (see travel).
+var _black := ColorRect.new()
+var _travelling := false
 
 ## The world is drawn at 480×270 in its own viewport, scaled up whole pixels at a time, so the
 ## pixel art stays crisp; the HUD, the Livre and the dialogues sit outside it, at full resolution.
@@ -43,6 +46,13 @@ func _ready() -> void:
 	Settings.changed.connect(_apply_brightness)
 	_apply_brightness()
 	add_child(Book.new())
+	var veil := CanvasLayer.new()
+	veil.layer = 10
+	_black.color = Color(0, 0, 0, 0)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.add_child(_black)
+	add_child(veil)
 	player.death_finished.connect(_respawn)
 	var save := SaveGame.read()
 	if save.is_empty():
@@ -89,6 +99,22 @@ func _apply_brightness() -> void:
 	environment.adjustment_brightness = Settings.brightness_factor()
 
 
+## Through a way out: the screen fades to black, the next room is laid, and it fades back in.
+func travel(path: String, spawn: StringName) -> void:
+	if _travelling:
+		return
+	_travelling = true
+	player.set_physics_process(false)
+	var fade := create_tween()
+	fade.tween_property(_black, "color:a", 1.0, FADE_OUT)
+	fade.tween_callback(func() -> void:
+		load_room(path, spawn)
+		player.set_physics_process(true))
+	fade.tween_interval(FADE_HOLD)
+	fade.tween_property(_black, "color:a", 0.0, FADE_IN)
+	fade.tween_callback(func() -> void: _travelling = false)
+
+
 func load_room(path: String, spawn: StringName) -> void:
 	if room != null:
 		world.remove_child(room)
@@ -126,7 +152,7 @@ func load_room(path: String, spawn: StringName) -> void:
 		_meet(boss, path)
 	# Doors are added by the room itself, so they have no owner: not only the owned exits.
 	for exit in room.find_children("*", "RoomExit", true, false):
-		exit.entered.connect(load_room, CONNECT_DEFERRED)
+		exit.entered.connect(travel, CONNECT_DEFERRED)
 		exit.ignore_until_left()
 
 
@@ -180,10 +206,8 @@ func _on_boss_defeated(boss: Boss) -> void:
 			player.arsenal.learn_technique(id)
 			said = "Technique apprise : %s — %s" % [Techniques.ALL[id].name, said]
 	FloatingText.spawn(room, player.global_position + Vector2(0, -36), said, Color(2.0, 1.6, 0.9), 11)
-	if ABILITIES.has(boss.bestiary_id()):
-		var ability: Array = ABILITIES[boss.bestiary_id()]
-		player.arsenal.collect(ability[0])
-		FloatingText.spawn(room, player.global_position + Vector2(0, -68), ability[1], Color(1.4, 1.8, 2.2), 12)
+	if BossRemains.PARTS.has(boss.bestiary_id()):
+		BossRemains.lay(room, boss.bestiary_id(), room.to_local(boss.global_position))
 	FloatingText.spawn(room, player.global_position + Vector2(0, -20), player.arsenal.reward_gigan(), Relic.GIGAN_COLOR, 10)
 	_save()
 	if boss is Clown:

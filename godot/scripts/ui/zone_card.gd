@@ -35,8 +35,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# Paused (the Livre, the pause menu), it waits out of sight and keeps its time.
-	visible = not get_tree().paused
+	# Paused (the Livre, the pause menu) or under a boss's words, it waits out of sight.
+	visible = not get_tree().paused and get_tree().get_first_node_in_group(&"boss_intro") == null
 	if not visible:
 		return
 	_time += delta

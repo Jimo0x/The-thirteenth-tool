@@ -153,12 +153,14 @@ func test_she_walks_into_the_inn_and_back_out() -> void:
 	game.player.global_position = doors[0].global_position
 	await t.physics_frames(3)
 	await _press_up()
+	await t.root.get_tree().create_timer(Game.FADE_OUT + Game.FADE_HOLD + Game.FADE_IN + 0.05).timeout  # the fade to black
 	t.eq(game.room.room_id, &"auberge", "Up at the door: inside")
 	t.ok(not game.room.find_children("*", "Shrine", false, false).is_empty(), "with a Cierge votif to rest by")
 	var out: Door = game.room.find_children("*", "Door", false, false)[0]
 	game.player.global_position = out.global_position
 	await t.physics_frames(3)
 	await _press_up()
+	await t.root.get_tree().create_timer(Game.FADE_OUT + Game.FADE_HOLD + Game.FADE_IN + 0.05).timeout  # the fade to black
 	t.eq(game.room.room_id, &"ville_01", "and back out to the street")
 	t.near(game.player.global_position.x, door_x, 1.0, "in front of the inn's door")
 	game.queue_free()
@@ -193,3 +195,19 @@ func test_the_pedlar_sells_for_bronze_once() -> void:
 	shop.queue_free()
 	t.root.get_tree().paused = false
 	player.queue_free()
+
+
+func test_while_a_boss_speaks_the_camera_holds_it_and_ysolde() -> void:
+	SaveGame.erase()
+	var game: Game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	game.load_room("res://scenes/rooms/nef_03.tscn", &"start")
+	await t.root.get_tree().create_timer(BossIntro.REVEAL_TIME + 1.0).timeout
+	var angel: Angel = game.room.find_children("*", "Angel", false, false)[0]
+	var view: Vector2 = game.player.get_viewport().get_visible_rect().size
+	var her: Vector2 = game.player.get_global_transform_with_canvas().origin
+	var it: Vector2 = angel.get_global_transform_with_canvas().origin
+	t.ok(Rect2(Vector2.ZERO, view).has_point(her) and Rect2(Vector2.ZERO, view).has_point(it), "both on screen while the Ange speaks")
+	game.queue_free()
+	SaveGame.erase()

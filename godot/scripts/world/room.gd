@@ -573,7 +573,12 @@ func _place_entities() -> void:
 			node = Pickup.new()
 			node.kind = Room.PICKUPS[entity[0]]
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
-		elif (entity[0] == "G" or entity[0] in BOSS_GLYPHS) and boss_down:
+		elif entity[0] in BOSS_GLYPHS and boss_down:
+			var boss_id := StringName(ENTITIES[entity[0]].resource_path.get_file().get_basename())
+			if BossRemains.PARTS.has(boss_id):
+				BossRemains.lay(self, boss_id, Vector2((entity[1].x + 0.5) * TILE, entity[1].y * TILE))
+			continue
+		elif entity[0] == "G" and boss_down:
 			continue
 		elif entity[0] == "G" and _arena_glyph() != "" and Champion.felled(_arena_glyph(), get_tree()):
 			continue
