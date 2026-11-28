@@ -3,7 +3,8 @@ extends Node2D
 ## A champion's own room. Ysolde walks in and nothing stirs; as she nears the far way out, the
 ## gates at both openings fall like a dungeon's and the champion makes its entrance where it
 ## waits (its `entrance`: &"ground" — the earth shakes and cracks, it bursts out and smashes the
-## floor coming down). Then the two of them speak (the first time only), its name is struck, and
+## floor coming down). Ysolde turns to face it and the camera holds the two of them; then they
+## speak (the first time only), breathing and stirring as they talk, its name is struck, and
 ## the fight begins. Felled, it is gone for good and so are the gates (see Room).
 
 const TRIGGER_FROM_EXIT := 7.0 * 16.0
@@ -18,6 +19,13 @@ const EARTH := Color("#6a4e38")
 const EARTH_LIGHT := Color("#c09060")
 const STONE := Color("#b8b0c4")
 const GLOW := Color(2.2, 1.2, 0.5)
+## While they speak: the champion's breath and sway, and the step each takes on its own lines.
+const BREATH := 0.035
+const SWAY := 0.04
+const STEP := 7.0
+const LEAN := 0.12
+## How fast the camera closes on the framing of the two of them (per second).
+const FRAMING := 3.0
 
 signal started
 
@@ -33,6 +41,10 @@ var _burst := false
 var _time := 0.0
 ## Where the champion stands once out (its own _ready lifts a big body clear of the floor).
 var _rest := Vector2.ZERO
+var _speaking := false
+## From the gates' fall to the fight: the camera holds both of them.
+var _framing := false
+var _sprite: AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -49,6 +61,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	if _framing:
+		_frame_both(delta)
+	if _speaking:
+		# It does not stand there like a post: it breathes and sways while they talk.
+		_sprite.scale = Vector2(1.0 - BREATH * 0.5 * sin(_time * 3.0), 1.0 + BREATH * sin(_time * 3.0))
+		_sprite.skew = SWAY * sin(_time * 1.7)
 	if _started:
 		return
 	_player = get_tree().get_first_node_in_group(&"player") as Player
@@ -77,8 +95,9 @@ func begin() -> void:
 	_started = true
 	started.emit()
 	_player = get_tree().get_first_node_in_group(&"player") as Player
-	_player.velocity = Vector2.ZERO
 	_player.set_physics_process(false)
+	_player.stand_facing(_where_it_stands().x)
+	_framing = true
 	for gate in _gates:
 		gate.shut()
 	Sound.play(&"slam", 0.0)
@@ -86,7 +105,7 @@ func begin() -> void:
 	Sound.music(&"")
 	var scene := create_tween()
 	scene.tween_interval(0.5)
-	scene.tween_property(_player, "camera_focus", global_position - _player.global_position, LOOK).set_trans(Tween.TRANS_SINE)
+	scene.tween_interval(LOOK)
 	scene.tween_callback(_rumble)
 	scene.tween_property(self, "_cracks", 0.6, RUMBLE)
 	scene.tween_callback(_burst_out)
@@ -137,13 +156,52 @@ func _speak() -> void:
 	var host: Node = get_parent()
 	while host != null and not host is Game:
 		host = host.get_parent()
-	var intro := BossIntro.present(host if host != null else get_tree().root, champion, data.name, data.epithet, words)
+	var intro := BossIntro.present(host if host != null else get_tree().root, champion, data.name, data.epithet, words, false)
+	intro.line_started.connect(_gesture)
 	intro.finished.connect(_fight)
+	_sprite = champion.get_node(^"Sprite") as AnimatedSprite2D
+	# The strips of the Redites face left: turned to her.
+	_sprite.flip_h = _player.global_position.x > champion.global_position.x
+	_speaking = true
+
+
+## Where the champion stands once out, in the world.
+func _where_it_stands() -> Vector2:
+	return get_parent().to_global(_rest)
+
+
+## The camera slides until Ysolde and the champion stand either side of the screen's middle.
+## Measured on screen, not computed: the room's limits and the camera's smoothing both move it.
+func _frame_both(delta: float) -> void:
+	var view := _player.get_viewport().get_visible_rect().size
+	var on_screen := (_player.get_global_transform_with_canvas().origin.x + champion.get_global_transform_with_canvas().origin.x) / 2.0
+	_player.camera_focus.x += (on_screen - view.x / 2.0) * minf(1.0, FRAMING * delta)
+
+
+## On its own line, the speaker takes a step towards the other and back; the champion leans in.
+func _gesture(speaker: String) -> void:
+	var toward := signf(_player.global_position.x - champion.global_position.x)
+	var step := create_tween()
+	if speaker == BossIntro.YSOLDE:
+		var from := _player.position
+		step.tween_property(_player, "position:x", from.x - toward * STEP, 0.25).set_trans(Tween.TRANS_SINE)
+		step.tween_property(_player, "position:x", from.x, 0.45).set_trans(Tween.TRANS_SINE)
+		return
+	step.tween_property(champion, "position:x", _rest.x + toward * STEP, 0.25).set_trans(Tween.TRANS_SINE)
+	step.parallel().tween_property(_sprite, "rotation", -toward * LEAN, 0.25).set_trans(Tween.TRANS_SINE)
+	step.tween_property(champion, "position:x", _rest.x, 0.45).set_trans(Tween.TRANS_SINE)
+	step.parallel().tween_property(_sprite, "rotation", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	Sound.play(&"punch", 0.3, -16.0)
 
 
 func _fight() -> void:
+	_speaking = false
+	_framing = false
 	if not is_instance_valid(champion):
 		return
+	_sprite.scale = Vector2.ONE
+	_sprite.rotation = 0.0
+	_sprite.skew = 0.0
 	champion.process_mode = Node.PROCESS_MODE_INHERIT
 	for child in champion.get_children():
 		if child is Champion:

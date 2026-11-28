@@ -34,7 +34,17 @@ func test_the_fossoyeur_shuts_his_pit_bursts_out_speaks_then_fights() -> void:
 			break
 	t.ok(intro != null and arena.champion.visible and arena._cracks == 1.0, "out of the earth, the floor smashed, then words")
 	t.eq(intro.lines.size(), Champion.ALL["1"].lines.size(), "the Fossoyeur and Ysolde speak")
+	var champion_x: float = arena.champion.global_position.x
+	t.eq(game.player.motor.facing, signf(champion_x - game.player.global_position.x), "she has turned to face him")
 	await t.root.get_tree().create_timer(BossIntro.REVEAL_TIME + 0.1).timeout
+	var view: float = game.player.get_viewport().get_visible_rect().size.x
+	var her: float = game.player.get_global_transform_with_canvas().origin.x
+	var him: float = arena.champion.get_global_transform_with_canvas().origin.x
+	t.near((her + him) / 2.0, view / 2.0, view * 0.05, "the camera holds them both, either side of the middle")
+	t.ok(her > 0.0 and her < view and him > 0.0 and him < view, "both on screen")
+	var breath: Vector2 = arena._sprite.scale
+	await t.root.get_tree().create_timer(0.3).timeout
+	t.ok(arena._sprite.scale != breath, "he breathes while they talk")
 	for i in intro.lines.size() * 2 + 2:
 		intro._shown = 1000.0
 		intro.advance()

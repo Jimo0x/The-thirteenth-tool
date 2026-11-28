@@ -5,6 +5,8 @@ extends CanvasLayer
 ## along the bottom of the screen, the camera comes back to her and the fight begins.
 
 signal finished
+## A line begins: its speaker's name (YSOLDE or the foe's).
+signal line_started(speaker: String)
 
 const BAR_HEIGHT := 34.0
 const BARS_TIME := 0.4
@@ -30,6 +32,8 @@ var _bars := 0.0
 var _card := -1.0
 var _canvas: Control
 var _boss: Node2D
+## False when the caller frames the scene itself (a champion's arena): no glide to the foe.
+var moves_camera := true
 
 
 static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
@@ -37,9 +41,10 @@ static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
 
 
 ## The same meeting for any foe that has a name (a champion in its arena).
-static func present(parent: Node, foe: Node2D, foe_name: String, foe_epithet: String, words: Array) -> BossIntro:
+static func present(parent: Node, foe: Node2D, foe_name: String, foe_epithet: String, words: Array, glide := true) -> BossIntro:
 	var intro := BossIntro.new()
 	intro._boss = foe
+	intro.moves_camera = glide
 	intro.lines = words
 	intro.boss_name = foe_name
 	intro.epithet = foe_epithet
@@ -58,7 +63,7 @@ func _ready() -> void:
 	var close := create_tween()
 	close.tween_property(self, "_bars", 1.0, BARS_TIME)
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player != null and is_instance_valid(_boss):
+	if player != null and is_instance_valid(_boss) and moves_camera:
 		close.tween_property(player, "camera_focus", _boss.global_position - player.global_position, LOOK_TIME).set_trans(Tween.TRANS_SINE)
 	else:
 		close.tween_interval(LOOK_TIME)
@@ -102,6 +107,7 @@ func _next() -> void:
 	line += 1
 	_shown = 0.0
 	if line < lines.size():
+		line_started.emit(lines[line][0])
 		return
 	# The name card: the fight starts as it appears; the bars open behind it.
 	_card = 0.0

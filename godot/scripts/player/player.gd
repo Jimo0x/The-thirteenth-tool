@@ -755,6 +755,17 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 		_afterimage_time = 0.0
 
 
+## Still for a scene (physics off): turned towards global x `toward`, upright, breathing.
+func stand_facing(toward: float) -> void:
+	velocity = Vector2.ZERO
+	if toward != global_position.x:
+		motor.facing = signf(toward - global_position.x)
+	_sprite.flip_h = motor.facing < 0
+	_sprite.rotation = 0.0
+	_place_sprite(false)
+	_sprite.play(&"idle")
+
+
 func _animate() -> void:
 	_sprite.flip_h = motor.facing < 0
 	var rolling := motor.state == &"roll"
