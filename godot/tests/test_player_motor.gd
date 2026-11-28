@@ -141,22 +141,24 @@ func test_wall_slide_caps_fall() -> void:
 	t.eq(motor.state, &"wall", "wall state")
 
 
-func test_wall_jump_locked_by_default() -> void:
-	var locked := PlayerMotor.new()
+func test_a_wall_jump_pushes_away_from_the_start() -> void:
+	var motor := PlayerMotor.new()
 	var input := MotorInput.new()
 	input.right = true
 	input.jump_held = true
-	_step(locked, input, false, 1, 10)
+	_step(motor, input, false, 1, 10)
 	input.jump_pressed = true
-	_step(locked, input, false, 1)
-	t.ok(locked.velocity.y > -P.wallJumpY, "no wall jump when locked")
+	_step(motor, input, false, 1)
+	t.eq(motor.velocity, Vector2(-P.wallJumpX, -P.wallJumpY), "wall jump pushes away")
 
-	var unlocked: PlayerMotor = PlayerMotor.new()
-	unlocked.wall_jump_unlocked = true
-	_step(unlocked, input, false, 1, 10)
-	input.jump_pressed = true
-	_step(unlocked, input, false, 1)
-	t.eq(unlocked.velocity, Vector2(-P.wallJumpX, -P.wallJumpY), "wall jump pushes away")
+
+func test_the_griffes_slow_the_slide_down_a_wall() -> void:
+	var motor := PlayerMotor.new()
+	motor.wall_cling = true
+	var input := MotorInput.new()
+	input.right = true
+	_step(motor, input, false, 1, 30)
+	t.ok(motor.velocity.y <= P.wallClingSpeed, "she barely slides")
 
 
 func test_a_dodge_with_no_direction_hops_back() -> void:

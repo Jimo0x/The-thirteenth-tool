@@ -2,14 +2,14 @@ class_name Pickup
 extends Node2D
 ## Something found off the beaten path, taken once for good: a Larme de cierge (one sip more in
 ## the gourd), a drop of Cire (buys skills), a Cœur de bronze (more life), the Griffes du sonneur
-## (the wall jump) or a scroll that teaches a technique.
+## (she clings to walls) or a scroll that teaches a technique.
 
 const PICKUP_RANGE := 14.0
 const LOOKS := {
 	&"tear": {color = Color(1.5, 1.7, 1.0), text = "Larme de cierge : la gourde s'agrandit"},
 	&"cire": {color = Color(2.0, 1.6, 0.9), text = "Cire votive : une compétence de plus à apprendre"},
 	&"coeur": {color = Color(2.2, 1.0, 0.7), text = "Cœur de bronze : +%d de vie" % Arsenal.HEART_HP},
-	&"griffes": {color = Color(1.4, 1.8, 2.2), text = "Griffes du sonneur : glisse contre un mur, puis saute pour rebondir"},
+	&"griffes": {color = Color(1.4, 1.8, 2.2), text = "Griffes du sonneur : contre un mur, tu ne glisses presque plus"},
 	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Lacet tourbillon (Livre)"},
 }
 

@@ -107,7 +107,7 @@ func hearts() -> int:
 	return found.filter(func(id: String) -> bool: return id.begins_with("coeur:")).size()
 
 
-## The Griffes du sonneur: she clings to stone and leaps off it.
+## The Griffes du sonneur: she clings to stone instead of sliding down it.
 func has_claws() -> bool:
 	return found.any(func(id: String) -> bool: return id.begins_with("griffes:"))
 

@@ -28,6 +28,8 @@ const PHYS := {
 	airDashSpeed = 290.0,
 	airDashTime = 0.16,
 	wallSlideSpeed = 80.0,
+	## Sliding with the Griffes du sonneur.
+	wallClingSpeed = 15.0,
 	wallJumpX = 200.0,
 	wallJumpY = 340.0,
 	wallStickTime = 0.12,

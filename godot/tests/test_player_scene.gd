@@ -155,3 +155,34 @@ func test_knockback_adds_and_keeps_facing() -> void:
 	t.eq(player.motor.facing, 1, "facing frozen during knockback")
 	t.ok(player.global_position.x < 0.0 or player.velocity.x != 0.0, "moved")
 	world.queue_free()
+
+
+## Jump off a wall, steer back to it, jump again: she climbs a single wall.
+func test_ysolde_climbs_a_single_wall_by_jumping_off_it() -> void:
+	var world := Node2D.new()
+	for spec in [[Vector2(0, 50), Vector2(400, 20)], [Vector2(-20, -300), Vector2(20, 700)]]:
+		var body := StaticBody2D.new()
+		var shape := CollisionShape2D.new()
+		shape.shape = RectangleShape2D.new()
+		shape.shape.size = spec[1]
+		body.add_child(shape)
+		body.position = spec[0]
+		world.add_child(body)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	player.position = Vector2(20, 20)
+	world.add_child(player)
+	t.root.add_child(world)
+	await t.physics_frames(10)
+	var floor_y := player.position.y
+	var highest := floor_y
+	Input.action_press(&"move_left")
+	for i in 400:
+		await t.physics_frames(1)
+		highest = minf(highest, player.position.y)
+		if player.motor.state == &"wall" or player.is_on_floor():
+			Input.action_press(&"jump")
+			await t.physics_frames(14)  # held, or the jump cut eats the climb
+			Input.action_release(&"jump")
+	Input.action_release(&"move_left")
+	t.ok(highest < floor_y - 200.0, "she climbs well above a double jump (rose %d px)" % int(floor_y - highest))
+	world.queue_free()

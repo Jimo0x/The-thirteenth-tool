@@ -5,7 +5,8 @@ extends RefCounted
 var velocity := Vector2.ZERO
 var facing := 1
 var state := &"fall"
-var wall_jump_unlocked := false
+## The Griffes du sonneur: against a wall she barely slides.
+var wall_cling := false
 var roll_invulnerable := false
 ## Pas de l'ombre stretches the invulnerable part of a roll.
 var roll_iframes_multiplier := 1.0
@@ -75,7 +76,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 
 	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
 	if on_wall and velocity.y > 0.0:
-		velocity.y = minf(velocity.y, phys.wallSlideSpeed)
+		velocity.y = minf(velocity.y, phys.wallClingSpeed if wall_cling else phys.wallSlideSpeed)
 
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
 	if on_floor or on_wall:
@@ -89,7 +90,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		crouching = false
-	elif _jump_buffer > 0.0 and wall_sliding and wall_jump_unlocked:
+	elif _jump_buffer > 0.0 and wall_sliding:
 		velocity = Vector2(-wall_dir * phys.wallJumpX, -phys.wallJumpY)
 		facing = -wall_dir
 		_jump_buffer = 0.0
