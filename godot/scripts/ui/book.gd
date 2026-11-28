@@ -6,8 +6,9 @@ extends CanvasLayer
 ## ready), Bestiaire (the Redites faced) and Carte (the rooms walked, where pins can be set). The
 ## page buttons turn the chapters; the map button opens the book straight on the Carte.
 
-const CHAPTERS := ["Arsenal", "Compétences", "Techniques", "Bestiaire", "Carte"]
-const MAP := 4
+const CHAPTERS := ["Arsenal", "Compétences", "Techniques", "Bestiaire", "Quêtes", "Carte"]
+const QUESTS := 4
+const MAP := 5
 ## The Carte across both pages: 2 px per tile (or the whole town at a glance), panned with the
 ## directions.
 const MAP_RECT := Rect2(42, 58, 396, 158)
@@ -148,6 +149,8 @@ func _rows() -> int:
 			return Skills.ALL.size()
 		2:
 			return Techniques.ALL.size()
+		QUESTS:
+			return maxi(1, _quests(_player().arsenal).size())
 	return Bestiary.ALL.size()
 
 
@@ -248,6 +251,8 @@ func _draw_book() -> void:
 			_draw_techniques(arsenal, player.fervour)
 		3:
 			_draw_bestiary(arsenal)
+		QUESTS:
+			_draw_quests(arsenal)
 		MAP:
 			_draw_map_page()
 	_draw_flip()
@@ -714,6 +719,45 @@ func _draw_bestiary(arsenal: Arsenal) -> void:
 	_text(RIGHT.position + Vector2(0, 104), data.name, RED_INK, 11, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x)
 	_paragraph(RIGHT.position + Vector2(12, 120), data.lore, INK, RIGHT.size.x - 24)
 	_paragraph(RIGHT.position + Vector2(12, 172), "Conseil : " + data.tip, FADED, RIGHT.size.x - 24)
+
+
+## The quests offered so far, in the order they were asked.
+func _quests(arsenal: Arsenal) -> Array:
+	return Quests.ALL.keys().filter(func(id: StringName) -> bool: return Quests.offered(id, arsenal))
+
+
+## Left, the quests asked of Ysolde, a wax seal on those settled; right, the chosen one: who asked,
+## what, how far along, and where to look.
+func _draw_quests(arsenal: Arsenal) -> void:
+	_draw_title(LEFT, "Quêtes")
+	var ids := _quests(arsenal)
+	var settled := ids.filter(func(id: StringName) -> bool: return Quests.settled(id, arsenal)).size()
+	_text(LEFT.position + Vector2(10, 46), "%d accomplies · %d en cours" % [settled, ids.size() - settled], FADED)
+	if ids.is_empty():
+		_paragraph(LEFT.position + Vector2(12, 70), "Personne ne t'a encore rien demandé. Les habitants lucides ont peut-être quelque chose sur le cœur.", FADED, LEFT.size.x - 24)
+		return
+	var first := LEFT.position.y + 56
+	var row := 18.0
+	for i in ids.size():
+		var id: StringName = ids[i]
+		var top := first + i * row
+		var done := Quests.settled(id, arsenal)
+		if i == cursor:
+			_draw_row_highlight(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, row - 2))
+		if done:
+			_draw_wax(Vector2(LEFT.position.x + 16, top + row / 2.0 - 1), 1.5)
+		else:
+			_canvas.draw_arc(Vector2(LEFT.position.x + 16, top + row / 2.0 - 1), 3.0, 0.0, TAU, 12, FADED, 0.8)
+		_text(Vector2(LEFT.position.x + 26, top + row / 2.0 + 3), Quests.ALL[id].name, FADED if done else INK)
+	var selected: StringName = ids[mini(cursor, ids.size() - 1)]
+	var quest: Dictionary = Quests.ALL[selected]
+	_draw_title(RIGHT, quest.name)
+	_text(RIGHT.position + Vector2(0, 46), Townsfolk.PEOPLE[quest.giver].name, RED_INK, 10, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x)
+	_paragraph(RIGHT.position + Vector2(12, 62), "« %s »" % quest.ask, INK, RIGHT.size.x - 24)
+	var progress: Array = Quests.progress(selected, arsenal)
+	var state := "Accomplie." if Quests.settled(selected, arsenal) else ("Prête : retourne voir %s." % Townsfolk.PEOPLE[quest.giver].name.get_slice(",", 0) if Quests.met(selected, arsenal) else "%d / %d" % progress)
+	_text(RIGHT.position + Vector2(12, RIGHT.size.y - 34), state, RED_INK if Quests.met(selected, arsenal) else INK)
+	_paragraph(RIGHT.position + Vector2(12, RIGHT.size.y - 22), quest.hint, FADED, RIGHT.size.x - 24)
 
 
 ## The Carte's frame, title cartouche, compass rose and legend; the rooms themselves are drawn by

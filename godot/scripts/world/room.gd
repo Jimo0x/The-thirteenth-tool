@@ -436,11 +436,22 @@ func _place_entities() -> void:
 				continue
 			node = Townsfolk.new()
 			node.who = Townsfolk.WHO_BY_ROOM[room_id]
+		elif entity[0] == "&":
+			if not Quests.ITEMS_BY_ROOM.has(room_id):
+				push_error("Room %s has a quest item (&) but no quest wants one: add it to Quests.ITEMS_BY_ROOM." % room_id)
+				continue
+			node = Pickup.new()
+			node.kind = Quests.ITEMS_BY_ROOM[room_id]
+			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "c":
 			node = Relic.new()
 		elif RELIC_WEAPONS.has(entity[0]):
 			node = Relic.new()
 			node.weapon = RELIC_WEAPONS[entity[0]]
+		elif Champion.ALL.has(entity[0]):
+			if Champion.felled(entity[0], get_tree()):
+				continue
+			node = Champion.make(entity[0])
 		elif ENTITIES.has(entity[0]):
 			var cell: Vector2i = entity[1]
 			if cell in slain:

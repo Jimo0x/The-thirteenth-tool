@@ -230,8 +230,9 @@ func test_townsfolk_speak_to_the_ysolde_in_front_of_them() -> void:
 	var folk := Townsfolk.new()
 	folk.who = &"corentin"
 	t.root.add_child(folk)
+	t.eq(folk.say(arsenal), Quests.ALL[&"registre"].ask, "he first asks his favour")
 	var first := folk.say(arsenal)
-	t.ok("Délivrés : 0" in first, "he keeps the register")
+	t.ok("Délivrés : 0" in first, "then keeps the register")
 	var box := t.root.get_tree().get_first_node_in_group(&"speech_box") as SpeechBox
 	t.ok(box != null and box.speaker.begins_with("Corentin") and box.text == first, "in the speech box, under his name")
 	arsenal.felure = Arsenal.FELURE_MAX

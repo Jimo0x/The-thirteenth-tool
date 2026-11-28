@@ -240,8 +240,11 @@ func _draw_bronze(amount: int, at: Vector2) -> void:
 
 func _draw_boss() -> void:
 	var boss := get_tree().get_first_node_in_group(&"boss") as Boss
+	if boss == null:
+		_draw_champion()
+		return
 	# While the intro strikes the name, the HUD does not repeat it.
-	if boss == null or boss.is_dead() or get_tree().get_first_node_in_group(&"boss_intro") != null:
+	if boss.is_dead() or get_tree().get_first_node_in_group(&"boss_intro") != null:
 		return
 	var view := _canvas.size
 	var bar := Rect2(Vector2((view.x - BOSS_BAR.x) / 2.0, view.y - 10), BOSS_BAR)
@@ -269,6 +272,30 @@ func _draw_boss() -> void:
 		_canvas.draw_colored_polygon(diamond(Vector2(x, bar.get_center().y), 1.6), BRONZE_LIGHT)
 	for side in [bar.position.x - 3.0, bar.end.x + 3.0]:
 		_canvas.draw_colored_polygon(diamond(Vector2(side, bar.get_center().y), 1.8), BRONZE_METAL)
+
+
+## The champion Ysolde is near: its name over a narrower bar (always shown, its fight is short).
+func _draw_champion() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"champion"):
+		var enemy := node as Enemy
+		if enemy.is_dead() or enemy.global_position.distance_to(player.global_position) > Champion.NOTICE:
+			continue
+		var champion := enemy.get_children().filter(func(child: Node) -> bool: return child is Champion)[0] as Champion
+		var view := _canvas.size
+		var bar := Rect2(Vector2((view.x - BOSS_BAR.x * 0.7) / 2.0, view.y - 10), Vector2(BOSS_BAR.x * 0.7, BOSS_BAR.y))
+		var name_y := bar.position.y - 4
+		var tint := Color("#ff5a3a") if champion.enraged else Color("#e07a2a")
+		_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, 3, OUTLINE)
+		_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, BRONZE_LIGHT)
+		_canvas.draw_rect(bar.grow(0.8), OUTLINE)
+		_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * enemy.health.hp / enemy.health.max_hp, bar.size.y)), tint)
+		_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * enemy.health.hp / enemy.health.max_hp, FINE)), tint.lightened(0.5))
+		_canvas.draw_rect(bar.grow(0.8), Color(BRONZE_METAL, 0.8), false, FINE)
+		_canvas.draw_colored_polygon(diamond(Vector2(bar.get_center().x, bar.get_center().y), 1.4), BRONZE_LIGHT)
+		return
 
 
 func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment, width: float) -> void:

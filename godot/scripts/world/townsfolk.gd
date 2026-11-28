@@ -91,19 +91,19 @@ func _process(_delta: float) -> void:
 		say(player.arsenal)
 
 
-## The next line for this Ysolde: what they confide, once, as soon as she has earned it (kept in
+## The next line for this Ysolde: their quest first (see Quests), then what they confide, once, as soon as she has earned it (kept in
 ## the save), otherwise their lines for her Fêlure in turn.
 func say(arsenal: Arsenal) -> String:
 	var person: Dictionary = PEOPLE[who]
 	var confided := "confided:%s" % who
-	var text: String
-	if arsenal.delivered >= TRUST and arsenal.felure_ratio() < 1.0 / 3.0 and confided not in arsenal.found:
+	var text := Quests.talk(who, arsenal)
+	if text == "" and arsenal.delivered >= TRUST and arsenal.felure_ratio() < 1.0 / 3.0 and confided not in arsenal.found:
 		arsenal.found.append(confided)
 		text = person.confide
-	else:
+	elif text == "":
 		var tier: Array = person.lines[mini(int(arsenal.felure_ratio() * 3.0), 2)]
 		text = tier[_line % tier.size()]
-	_line += 1
+		_line += 1
 	if "%d" in text:
 		text = text % arsenal.delivered
 	SpeechBox.say(get_tree(), person.name, text)
