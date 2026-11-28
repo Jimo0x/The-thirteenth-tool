@@ -8,5 +8,5 @@ const FERVOUR_MAX := 99.0
 const ALL := {
 	&"glas": {name = "Glas", text = "Ysolde frappe le sol comme une cloche : une onde blesse et étourdit tout autour.", where = "La Bête de Cierge", boss = &"hell_beast", color = Color(2.2, 1.7, 0.8)},
 	&"gravite": {name = "Puits de gravité", text = "Un astre noir aspire les ennemis proches, puis les écrase.", where = "La Jument de Minuit", boss = &"nightmare", color = Color(1.1, 0.7, 2.2)},
-	&"tourbillon": {name = "Lacet tourbillon", text = "Le Lacot tournoie autour d'Ysolde, fouette et ramène les ennemis vers elle.", where = "Un parchemin caché dans les ruelles", boss = &"", color = Color(1.6, 1.3, 0.8)},
+	&"tourbillon": {name = "Chaîne tourbillon", text = "La chaîne du harpon tournoie autour d'Ysolde, fouette et ramène les ennemis vers elle.", where = "Un parchemin caché dans les ruelles", boss = &"", color = Color(1.6, 1.3, 0.8)},
 }

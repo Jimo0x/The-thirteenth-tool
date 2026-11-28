@@ -9,7 +9,7 @@ const HAZARD_LAYER := 1 << 5
 const BACKDROP_Z := -10
 const DECO_Z := 1
 ## Solid stone is drawn over Ysolde, the foes and the blows (z 0..6): whatever pokes into a wall
-## (a cape, an axe head, the Lacot's tip, a slash) disappears behind it instead of over it.
+## (a cape, an axe head, the harpoon's head, a slash) disappears behind it instead of over it.
 const WALL_Z := 7
 const SPIKE_HEIGHT := 12
 ## Spikes a boss's third form raises against each side of its arena, after a warning.
@@ -34,7 +34,7 @@ const ENTITIES := {
 	"Q": preload("res://scenes/enemies/clown.tscn"),
 }
 const BOSS_GLYPHS := "BNCAPQ"
-const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot", "d": &"short_sword", "S": &"spear"}
+const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "d": &"short_sword", "S": &"spear"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
 ## above it.

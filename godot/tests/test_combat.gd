@@ -16,7 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
-	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
+	player.arsenal.give_weapon(&"short_sword")  # in hand B, as found in the moat
 	t.root.add_child(world)
 	return [world, player]
 
@@ -35,32 +35,35 @@ func _tap(action: StringName) -> void:
 	Input.action_release(action)
 
 
-func test_lacot_reaches_far() -> void:
+func test_the_harpoon_reaches_far_whatever_the_weapon() -> void:
 	var made := _world()
-	var player: Player = made[1]
-	player.arsenal.swap()
 	var hound := _hound(made[0], 80.0)
 	await t.physics_frames(2)
 	hound.stagger(5.0)
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(20)
-	t.ok(hound.health.hp < hound.max_hp, "the lash lands five tiles away")
+	t.ok(hound.health.hp < hound.max_hp, "thrown with the sword in hand, it bites five tiles away")
 	made[0].queue_free()
 
 
-func test_lacot_grapples_a_ring() -> void:
+func test_the_harpoon_catches_a_ring_once_the_lantern_is_hers() -> void:
 	var made := _world()
 	var player: Player = made[1]
-	player.arsenal.swap()
 	var ring := GrappleRing.new()
 	ring.position = Vector2(30, -40)
 	made[0].add_child(ring)
 	await t.physics_frames(5)
 	Input.action_press(&"move_up")
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	Input.action_release(&"move_up")
 	await t.physics_frames(30)
-	t.ok(player.global_position.y < -20.0, "hauled up to the ring")
+	t.ok(player.global_position.y > 0.0, "without the lantern, the ring is dead iron")
+	player.arsenal.collect(Arsenal.ABILITY_LIGHT)
+	Input.action_press(&"move_up")
+	await _tap(&"harpoon")
+	Input.action_release(&"move_up")
+	await t.physics_frames(30)
+	t.ok(player.global_position.y < -20.0, "with it, the ring burns and hauls her up")
 	made[0].queue_free()
 
 
@@ -356,7 +359,7 @@ func test_switching_weapons_mid_combo_builds_a_chain() -> void:
 	await _tap(&"swap_weapon")
 	await _tap(&"attack")
 	await t.physics_frames(14)
-	t.eq(player.chain(), 1, "the Lacot following the sword links")
+	t.eq(player.chain(), 1, "the short sword following the long one links")
 	t.near(player.final_damage(&"sword", 10.0), 12.0, 0.6, "and hits harder")
 	await t.physics_frames(int(Player.CHAIN_WINDOW * 60.0) + 5)
 	t.eq(player.chain(), 0, "the chain breaks after a pause")

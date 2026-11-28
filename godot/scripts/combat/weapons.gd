@@ -47,19 +47,6 @@ const ALL := {
 			{title = "Lance du Bailli", damage = 21, color = Color(2.2, 1.7, 0.6), scale = 1.2, techs = [&"burn"]},
 		],
 	},
-	&"lacot": {
-		name = "Lacot",
-		## Ysolde's level (1 + bosses down) from which its stand gives it up.
-		unlock = 1,
-		blurb = "Corde-fouet de sonneuse. Saisit les Redites ; attaque à nouveau pour les projeter.",
-		levels = [
-			{title = "Lacot de chanvre", damage = 7, color = Color(1.3, 1.1, 0.8), scale = 1.0, reach = 96.0, techs = [&"grapple", &"grab"]},
-			{title = "Lacot ferré", damage = 9, color = Color(1.3, 1.4, 1.5), scale = 1.1, reach = 112.0, techs = [&"grapple", &"grab"]},
-			{title = "Lacot traqueur", damage = 10, color = Color(1.6, 1.3, 2.0), scale = 1.15, reach = 120.0, techs = [&"grapple", &"grab", &"pull"]},
-			{title = "Lacot jumeau", damage = 12, color = Color(2.0, 1.2, 1.6), scale = 1.2, reach = 128.0, techs = [&"grapple", &"grab", &"pull", &"double_lash"]},
-			{title = "Lacot de bronze", damage = 14, color = Color(2.4, 1.6, 0.6), scale = 1.3, reach = 136.0, techs = [&"grapple", &"grab", &"pull", &"double_lash", &"stun"]},
-		],
-	},
 	&"bow": {
 		name = "Arc",
 		## Ysolde's level (1 + bosses down) from which its stand gives it up.
@@ -93,7 +80,6 @@ const ALL := {
 ## What each tech is called in the Livre.
 const TECH_NAMES := {
 	&"air_blade": "Lame d'air", &"burn": "Brûlure", &"toll_wave": "Onde du glas",
-	&"grapple": "Grappin", &"grab": "Saisie et projection", &"pull": "Traction", &"double_lash": "Double fouet", &"stun": "Étourdir",
 	&"spread": "Éventail", &"blast": "Flèche explosive",
 	&"guard_break": "Brise-garde", &"slam": "Écrasement", &"gravity": "Gravité", &"chain": "Arc d'orage", &"quake": "Séisme",
 }

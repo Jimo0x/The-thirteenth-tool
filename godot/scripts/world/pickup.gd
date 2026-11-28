@@ -9,7 +9,7 @@ const LOOKS := {
 	&"tear": {color = Color(1.5, 1.7, 1.0), text = "Larme de cierge : la gourde s'agrandit"},
 	&"cire": {color = Color(2.0, 1.6, 0.9), text = "Cire votive : une compétence de plus à apprendre"},
 	&"coeur": {color = Color(2.2, 1.0, 0.7), text = "Cœur de bronze : +%d de vie" % Arsenal.HEART_HP},
-	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Lacet tourbillon (Livre)"},
+	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Chaîne tourbillon (Livre)"},
 	&"echarpe": {color = Color(2.0, 0.6, 0.5), text = "L'écharpe d'Aubin, rouge sous la vase"},
 	&"battant": {color = Color(1.8, 1.4, 0.7), text = "Un battant de cloche, en bronze"},
 	&"masque": {color = Color(2.0, 1.2, 1.8), text = "Un masque de funambule, peint à la main"},

@@ -4,7 +4,7 @@ var t
 
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"dash", &"parry", &"swap_weapon", &"pause",
+	&"jump", &"attack", &"dash", &"parry", &"harpoon", &"swap_weapon", &"pause",
 ]
 
 
@@ -24,7 +24,8 @@ func test_labels_per_family() -> void:
 	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.NINTENDO), "B")
 	t.eq(ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.GENERIC), "Bouton bas")
 	t.eq(ControllerGlyphs.label(&"move_up", ControllerGlyphs.Family.PLAYSTATION), "Stick gauche / Croix directionnelle", "the d-pad is not the jump button")
-	t.eq(ControllerGlyphs.label(&"dash", ControllerGlyphs.Family.GENERIC), "Bouton droit / Bouton d'épaule D")
+	t.eq(ControllerGlyphs.label(&"dash", ControllerGlyphs.Family.GENERIC), "Bouton droit")
+	t.eq(ControllerGlyphs.label(&"harpoon", ControllerGlyphs.Family.GENERIC), "Bouton d'épaule D", "the harpoon has the right shoulder")
 	var jump_keys := ControllerGlyphs.label(&"jump", ControllerGlyphs.Family.KEYBOARD)
 	t.ok(jump_keys.ends_with(" / Espace") and jump_keys.length() > len(" / Espace"), "jump lists a letter then Espace (got %s)" % jump_keys)
 	t.eq(ControllerGlyphs.label(&"pause", ControllerGlyphs.Family.KEYBOARD), "Échap")

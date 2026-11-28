@@ -1,5 +1,5 @@
 extends RefCounted
-## The Livre and what it shows: skills, techniques, the Lacot's grab, the knockout blow.
+## The Livre and what it shows: skills, techniques, the harpoon's grab, the knockout blow.
 
 var t
 
@@ -16,7 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
-	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
+	player.arsenal.give_weapon(&"short_sword")  # in hand B, as found in the moat
 	t.root.add_child(world)
 	return [world, player]
 
@@ -103,22 +103,21 @@ func test_landing_blows_fills_fervour_and_the_bestiary() -> void:
 	made[0].queue_free()
 
 
-func test_lacot_grabs_then_throws() -> void:
+func test_the_harpoon_grabs_then_throws() -> void:
 	var made := _world()
 	var player: Player = made[1]
-	player.arsenal.swap()
 	var hound := _hound(made[0], 80.0)
 	await t.physics_frames(2)
 	hound.stagger(5.0)
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(16)
-	var moves := player.moveset() as LacotMoves
-	t.ok(moves.holding(), "the lash catches the hound")
+	var moves := player.harpoon
+	t.ok(moves.holding(), "the harpoon catches the hound")
 	t.ok(absf(hound.global_position.x - player.global_position.x) < 40.0, "and hauls it in front of Ysolde")
 	var before := hound.health.hp
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(2)
-	t.ok(not moves.holding(), "attacking again throws it")
+	t.ok(not moves.holding(), "thrown again, it flings it")
 	t.ok(hound.health.hp < before, "the throw hurts")
 	t.ok(hound.velocity.y < 0.0, "and sends it flying")
 	made[0].queue_free()

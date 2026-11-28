@@ -29,6 +29,7 @@ const REBINDABLE := [
 	[&"attack", "Attaquer"],
 	[&"dash", "Roulade"],
 	[&"parry", "Parade"],
+	[&"harpoon", "Harpon"],
 	[&"heal", "Se soigner (gourde)"],
 	[&"technique", "Technique spéciale"],
 	[&"swap_weapon", "Changer d'arme"],

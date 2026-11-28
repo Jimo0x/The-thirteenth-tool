@@ -134,8 +134,8 @@ référence est `docs/superpowers/specs/2026-11-26-le-treizieme-coup-design.md`.
 
 On y trouve un écran titre (Continuer / Nouvelle partie ; paramètres : volumes, couleur
 du menu, taille de la fenêtre, mise à l'échelle, plein écran, touches), une introduction
-racontée à chaque nouvelle partie, quatre armes à cinq niveaux (épée, Lacot, arc, hache) débloquées au fil des niveaux d'Ysolde (un par boss abattu)
-que l'on enchaîne en changeant d'arme en plein coup, la parade, la roulade, le double
+racontée à chaque nouvelle partie, cinq armes à cinq niveaux (épée longue, épée courte, lance, arc, hache) débloquées au fil des niveaux d'Ysolde (un par boss abattu)
+que l'on enchaîne en changeant d'arme en plein coup, un harpon toujours à portée de main, la parade, la roulade, le double
 saut, douze Gigans, la Forge, des Cierges votifs où l'on sauvegarde, et deux boss : la
 Bête de Cierge (crypte) et la Jument de Minuit (ville basse).
 
@@ -168,12 +168,13 @@ se déplacer, W pour sauter). Dans les menus, Sauter ou Entrée valide, Roulade 
 | Action | Clavier | Xbox | PlayStation (PS4/PS5) | Nintendo | Autre manette |
 | --- | --- | --- | --- | --- | --- |
 | Se déplacer | A / ← / D / → | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
-| Viser haut / forger, grappin du Lacot | W / ↑ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
+| Viser haut / forger | W / ↑ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
 | Viser bas / s'accroupir, coup plongeant | S / ↓ | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle | Stick gauche / Croix directionnelle |
 | Sauter (en l'air : double saut) | Z / Espace | A | Croix | B | Bouton bas |
 | Attaquer | X / J | X | Carré | Y | Bouton gauche |
-| Roulade | C / K | B / RB | Rond / R1 | A / R | Bouton droit / Bouton d'épaule D |
+| Roulade | C / K | B | Rond | A | Bouton droit |
 | Parade | V / L | Y | Triangle | X | Bouton haut |
+| Harpon (relancer : projeter ; avec la Lanterne, s'accrocher aux anneaux de lumière) | E / H | RB | R1 | R | Bouton d'épaule D |
 | Boire à la gourde (se soigner) | R / U | LT | L2 | ZL | Gâchette G |
 | Technique spéciale (coûte de la Ferveur) | G / O | RT | R2 | ZR | Gâchette D |
 | Ouvrir le Livre (armes, compétences, techniques, bestiaire, carte) | Tab | Select | Select | Select | Select |

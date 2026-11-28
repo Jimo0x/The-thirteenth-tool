@@ -6,7 +6,7 @@ extends RefCounted
 
 const ALL := {
 	&"battant": {name = "Gigan du Battant", cost = 1, text = "Épée : +15 % de dégâts."},
-	&"corde_longue": {name = "Gigan de la Corde longue", cost = 1, text = "Lacot : +30 % de portée."},
+	&"corde_longue": {name = "Gigan de la Corde longue", cost = 1, text = "Harpon : +30 % de portée."},
 	&"pelerin": {name = "Gigan du Pèlerin", cost = 1, text = "Course 10 % plus rapide."},
 	&"glas_juste": {name = "Gigan du Glas juste", cost = 1, text = "Fenêtre de parade plus large."},
 	&"roulade": {name = "Gigan de la Roulade", cost = 1, text = "La roulade revient plus vite."},

@@ -62,7 +62,7 @@ static var ANIMS := [
 	{name = &"sword_crouch", texture = load(HERO + "crouch-slash-bare.png"), count = 4, fps = 18.0, loop = false, body_x = 1},
 	{name = &"stab", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 3, fps = 16.0, loop = false, body_x = 4},
 	{name = &"spin", texture = load(HERO + "jump-attack-bare.png"), count = 6, first = 2, take = 3, fps = 8.0, loop = false, align = &"center", body_x = 9},
-	{name = &"lacot_lash", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false, body_x = 4},
+	{name = &"harpoon", texture = load(HERO + "attack-bare.png"), count = 6, first = 1, take = 4, fps = 14.0, loop = false, body_x = 4},
 	{name = &"bow_draw", texture = load(HERO + "attack-bare.png"), count = 6, take = 1, fps = 1.0, loop = false, body_x = 4},
 	{name = &"bow_loose", texture = load(HERO + "attack-bare.png"), count = 6, first = 3, take = 2, fps = 12.0, loop = false, body_x = 4},
 	{name = &"axe_1", texture = load(HERO + "attack-bare.png"), count = 6, fps = 15.0, loop = false, body_x = 4},
@@ -73,7 +73,9 @@ static var ANIMS := [
 ]
 ## Played to their last frame once started, unless an overriding animation takes over.
 const ONE_SHOTS: Array[StringName] = [&"land"]
-static var MOVESETS := {&"sword": BladeMoves, &"short_sword": BladeMoves, &"spear": BladeMoves, &"lacot": LacotMoves, &"bow": BowMoves, &"axe": AxeMoves}
+## Always on her, on its own button, whatever weapon is out.
+var harpoon: HarpoonMoves
+static var MOVESETS := {&"sword": BladeMoves, &"short_sword": BladeMoves, &"spear": BladeMoves, &"bow": BowMoves, &"axe": AxeMoves}
 const BASE_MAX_HP := 100
 const PALE_DAWN_HP := 25
 ## A parry turns aside a foe's blow or a missile, nothing else (spikes, rings, fire, breath).
@@ -180,6 +182,7 @@ func _ready() -> void:
 		if _dead and _sprite.animation == &"death":
 			_burn_away())
 	arsenal.changed.connect(_on_arsenal_changed)
+	harpoon = HarpoonMoves.new(self, &"harpoon")
 	AxeFx.attach(self)
 	BladeFx.attach(self)
 	BowFx.attach(self)
@@ -266,6 +269,7 @@ func hurt(amount: int, from_x: float, source: Node = null) -> void:
 	_knockback_x = (away if away != 0.0 else -motor.facing) * Tuning.COMBAT.knockback
 	_knockback_time = KNOCKBACK_TIME
 	moveset().cancel()
+	harpoon.cancel()
 	_zip_target = Vector2.INF
 	motor.velocity.y = HURT_POP
 	velocity = motor.velocity + Vector2(_knockback_x, 0.0)
@@ -425,6 +429,7 @@ func is_zipping() -> bool:
 func _die() -> void:
 	_dead = true
 	moveset().cancel()
+	harpoon.cancel()
 	_knockback_time = 0.0
 	_zip_target = Vector2.INF
 	motor.velocity = Vector2.ZERO
@@ -485,6 +490,7 @@ func respawn_at(pos: Vector2) -> void:
 	_drinking_left = 0.0
 	_sprite.modulate = Color.WHITE
 	moveset().cancel()
+	harpoon.cancel()
 	_dead = false
 	_sprite.material = _outline_material
 	_sprite.modulate.a = 1.0
@@ -563,7 +569,7 @@ func _physics_process(delta: float) -> void:
 	if is_zipping():
 		_step_zip()
 	else:
-		motor.rooted = moveset().rooted() or (is_parrying() and is_on_floor())
+		motor.rooted = moveset().rooted() or harpoon.rooted() or (is_parrying() and is_on_floor())
 		motor.step(input, is_on_floor(), wall_dir, delta)
 	if motor.air_jumped:
 		motor.air_jumped = false
@@ -572,6 +578,7 @@ func _physics_process(delta: float) -> void:
 		Sound.play(&"wings")
 	if motor.state == &"roll":
 		moveset().cancel()
+		harpoon.cancel()
 	_set_low(motor.is_low())
 	# Knockback is added on top of the motor velocity, like the JS version.
 	var knockback := 0.0
@@ -606,6 +613,7 @@ func _physics_process(delta: float) -> void:
 			_sprite.play(moves.animation())
 			_sprite.frame = 0  # a repeated swing restarts its animation
 	moves.tick(delta, input, pressed and not started, Input.is_action_pressed(&"attack"), Input.is_action_just_released(&"attack"))
+	_throw_harpoon(input, delta)
 	_tick_effects(state_before, delta)
 	_was_on_floor = is_on_floor()
 	_animate()
@@ -644,7 +652,7 @@ func _mantle(input: MotorInput) -> void:
 			return
 
 
-## Hauled along the Lacot to a ring; let go with a little hop once there.
+## Hauled along the harpoon's chain to a ring; let go with a little hop once there.
 func _step_zip() -> void:
 	var to_target := _zip_target - global_position
 	if to_target.length() <= ZIP_ARRIVAL or is_on_ceiling():
@@ -808,6 +816,17 @@ func _current_animation() -> StringName:
 	return motor.state
 
 
+## The harpoon flies on its own button; thrown again while a Redite hangs on it, it flings it.
+func _throw_harpoon(input: MotorInput, delta: float) -> void:
+	var pressed := Input.is_action_just_pressed(&"harpoon")
+	var free_hands := not _locked() and not moveset().busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping()
+	if pressed and free_hands and (not harpoon.busy() or harpoon.holding()):
+		harpoon.start(input)
+		_sprite.play(harpoon.animation())
+		_sprite.frame = 0
+	harpoon.tick(delta, input, false, false, false)
+
+
 func _overriding_animation() -> StringName:
 	if _hard_landing_left > 0.0:
 		return &"crouch"
@@ -817,6 +836,8 @@ func _overriding_animation() -> StringName:
 		return &"hurt"
 	if moveset().busy() and moveset().animation() != &"":
 		return moveset().animation()
+	if harpoon.busy() and harpoon.animation() != &"":
+		return harpoon.animation()
 	if is_parrying() or (_sprite.animation == &"parry" and _sprite.is_playing()):
 		return &"parry"
 	if motor.state == &"roll":

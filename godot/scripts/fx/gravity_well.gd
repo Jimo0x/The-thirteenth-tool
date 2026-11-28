@@ -1,7 +1,7 @@
 class_name GravityWell
 extends Node2D
 ## A small black star: it drags the Redites around it into its heart, then collapses in a ring
-## that hits and stuns. Without a core it reads as the Lacot whirling (Lacet tourbillon).
+## that hits and stuns. Without a core it reads as the harpoon's chain whirling (Chaîne tourbillon).
 
 const PULL_SPEED := 200.0
 const STUN := 1.2

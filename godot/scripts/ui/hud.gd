@@ -64,11 +64,6 @@ static func draw_weapon(canvas: CanvasItem, weapon: StringName, at: Vector2, col
 			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(2, -2), at + Vector2(3, -5), at + Vector2(7, -7), at + Vector2(5, -3)]), color)
 			canvas.draw_line(at + Vector2(2, -2), at + Vector2(6, -6), color.lightened(0.5), 0.6)
 			canvas.draw_line(at + Vector2(2, -1), at + Vector2(1, 3), Color(0.8, 0.16, 0.23, color.a), 1.2)
-		&"lacot":
-			canvas.draw_arc(at + Vector2(-1, 0), 5.0, 0.0, TAU, 14, color, 1.5)
-			canvas.draw_arc(at + Vector2(0, 1), 3.0, 0.0, TAU, 10, color.darkened(0.2), 1.0)
-			canvas.draw_line(at + Vector2(3, 3), at + Vector2(5, 6), color, 1.5)
-			canvas.draw_arc(at + Vector2(6, 6), 1.5, -PI / 2.0, PI, 6, bronze, 1.0)
 		&"bow":
 			canvas.draw_arc(at + Vector2(-4, 0), 7.0, -1.1, 1.1, 12, bronze, 2.0)
 			canvas.draw_line(at + Vector2(-1, -6), at + Vector2(-1, 6), Color(color, color.a * 0.8), 1.0)

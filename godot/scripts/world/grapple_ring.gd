@@ -1,24 +1,44 @@
 class_name GrappleRing
 extends Node2D
-## An iron ring set in the stone: the Lacot catches it and hauls Ysolde up to it.
+## A ring of light set in the stone. Dead iron until the Cocher's lantern is Ysolde's; then it
+## burns, and her harpoon catches it and hauls her up to it.
 
 const RADIUS := 5.0
 const COLOR := Color(1.6, 1.3, 0.8)
+const DEAD := Color(0.42, 0.4, 0.42)
+
+var _glow: PointLight2D
+var _lit := false
 
 
 func _ready() -> void:
 	add_to_group(&"grapple_ring")
-	var glow := PointLight2D.new()
-	glow.texture = Ambience.light_texture()
-	glow.texture_scale = 0.2
-	glow.color = Color(1.0, 0.8, 0.5)
-	glow.energy = 0.6
-	add_child(glow)
+	_glow = PointLight2D.new()
+	_glow.texture = Ambience.light_texture()
+	_glow.texture_scale = 0.2
+	_glow.color = Color(1.0, 0.8, 0.5)
+	_glow.energy = 0.6
+	add_child(_glow)
+	_light()
+
+
+func _process(_delta: float) -> void:
+	_light()
+
+
+## Burns once the lantern is hers (it can be taken while she stands in the room).
+func _light() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var lit := player != null and player.arsenal.has_light()
+	_glow.visible = lit
+	if lit != _lit:
+		_lit = lit
+		queue_redraw()
 
 
 func _draw() -> void:
 	draw_line(Vector2(0, -RADIUS - 4), Vector2(0, -RADIUS), Color(0.5, 0.45, 0.4), 2.0)
-	draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 16, COLOR, 2.0)
+	draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 16, COLOR if _lit else DEAD, 2.0)
 
 
 ## Rings closer than this are the one Ysolde is hanging from: never caught again.

@@ -22,7 +22,7 @@ const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuni
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)
-## A grab (the Lacot, a gravity well) hauls a Redite this fast and holds it stunned this long.
+## A grab (the harpoon, a gravity well) hauls a Redite this fast and holds it stunned this long.
 const YANK_SPEED := 380.0
 ## A stunned Redite within MERCY_REACH of Ysolde can be delivered: for a breath it remembers who
 ## it was (one of its ECHOES), then lies down for good.
