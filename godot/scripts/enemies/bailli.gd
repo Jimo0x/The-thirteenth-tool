@@ -38,7 +38,7 @@ static var ANIMS := [
 const BODY_HEIGHT := 60.0
 const TITLE := "Le Bailli"
 ## His themes are borrowed from the night's others, phase by phase (see music_track).
-const TRACKS: Array[StringName] = [&"hall", &"cocher_3", &"hell_beast_3"]
+const TRACKS: Array[StringName] = [&"bailli", &"bailli_2", &"bailli_3"]
 const ATTACKS := [[&"swing", &"well"], [&"swing", &"stones", &"well", &"swing"], [&"verdict", &"stones", &"swing", &"well"]]
 
 var state := &"rest"

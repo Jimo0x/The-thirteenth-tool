@@ -8,6 +8,8 @@ extends Node2D
 ## speak (the first time only), breathing and stirring as they talk, its name is struck, and
 ## the fight begins. Felled, it is gone for good and so are the gates (see Room).
 
+## Every champion fights to the same theme; the room's own comes back when it falls.
+const TRACK := &"champion"
 const TRIGGER_FROM_EXIT := 7.0 * 16.0
 const LOOK := 0.6
 const RUMBLE := 1.3
@@ -229,7 +231,8 @@ func _fight() -> void:
 			child.engaged = true  # its walls of light are the gates here
 			child.signature()
 	_player.set_physics_process(true)
-	Sound.music((get_parent() as Room).music if get_parent() is Room else &"cemetery")
+	Sound.music(TRACK)
+	champion.died.connect(func(_mercy: bool) -> void: Sound.music((get_parent() as Room).music), CONNECT_ONE_SHOT)
 
 
 ## Clods and stones thrown up from where it breaks the ground.

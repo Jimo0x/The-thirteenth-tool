@@ -31,7 +31,7 @@ static var ANIMS := [
 const BODY_HEIGHT := 60.0
 const TITLE := "Le Prieur Ailé"
 ## His music: the belfry's own clock, then the fight hardens.
-const TRACKS: Array[StringName] = [&"belfry", &"hell_beast_3", &"nightmare"]
+const TRACKS: Array[StringName] = [&"prieur", &"prieur_2", &"prieur_3"]
 
 var _strokes_left := 0
 

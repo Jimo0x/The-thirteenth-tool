@@ -37,6 +37,15 @@ Every third-party asset in the game, with its licence. Files are fetched by
 | Bellgrave (musique des Catacombes) | Tozan | CC0 1.0 | https://opengameart.org/content/bellgrave | `godot/assets/audio/music/catacombs.ogg` |
 | Battle Theme A (Cocher, phase 3) | cynicmusic | CC0 1.0 | https://opengameart.org/content/battle-theme-a | `godot/assets/audio/music/cocher_3.ogg` (converti en Ogg) |
 | The Rush (Ange du Vitrail, phase 3) | tebruno99 | CC0 1.0 | https://opengameart.org/content/the-rush | `godot/assets/audio/music/angel_3.ogg` (converti en Ogg) |
+| Battle Theme (Bailli) | Wolfgang_ | CC0 1.0 | https://opengameart.org/content/battle-theme-0 | `godot/assets/audio/music/bailli.ogg` (converti en Ogg, volume normalisé) |
+| Dramatic Boss Encounter (Bailli, phase 2) | cynicmusic | CC0 1.0 | https://opengameart.org/content/dramatic-boss-encounter | `godot/assets/audio/music/bailli_2.ogg` (converti en Ogg, volume normalisé) |
+| Sinister Boss Appears! (Bailli, phase 3) | cynicmusic | CC0 1.0 | https://opengameart.org/content/sinister-boss-appears | `godot/assets/audio/music/bailli_3.ogg` (converti en Ogg, volume normalisé) |
+| Fall of Nightmares [Epic, Orchestral] (Prieur ; voix d'Helena Kesti et Matias Lindgren) | nene | CC0 1.0 | https://opengameart.org/content/fall-of-nightmares-epic-orchestral | `godot/assets/audio/music/prieur.ogg` (converti en Ogg, volume normalisé) |
+| Evil Approach (Prieur, phase 2) | nene | CC0 1.0 | https://opengameart.org/content/evil-approach | `godot/assets/audio/music/prieur_2.ogg` (converti en Ogg, volume normalisé) |
+| Epic Endgame Cinematic (Prieur, phase 3) | cynicmusic | CC0 1.0 | https://opengameart.org/content/epic-endgame-cinematic | `godot/assets/audio/music/prieur_3.ogg` (converti en Ogg, volume normalisé) |
+| Battle Theme B for RPG (thème des champions) | cynicmusic | CC0 1.0 | https://opengameart.org/content/battle-theme-b-for-rpg | `godot/assets/audio/music/champion.ogg` (converti en Ogg, volume normalisé) |
+| Medieval: The Old Tower Inn (intérieurs des maisons) | RandomMind | CC0 1.0 | https://opengameart.org/content/medieval-the-old-tower-inn | `godot/assets/audio/music/house.ogg` (converti en Ogg, volume normalisé) |
+| Laments of the War (l'Autre Rive) | Cethiel | CC0 1.0 | https://opengameart.org/content/laments-of-the-war | `godot/assets/audio/music/rive.ogg` (converti en Ogg, volume normalisé) |
 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx | `godot/assets/audio/sfx` |
 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx | `godot/assets/audio/sfx` |
 | Swishes Sound Pack | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack | `godot/assets/audio/sfx` |

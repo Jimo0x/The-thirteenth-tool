@@ -13,12 +13,17 @@ func _looping(track: StringName) -> bool:
 
 
 func test_every_room_plays_a_looping_track() -> void:
-	for file in DirAccess.get_files_at("res://scenes/rooms"):
-		if not file.ends_with(".tscn"):
-			continue
-		var room: Room = load("res://scenes/rooms/" + file).instantiate()
-		t.ok(_looping(room.music), "%s: music \"%s\" exists and loops" % [file, room.music])
-		room.free()
+	for dir in ["res://scenes/rooms/", "res://scenes/interiors/"]:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".tscn"):
+				continue
+			var room: Room = load(dir + file).instantiate()
+			t.ok(_looping(room.music), "%s: music \"%s\" exists and loops" % [file, room.music])
+			room.free()
+
+
+func test_champions_fight_to_their_own_looping_track() -> void:
+	t.ok(_looping(load("res://scripts/world/champion_arena.gd").TRACK), "the champions' theme exists and loops")
 
 
 func test_every_boss_phase_plays_a_looping_track() -> void:

@@ -17,7 +17,7 @@ layout = "########################
 ########################"
 room_id = &"boutique"
 biome = &"house"
-music = &"town"
+music = &"house"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(40, 128)
