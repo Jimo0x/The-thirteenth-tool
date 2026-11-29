@@ -135,13 +135,9 @@ func _rumble() -> void:
 
 
 func _burst_out() -> void:
-	_burst = true
-	champion.visible = true
-	if champion.has_method(&"wake"):
-		champion.wake()  # out of the earth standing, not as a mound
+	_appear()
 	ImpactFx.spawn(get_parent(), global_position, EARTH_LIGHT, 36.0)
 	_throw_debris()
-	Sound.play(&"roar", 0.1)
 	GameFeel.shake(6.0, 0.3)
 
 
@@ -152,6 +148,8 @@ func _entrance() -> StringName:
 func _appear() -> void:
 	_burst = true
 	champion.visible = true
+	if champion.has_method(&"wake"):
+		champion.wake()  # standing, not as a mound
 	Sound.play(&"roar", 0.1)
 
 

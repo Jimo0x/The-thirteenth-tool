@@ -45,7 +45,7 @@ position = Vector2(696, 312)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("exit")
-target_room = "res://scenes/rooms/nef_02.tscn"
+target_room = "res://scenes/rooms/nef_vitrail.tscn"
 target_spawn = &"from_next"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitBack"]

@@ -11,7 +11,12 @@ extends Node2D
 ## Fileuse climbs her thread to the vault and drops on her; the Brûlé flares up in two rings of
 ## fire; the Chien du Guet bounds at her three times; the Tête du Bailli throws a crown of fire
 ## all round it, twice; the Grand Chantre holds his note in three rings of sound; the Limier
-## charges to one wall and straight back to the other. Each lights up first (the telegraph).
+## charges to one wall and straight back to the other; the Pleureuse vanishes and comes back at
+## Ysolde's side three times, wailing; the Crieur de nuit rings the tocsin and the watch's hounds
+## come in from the walls; the Geôlier throws his chain, hauls her in and stamps; the Saint du
+## Vitrail brings the window down on her, shard after shard sweeping across the floor. Each
+## lights up first (the telegraph). A champion's `move` names its signature when its kind's own
+## (`base`) is already taken.
 
 const RAGE_PULSE := 3.5
 const RING_RADIUS := 84.0
@@ -35,6 +40,17 @@ const NOTE_RINGS := [70.0, 105.0, 140.0]
 const NOTE_COLOR := Color(1.9, 1.6, 2.4)
 const RUSH_SPEED := 330.0
 const FIRE := Color(2.4, 1.1, 0.35)
+const WAIL_SIDE := 34.0
+const WAIL_COLOR := Color(0.9, 0.7, 1.6)
+const HOUNDS := 2
+const HOUND := preload("res://scenes/enemies/hound.tscn")
+const CHAIN_REACH := 220.0
+const CHAIN_PULL := 0.45
+const CHAIN_STOP := 30.0
+const SHARDS := 8
+const SHARD_GAP := 28.0
+const SHARD_WARNING := 0.45
+const GLASS := Color(1.3, 1.8, 2.4)
 
 const ALL := {
 	"1": {base = "z", name = "Le Fossoyeur", epithet = "Qui creusait la fosse avant qu'on ait le corps", hp = 260, scale = 1.8, tint = Color(1.25, 1.15, 0.95), reward = &"coeur", entrance = &"ground",
@@ -93,6 +109,38 @@ const ALL := {
 			[BossIntro.YSOLDE, "Il n'y a rien au fond."],
 			["Le Limier du Gouffre", "Il y a toi, maintenant. Et tu sens comme lui."],
 		]},
+	"8": {base = "g", move = &"wail", name = "La Pleureuse", epithet = "Payée deux sous la larme", hp = 260, scale = 1.7, tint = Color(1.2, 1.1, 1.7), reward = &"coeur", entrance = &"flare",
+		lines = [
+			["La Pleureuse", "Hhh… hhh… On m'a payée pour pleurer. Deux sous la larme."],
+			[BossIntro.YSOLDE, "Tu as pleuré à l'enterrement d'Aubin."],
+			["La Pleureuse", "Un cercueil vide, et pas une larme dans la famille. Alors j'ai pleuré pour vous tous."],
+			[BossIntro.YSOLDE, "Je n'avais plus de larmes."],
+			["La Pleureuse", "Je t'en prête. Elles sont lourdes, tu verras."],
+		]},
+	"9": {base = "z", move = &"tocsin", name = "Le Crieur de nuit", epithet = "Qui cria la fermeture des portes", hp = 280, scale = 1.7, tint = Color(1.4, 1.25, 0.9), reward = &"tear", entrance = &"above",
+		lines = [
+			["Le Crieur de nuit", "Oyez ! Oyez ! Par ordre du Bailli, les portes sont closes jusqu'à l'aube !"],
+			[BossIntro.YSOLDE, "Tu l'as crié dans toutes les rues. Mon frère t'a entendu ?"],
+			["Le Crieur de nuit", "Tout le monde m'a entendu. Personne n'a ouvert. C'était l'ordre."],
+			[BossIntro.YSOLDE, "C'est fini, l'ordre. Il n'y a plus de Bailli."],
+			["Le Crieur de nuit", "Il reste le guet. Oyez ! Qu'on lâche les chiens !"],
+		]},
+	"0": {base = "z", move = &"chain", name = "Le Geôlier", epithet = "Qui avait la clé de la porte du marais", hp = 320, scale = 1.9, tint = Color(1.05, 1.1, 1.3), reward = &"cire", entrance = &"ground",
+		lines = [
+			["Le Geôlier", "Clic. Clac. Toutes les clés sont là. Aucune porte n'a bougé."],
+			[BossIntro.YSOLDE, "Tu avais la clé de la porte du marais."],
+			["Le Geôlier", "Je l'avais à la ceinture. Il frappait. J'ai compté les coups pour ne pas l'entendre."],
+			[BossIntro.YSOLDE, "Combien ?"],
+			["Le Geôlier", "Trente-deux. Approche, sonneuse. Ma chaîne est assez longue pour toi."],
+		]},
+	"U": {base = "g", move = &"shards", name = "Le Saint du Vitrail", epithet = "Qui vit la lanterne s'éteindre", hp = 300, scale = 1.8, tint = Color(1.2, 1.6, 2.0), reward = &"coeur", entrance = &"flare",
+		lines = [
+			["Le Saint du Vitrail", "Je regardais la ville depuis ma fenêtre. Toute la nuit. Je n'ai que des yeux de verre."],
+			[BossIntro.YSOLDE, "Tu as vu Aubin tomber."],
+			["Le Saint du Vitrail", "J'ai vu sa lanterne s'éteindre dans le marais. Je n'ai rien pu faire. Je ne suis qu'un dessin."],
+			[BossIntro.YSOLDE, "Alors descends de ta fenêtre."],
+			["Le Saint du Vitrail", "J'en descends. Et le verre descend avec moi."],
+		]},
 }
 
 var data: Dictionary
@@ -112,6 +160,10 @@ var _vault_y := INF
 ## lambda only holds a copy of the locals it was made with.
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
+## The Crieur's hounds, still running: they go down with him.
+var _hounds: Array[Enemy] = []
+## Where the Geôlier's chain ends while it is out (INF: coiled at his belt).
+var _chain_end := Vector2.INF
 
 
 ## Makes `glyph`'s champion out of a fresh Redite of its kind, before it enters the tree.
@@ -220,7 +272,18 @@ func signature() -> void:
 	var windup := _take_over(enemy)
 	windup.tween_interval(WINDUP)
 	windup.tween_callback(func() -> void: look.set_shader_parameter(&"tint", enemy.base_tint))
-	match data.base:
+	match data.get("move", data.base):
+		&"wail":
+			for i in 3:
+				_wail(windup, enemy, player, -1.0 if i % 2 == 0 else 1.0)
+		&"tocsin":
+			windup.tween_callback(func() -> void: _tocsin(enemy))
+			windup.tween_interval(0.6)
+		&"chain":
+			_chain(windup, enemy, player)
+		&"shards":
+			windup.tween_callback(func() -> void: _shards(enemy, player))
+			windup.tween_interval(SHARD_WARNING + SHARDS * 0.08 + 0.3)
 		"z":
 			_burrow(windup, enemy, player)
 		"i":
@@ -243,6 +306,77 @@ func signature() -> void:
 		"h":
 			var toward := 1.0 if player.global_position.x >= enemy.global_position.x else -1.0
 			_rush(windup, enemy, _rush(windup, enemy, enemy.global_position.x, toward), -toward)
+
+
+## Gone in a breath, back at her side (`side` of where she faces) with a wail that rings out.
+func _wail(move: Tween, enemy: Enemy, player: Player, side: float) -> void:
+	move.tween_property(enemy, "modulate:a", 0.0, 0.15)
+	move.tween_callback(func() -> void:
+		enemy.global_position.x = _inside(enemy, player.global_position.x + player.motor.facing * side * WAIL_SIDE)
+		enemy.global_position.y = player.global_position.y
+		_face(enemy, player.global_position.x))
+	move.tween_property(enemy, "modulate:a", 1.0, 0.15)
+	move.tween_callback(func() -> void:
+		Shockwave.spawn(enemy.get_parent(), enemy.global_position, WAIL_COLOR, 58.0, 12, Combat.PLAYER)
+		Sound.play(&"roar", 0.3, -2.0)
+		GameFeel.shake(3.0, 0.2))
+	move.tween_interval(0.4)
+
+
+## The bell of the watch, and a hound of the watch in from each wall of the arena.
+func _tocsin(enemy: Enemy) -> void:
+	_hounds = _hounds.filter(func(hound: Enemy) -> bool: return is_instance_valid(hound) and not hound.is_dead())
+	_ring(enemy, data.tint, 60.0, 10, &"bell")
+	for side in [-1.0, 1.0]:
+		if _hounds.size() >= HOUNDS:
+			return
+		var hound: Enemy = HOUND.instantiate()
+		hound.position = enemy.position + Vector2(_inside(enemy, enemy.global_position.x + side * 2000.0) - enemy.global_position.x, 0)
+		enemy.get_parent().add_child(hound)
+		ImpactFx.spawn(enemy.get_parent(), hound.global_position, data.tint, 16.0)
+		_hounds.append(hound)
+
+
+## His chain flies out to her, hauls her in to his feet, and he stamps.
+func _chain(move: Tween, enemy: Enemy, player: Player) -> void:
+	move.tween_callback(func() -> void:
+		_from = player.global_position
+		_face(enemy, _from.x)
+		Sound.play(&"lash"))
+	move.tween_method(func(t: float) -> void:
+		_chain_end = enemy.global_position.lerp(_from, t), 0.0, 1.0, 0.15)
+	move.tween_callback(func() -> void:
+		if player.global_position.distance_to(enemy.global_position) > CHAIN_REACH:
+			_chain_end = Vector2.INF  # out of reach, it falls short
+			return
+		player.hurt(8, enemy.global_position.x, enemy)
+		_to = Vector2(enemy.global_position.x + signf(_from.x - enemy.global_position.x) * CHAIN_STOP, _from.y))
+	move.tween_method(func(t: float) -> void:
+		if _chain_end == Vector2.INF:
+			return
+		var step := _from.lerp(_to, t) - player.global_position
+		if not player.test_move(player.global_transform, step):
+			player.global_position += step
+		_chain_end = player.global_position, 0.0, 1.0, CHAIN_PULL).set_ease(Tween.EASE_IN)
+	move.tween_callback(func() -> void:
+		_chain_end = Vector2.INF
+		_ring(enemy, data.tint, 64.0, BURST_DAMAGE, &"slam"))
+
+
+## Glass from the vault, one shard after the other from its side across to past her: dust falls
+## first where each will.
+func _shards(enemy: Enemy, player: Player) -> void:
+	var heading := signf(player.global_position.x - enemy.global_position.x)
+	for i in SHARDS:
+		var x := _inside(enemy, enemy.global_position.x + heading * (24.0 + i * SHARD_GAP))
+		var top := _probe(enemy, Vector2(0, -400), Vector2(x, enemy.global_position.y)).y + 6.0
+		Dust.spawn(enemy.get_parent(), Vector2(x, top), &"land")
+		get_tree().create_timer(SHARD_WARNING + i * 0.08).timeout.connect(func() -> void:
+			if not is_inside_tree():
+				return
+			var shard := Projectile.shoot(enemy.get_parent(), Vector2(x, top), Vector2(0, 80.0), 12, Combat.PLAYER, GLASS, Projectile.Look.BLADE)
+			shard.gravity = 600.0)
+	Sound.play(&"parry", 0.2, -2.0)
 
 
 ## Holds the Redite still under the signature's hand; it gets its will back when the move ends.
@@ -372,12 +506,18 @@ func _face(enemy: Enemy, x: float) -> void:
 
 
 func _draw() -> void:
+	if _chain_end != Vector2.INF:
+		draw_line(Vector2.ZERO, to_local(_chain_end), Color(0.75, 0.75, 0.85), 1.5)
 	if _vault_y != INF:
 		draw_line(Vector2.ZERO, to_local(Vector2(global_position.x, _vault_y)), Spider.THREAD, 0.6)
 
 
 func _on_died(_mercy: bool) -> void:
 	var enemy := get_parent() as Enemy
+	for hound in _hounds:  # his watch scatters: no Fêlure for them
+		if is_instance_valid(hound) and not hound.is_dead():
+			ImpactFx.spawn(hound.get_parent(), hound.global_position, data.tint, 16.0)
+			hound.queue_free()
 	for wall in _walls:
 		if is_instance_valid(wall):
 			wall.fall()
