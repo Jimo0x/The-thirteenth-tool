@@ -18,7 +18,8 @@ const GUARD_BREAK_STUN := 1.2
 const KNOCK_SHOVE := 320.0
 const WALL_DAMAGE := 12
 const WALL_STUN := 0.8
-const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.6), flash), c.a);\n}\n"
+## `paint` > 0 repaints the sprite along a three-colour ramp by brightness (a boss's palette).
+const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nuniform float paint = 0.0;\nuniform vec4 shadow : source_color;\nuniform vec4 mid : source_color;\nuniform vec4 light : source_color;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec3 lit = c.rgb * tint.rgb;\n\tfloat l = pow(clamp(dot(lit, vec3(0.3, 0.55, 0.15)) * 1.25, 0.0, 1.0), 0.6);\n\tvec3 ramp = l < 0.5 ? mix(shadow.rgb, mid.rgb, l * 2.0) : mix(mid.rgb, light.rgb, l * 2.0 - 1.0);\n\tCOLOR = vec4(mix(mix(lit, ramp * max(1.0, length(tint.rgb) / 1.732), paint), vec3(1.6), flash), c.a);\n}\n"
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)

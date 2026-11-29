@@ -40,6 +40,8 @@ const UNNAMED := "???"
 ## False when the caller frames the scene itself: the camera is left alone.
 var moves_camera := true
 var _player: Player
+## The name's colour: a boss's signature, otherwise the menu colour.
+var accent: Color
 
 
 static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
@@ -54,6 +56,7 @@ static func present(parent: Node, foe: Node2D, foe_name: String, foe_epithet: St
 	intro.lines = words
 	intro.boss_name = foe_name
 	intro.epithet = foe_epithet
+	intro.accent = (foe as Boss).signature().lightened(0.45) if foe is Boss else Settings.accent_color()
 	parent.add_child(intro)
 	return intro
 
@@ -184,7 +187,6 @@ func _draw_intro() -> void:
 func _draw_card(font: Font, view: Vector2) -> void:
 	var alpha := clampf(minf(_card / 0.5, (CARD_TIME - _card) / 0.6), 0.0, 1.0)
 	var y := view.y - 48
-	var accent := Settings.accent_color()
 	_canvas.draw_string_outline(font, Vector2(0, y), Lang.t(epithet), HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, 3, Color(0, 0, 0, alpha))
 	_canvas.draw_string(font, Vector2(0, y), Lang.t(epithet), HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, Color(INK, alpha * 0.8))
 	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y + 26), Lang.t(boss_name), HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, 4, Color(0, 0, 0, alpha))

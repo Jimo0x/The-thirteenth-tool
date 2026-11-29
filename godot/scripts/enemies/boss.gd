@@ -49,9 +49,28 @@ var _guard_fx: Node2D
 var _time := 0.0
 
 
+## The house look: every boss is painted from soot to candle wax, through the one colour its
+## story gives it. Keyed by bestiary id; the cards that meet and strike it take the same colour.
+const SOOT := Color("#2e1f2a")
+const WAX := Color("#f3e2b8")
+const SIGNATURES := {
+	&"cocher": Color("#c8862a"),  # the lantern that came too late
+	&"hell_beast": Color("#b8452a"),  # the chapel candles burning
+	&"nightmare": Color("#3a5aa0"),  # midnight, the bolted stable
+	&"bailli": Color("#9a2230"),  # the seal on the order
+	&"angel": Color("#2f9a96"),  # the stained glass
+	&"prieur": Color("#7a4a9e"),  # the vestment, and the stolen Nail
+	&"clown": Color("#b0365e"),  # the greasepaint
+}
+
+
 func _ready() -> void:
 	super()
 	add_to_group(&"boss")
+	_sprite.material.set_shader_parameter(&"paint", 1.0)
+	_sprite.material.set_shader_parameter(&"shadow", SOOT)
+	_sprite.material.set_shader_parameter(&"mid", signature())
+	_sprite.material.set_shader_parameter(&"light", WAX)
 	_aura = CPUParticles2D.new()
 	_aura.emitting = false
 	_aura.amount = 14
@@ -73,6 +92,10 @@ func _ready() -> void:
 	_guard_fx.z_index = 3
 	_guard_fx.draw.connect(_draw_guard)
 	add_child(_guard_fx)
+
+
+func signature() -> Color:
+	return SIGNATURES.get(bestiary_id(), Color("#c9934a"))
 
 
 func title() -> String:

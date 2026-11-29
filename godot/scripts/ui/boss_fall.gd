@@ -16,6 +16,7 @@ const BLOOD := Color("#c0302a")
 const INK := Color("#e9d9b8")
 
 var title := ""
+var signature := GOLD
 var last_words := ""
 var rewards: Array[String] = []
 var _time := 0.0
@@ -28,6 +29,7 @@ static func strike(parent: Node, boss: Boss, gains: Array[String]) -> BossFall:
 		hour.queue_free()
 	var card := BossFall.new()
 	card.title = boss.title()
+	card.signature = boss.signature().lightened(0.55)
 	card.last_words = boss.last_words()
 	card.rewards = gains
 	parent.add_child(card)
@@ -68,7 +70,7 @@ func _draw_card() -> void:
 	var font := _canvas.get_theme_default_font()
 	_canvas.draw_string(font, Vector2(0, y - 18.0), Lang.t("VAINCU"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(BRONZE, alpha))
 	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 4, Color(0.03, 0.02, 0.03, alpha))
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(GOLD, alpha))
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(signature, alpha))
 	var width := Fonts.TITLE.get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
 	var stroke := clampf((_time - STRIKE_AT) / STRIKE_TIME, 0.0, 1.0)
 	if stroke > 0.0:
