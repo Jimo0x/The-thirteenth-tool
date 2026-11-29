@@ -594,10 +594,13 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
+		elif entity[0] == "y":
+			node = Jar.new()
+			node.id = "jar:%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "%":
 			node = Crumble.new()
 		elif Room.PICKUPS.has(entity[0]):
-			node = Pickup.new()
+			node = Chest.new()
 			node.kind = Room.PICKUPS[entity[0]]
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif entity[0] in BOSS_GLYPHS and boss_down:

@@ -8,8 +8,9 @@ const GLYPHS := {".": EMPTY, "#": SOLID, "-": ONE_WAY, "^": HAZARD}
 ## torch, hound, ghost, fire skull, Bête de Cierge, grapple ring, forge, bow, axe ("manche"), short sword (d), spear (S),
 ## Gigan altar, Cierge votif (save point), wolf, Jument de Minuit, boss gate; town scenery: house,
 ## lamp, crate, crate stack, barrel, well, wagon, sign; furniture: table T, bed Y, shelves E, hearth O,
-## cupboard R (see Prop); pickups: Larme de cierge, Cire, technique scroll (see Room.PICKUPS).
-const ENTITY_GLYPHS := "*hgsBofamcvwNGHLkKburptxqnezjiClD%AM1234567890U&PVFQdSJTYEOR"
+## cupboard R (see Prop); pickups, each in a chest: Larme de cierge,
+## Cire, technique scroll, Cœur (see Room.PICKUPS); y a jar of bronze.
+const ENTITY_GLYPHS := "*hgsBofamcvwNGHLkKburptxqnezjiClD%AM1234567890U&PVFQdSJTYEORy"
 ## A false wall: solid stone until broken (see BreakableWall). Listed among the entities too.
 const SECRET_WALL := "W"
 ## A cracked slab: solid floor until the Bailli's iron ball comes down on it (see BreakableWall).
