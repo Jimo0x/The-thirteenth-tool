@@ -172,10 +172,6 @@ func stagger(seconds: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player if is_inside_tree() else null
 	if player != null and player.arsenal.has_skill(&"cantique") and can_be_delivered_kind():
 		seconds *= CANTICLE
-	if player != null and player.arsenal.has_skill(&"litanie") and can_be_delivered_kind():
-		seconds *= 1.5
-	if player != null and player.arsenal.wears(&"pardon") and can_be_delivered_kind():
-		seconds *= 2.0
 	_stun_left = maxf(_stun_left, seconds)
 	_on_stagger()
 
@@ -410,7 +406,7 @@ func _die() -> void:
 	tween.tween_property(burst, "frame", 6, 0.3)
 	tween.tween_callback(burst.queue_free)
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	var candle := player != null and player.arsenal.wears(&"chandelle")
+	var candle := player != null and player.arsenal.wears(&"aimant")
 	BronzeCoin.scatter(get_parent(), global_position, ceili(bronze * BRONZE_SHARE * (1.5 if candle else 1.0)))
 	Sound.play(&"enemy_die")
 	queue_free()

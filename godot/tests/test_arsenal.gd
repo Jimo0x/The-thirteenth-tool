@@ -53,15 +53,14 @@ func test_upgrade_spends_bronze_up_to_level_five() -> void:
 
 func test_gigans_fit_the_notches() -> void:
 	var arsenal := Arsenal.new()
-	for id in [&"battant", &"empenne", &"riposte"]:
+	for id in [&"corde_longue", &"empenne", &"riposte"]:
 		arsenal.give_gigan(id)
-	t.ok(arsenal.toggle_gigan(&"battant"), "1 notch")
+	t.ok(arsenal.toggle_gigan(&"corde_longue"), "1 notch")
 	t.ok(arsenal.toggle_gigan(&"empenne"), "3 notches")
 	t.ok(not arsenal.toggle_gigan(&"riposte"), "a fourth notch does not exist")
 	t.ok(arsenal.toggle_gigan(&"empenne"), "taken off")
 	t.ok(arsenal.toggle_gigan(&"riposte"), "then it fits")
-	t.near(arsenal.damage_multiplier(&"sword", 1.0), 1.15, 0.001, "the Battant strengthens the sword")
-	t.near(arsenal.damage_multiplier(&"short_sword", 1.0), 1.0, 0.001, "and only the longsword")
+	t.near(arsenal.damage_multiplier(&"sword", 1.0), 1.0, 0.001, "no Gigan is a plain damage bonus (that is the rose's)")
 
 
 func test_landed_blows_fill_the_gourd_back_up() -> void:
@@ -84,15 +83,17 @@ func test_gigans_come_in_order_and_felled_foes_add_notches() -> void:
 	t.eq(arsenal.give_next_gigan(), Gigans.ALL.keys()[1], "then the next")
 	var notches := arsenal.notches
 	var said := arsenal.reward_gigan()
-	t.eq(arsenal.notches, notches + 1, "a felled boss or champion gives a notch")
+	t.eq(arsenal.notches, notches + 1, "a felled boss gives a notch")
 	t.ok(Gigans.ALL[Gigans.ALL.keys()[2]].name in said, "and the next Gigan, by name")
+	t.eq(arsenal.reward_gigan(false), Gigans.ALL[Gigans.ALL.keys()[3]].name, "a champion, only the Gigan")
+	t.eq(arsenal.notches, notches + 1, "and no notch")
 	for id: StringName in Gigans.ALL:
 		arsenal.give_gigan(id)
 	t.eq(arsenal.give_next_gigan(), &"", "none left once all are owned")
-	t.ok(Gigans.ALL.size() >= 24, "a full collection to choose from (%d)" % Gigans.ALL.size())
+	t.eq(Gigans.ALL.size(), 12, "twelve Gigans, each changing a rule")
 
 
 func test_gigan_short_names_drop_the_article() -> void:
 	t.eq(Gigans.short(&"corde_longue"), "Corde longue", "de la")
 	t.eq(Gigans.short(&"aube_pale"), "Aube pâle", "de l'")
-	t.eq(Gigans.short(&"battant"), "Battant", "du")
+	t.eq(Gigans.short(&"sang_bronze"), "Sang de bronze", "du")

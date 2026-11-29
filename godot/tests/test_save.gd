@@ -19,8 +19,8 @@ func test_resting_saves_and_a_new_session_wakes_at_the_shrine() -> void:
 	arsenal.bronze = 40
 	arsenal.give_weapon(&"bow")
 	arsenal.equip(&"bow", 1)
-	arsenal.give_gigan(&"pelerin")
-	arsenal.toggle_gigan(&"pelerin")
+	arsenal.give_gigan(&"aimant")
+	arsenal.toggle_gigan(&"aimant")
 	game.player.health.hp = 5
 	var shrine: Shrine = game.room.find_children("*", "Shrine", true, false)[0]
 	shrine.rest(game.player)
@@ -35,7 +35,7 @@ func test_resting_saves_and_a_new_session_wakes_at_the_shrine() -> void:
 	t.near(next.player.global_position.x, shrine_x, 1.0, "standing at the shrine")
 	t.eq(next.player.arsenal.bronze, 40, "with the Bronze")
 	t.eq(next.player.arsenal.slots[1], &"bow", "the weapons as they were equipped")
-	t.ok(next.player.arsenal.wears(&"pelerin"), "and the Gigans worn")
+	t.ok(next.player.arsenal.wears(&"aimant"), "and the Gigans worn")
 	t.ok(next.room.find_children("*", "Shrine", true, false)[0].lit, "the shrine burns")
 	next.queue_free()
 	SaveGame.erase()
@@ -59,11 +59,11 @@ func test_dying_wakes_at_the_last_shrine() -> void:
 
 func test_a_damaged_save_keeps_only_what_still_exists() -> void:
 	var arsenal := Arsenal.new()
-	arsenal.load_dict({levels = {&"sword": 9, &"halberd": 2}, slots = [&"halberd", &"sword"], gigans_owned = [&"battant", &"gone"], gigans_worn = [&"battant", &"gone"], bronze = -5})
+	arsenal.load_dict({levels = {&"sword": 9, &"halberd": 2}, slots = [&"halberd", &"sword"], gigans_owned = [&"aimant", &"gone"], gigans_worn = [&"aimant", &"gone"], bronze = -5})
 	t.eq(arsenal.level(&"sword"), Weapons.MAX_LEVEL, "levels are clamped")
 	t.ok(not arsenal.levels.has(&"halberd"), "unknown weapons are dropped")
 	t.eq(arsenal.slots[0], &"sword", "slots holding unknown weapons fall back to the defaults")
-	t.eq(arsenal.gigans_worn, [&"battant"] as Array[StringName], "unknown Gigans are dropped")
+	t.eq(arsenal.gigans_worn, [&"aimant"] as Array[StringName], "unknown Gigans are dropped")
 	t.eq(arsenal.bronze, 0, "Bronze is never negative")
 
 
