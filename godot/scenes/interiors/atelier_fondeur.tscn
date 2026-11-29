@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+
+[node name="atelier_fondeur" type="Node2D"]
+script = ExtResource("room")
+layout = "##################################
+#................................#
+#................................#
+#....*...........*...........*...#
+#................................#
+#.................-------........#
+#................................#
+#................................#
+#.D.....O...k.K..b...T...E..e..x.#
+##################################
+##################################"
+room_id = &"atelier_fondeur"
+biome = &"house"
+music = &"town"
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(40, 128)

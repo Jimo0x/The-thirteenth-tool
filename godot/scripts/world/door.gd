@@ -6,7 +6,10 @@ extends RoomExit
 
 ## Street room id -> {column of the house (H) -> the interior behind its door}.
 const HOUSES := {
-	&"ville_01": {10: "res://scenes/interiors/auberge.tscn", 26: "res://scenes/interiors/boutique.tscn", 59: "res://scenes/interiors/eglise.tscn"},
+	&"ville_01": {10: "res://scenes/interiors/auberge.tscn", 26: "res://scenes/interiors/boutique.tscn", 58: "res://scenes/interiors/eglise.tscn"},
+	&"ville_02": {10: "res://scenes/interiors/maison_fondeur.tscn", 28: "res://scenes/interiors/apothicaire.tscn"},
+	&"ville_03": {22: "res://scenes/interiors/corps_de_garde.tscn"},
+	&"ville_05": {39: "res://scenes/interiors/atelier_fondeur.tscn"},
 }
 const STREETS_DIR := "res://scenes/rooms/"
 const SIZE := Vector2(16, 32)

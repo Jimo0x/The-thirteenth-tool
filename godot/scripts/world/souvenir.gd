@@ -8,6 +8,8 @@ extends Node2D
 const RANGE := 22.0
 const COLOR := Color(1.3, 1.5, 2.0)
 const TEXTS := {
+	&"maison_fondeur": "Deux bols sur la table, un seul lavé. Le lit d'Aubin n'a jamais été défait. Tu lui avais promis de rentrer avant la nuit.",
+	&"atelier_fondeur": "Le moule de la Veuve, fendu en deux. Ton père y a versé le bronze du Clou volé à la chapelle. Il disait qu'une cloche assez forte ramènerait les égarés.",
 	&"marais_01": "La lanterne du Cocher passait ici chaque soir, au ras de l'eau. Ce soir-là, il est arrivé trop tard. Il arrive toujours trop tard. Toi aussi.",
 	&"nef_03": "Derrière la rosace, l'escalier du beffroi. La porte est scellée de cire noire. Ce soir-là, tu l'as montée en courant. Tu ne l'as jamais redescendue.",
 	&"beffroi_01": "L'escalier. Tes mains se souviennent de la corde avant toi : rêche, mouillée, tiède. Ton père criait d'en bas. Tu as tiré quand même, une fois de trop.",

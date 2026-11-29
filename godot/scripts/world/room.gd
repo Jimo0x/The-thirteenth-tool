@@ -54,15 +54,15 @@ const CASTLE_TILES := {
 	spike = Color("#d9e2d4"),
 	spike_shadow = Color("#6b7c76"),
 }
-## Cobbled streets over dark earth, balcony planks (built by tools/assets/town_tiles.py).
+## Cobbled streets over brick walls, balcony planks (built by tools/assets/town_tiles.py).
 const TOWN_TILES := {
 	texture = preload("res://assets/gothicvania/town/tiles.png"),
 	top = [[Vector2i(0, 1), Vector2i(1, 1)]],
-	fill = [[Vector2i(0, 2), Vector2i(1, 2)]],
+	fill = [[Vector2i(4, 2), Vector2i(5, 2)]],
 	top_left = Vector2i(0, 1),
 	top_right = Vector2i(1, 1),
-	fill_left = Vector2i(0, 2),
-	fill_right = Vector2i(1, 2),
+	fill_left = Vector2i(4, 1),
+	fill_right = Vector2i(5, 1),
 	one_way = [Vector2i(2, 1), Vector2i(3, 1)],
 	blank = Vector2i(3, 2),
 	rim = Color("#8a6a5a"),
@@ -196,9 +196,10 @@ const BIOMES := {
 			[preload(SWAMP_DIR + "trees.png"), 0.42, 280.0, Color(0.75, 0.8, 0.72)],
 		],
 	},
-	## Indoors: a house's planks and stone, lamplight, no sky.
+	## Indoors: a house's planks and stone, lamplight, a timbered wall behind.
 	&"house": {
 		tiles = TOWN_TILES,
+		wall = preload("res://assets/interior/wall.png"),
 		sky = Color("#1c130d"),
 		ambient = Color(1.0, 0.9, 0.78),
 		tile_tint = Color(1.15, 1.05, 0.95),
@@ -388,7 +389,31 @@ func _build_atmosphere() -> void:
 		backdrop.add_child(sprite)
 		add_child(backdrop)
 
+	if look.has("wall"):
+		add_child(_back_wall(look.wall))
 	add_child(Ambience.dust(Vector2(bounds.size)))
+
+
+## The wall behind an interior, its wainscot standing on the floor: the lowest row with room to
+## walk in, whatever the depth of stone under it.
+## Cut at the room's edges so none of it shows above the ceiling.
+func _back_wall(texture: Texture2D) -> Control:
+	var floor_row := _layout.height - 1
+	while floor_row > 0 and range(_layout.width).all(func(x: int) -> bool: return _layout.is_solid(x, floor_row)):
+		floor_row -= 1
+	var bottom := (floor_row + 1) * TILE
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.size = Vector2(bounds.size.x, bottom)
+	frame.z_index = BACKDROP_Z
+	var wall := TextureRect.new()
+	wall.texture = texture
+	wall.stretch_mode = TextureRect.STRETCH_TILE
+	wall.size = Vector2(bounds.size.x, ceilf(bottom / float(texture.get_height())) * texture.get_height())
+	wall.position = Vector2(0, bottom - wall.size.y)
+	wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	frame.add_child(wall)
+	return frame
 
 
 func _build_tiles() -> void:
