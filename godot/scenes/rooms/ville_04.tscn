@@ -61,6 +61,7 @@ collision_mask = 2
 script = ExtResource("exit")
 target_room = "res://scenes/rooms/chateau_01.tscn"
 target_spawn = &"start"
+requires = &"nightmare"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitForward"]
 shape = SubResource("shape_ExitForward")

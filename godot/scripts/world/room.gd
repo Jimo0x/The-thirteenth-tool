@@ -34,7 +34,7 @@ const ENTITIES := {
 	"Q": preload("res://scenes/enemies/clown.tscn"),
 	"J": preload("res://scenes/enemies/bailli.tscn"),
 }
-const BOSS_GLYPHS := "BNCAPQ"
+const BOSS_GLYPHS := "BNCAPQJ"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "d": &"short_sword", "S": &"spear"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
