@@ -32,6 +32,7 @@ const ENTITIES := {
 	"M": preload("res://scenes/enemies/chantre.tscn"),
 	"P": preload("res://scenes/enemies/prieur.tscn"),
 	"Q": preload("res://scenes/enemies/clown.tscn"),
+	"J": preload("res://scenes/enemies/bailli.tscn"),
 }
 const BOSS_GLYPHS := "BNCAPQ"
 const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "d": &"short_sword", "S": &"spear"}
@@ -284,6 +285,7 @@ func _build_bounds() -> void:
 	var edge := PackedVector2Array()
 	for x in _layout.width:
 		edge.append(Vector2(x, -1))
+		edge.append(Vector2(x, _layout.height))
 	for y in _layout.height:
 		edge.append(Vector2(-1, y))
 		edge.append(Vector2(_layout.width, y))
@@ -395,7 +397,7 @@ func _build_tiles() -> void:
 	tiles.z_index = WALL_Z
 	# Planks get a layer of their own: a biome may reuse a plank's picture for solid stone (the
 	# château's corners), and that stone must stay solid from every side.
-	var planks := _make_layer(&"Planks", WORLD_LAYER, true)
+	var planks := _make_layer(&"Planks", WORLD_LAYER)
 	planks.self_modulate = BIOMES[biome].tile_tint
 	# Invisible blocks under the drawn spikes, so a down-swing can bounce on them.
 	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
@@ -546,7 +548,7 @@ func _place_entities() -> void:
 	_place_false_walls()
 	for entity: Array in _layout.entities:
 		var node: Node2D
-		if entity[0] == RoomLayout.SECRET_WALL:
+		if entity[0] in [RoomLayout.SECRET_WALL, RoomLayout.CRACKED_SLAB]:
 			continue
 		if Prop.KINDS.has(entity[0]):
 			add_child(Prop.make(entity[0], entity[1]))
@@ -659,19 +661,30 @@ func _place_door(door: Door, cell: Vector2i) -> void:
 		_spawns[Door.spawn_name(door.target_room)] = door.global_position
 
 
-## Runs of W stacked in a column, top cell first: each run is one false wall.
+## Runs of W stacked in a column and of = side by side, first cell first: each run is one false
+## wall or one cracked slab.
 func _false_wall_runs() -> Array:
 	var runs := []
+	var slabs := _slab_cells()
 	for entity: Array in _layout.entities:
-		if entity[0] != RoomLayout.SECRET_WALL:
+		if entity[0] not in [RoomLayout.SECRET_WALL, RoomLayout.CRACKED_SLAB]:
 			continue
 		var cell: Vector2i = entity[1]
-		var run: Array = runs.filter(func(other: Array) -> bool: return other[-1] == cell + Vector2i.UP)
+		var before := cell + (Vector2i.LEFT if slabs.has(cell) else Vector2i.UP)
+		var run: Array = runs.filter(func(other: Array) -> bool: return other[-1] == before and slabs.has(before) == slabs.has(cell))
 		if run.is_empty():
 			runs.append([cell])
 		else:
 			run[0].append(cell)
 	return runs
+
+
+func _slab_cells() -> Dictionary:
+	var slabs := {}
+	for entity: Array in _layout.entities:
+		if entity[0] == RoomLayout.CRACKED_SLAB:
+			slabs[entity[1]] = true
+	return slabs
 
 
 func _wall_id(run: Array) -> String:
@@ -696,6 +709,7 @@ func _place_false_walls() -> void:
 		var wall := BreakableWall.new()
 		wall.id = _wall_id(run)
 		wall.cells.assign(run)
+		wall.heavy = _slab_cells().has(run[0])
 		wall.broken.connect(_open_wall)
 		add_child(wall)
 
@@ -707,12 +721,13 @@ func _open_wall(cells: Array[Vector2i]) -> void:
 	for cell in cells:
 		_layout.clear(cell.x, cell.y)
 		tiles.erase_cell(cell)
-	deco.erase_cell(cells[0] + Vector2i.UP)
+	for cell in cells:
+		deco.erase_cell(cell + Vector2i.UP)
 	get_node(^"Rims").queue_redraw()
 
 
-## Every tile collides as a full square; on a `one_way` layer only from above.
-func _make_layer(layer_name: StringName, collision_layer: int, one_way := false) -> TileMapLayer:
+## Every tile collides as a full square, from every side: no plank is passed through from below.
+func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
 	if collision_layer != 0:
@@ -735,7 +750,6 @@ func _make_layer(layer_name: StringName, collision_layer: int, one_way := false)
 			var data := source.get_tile_data(coords, 0)
 			data.add_collision_polygon(0)
 			data.set_collision_polygon_points(0, 0, square)
-			data.set_collision_polygon_one_way(0, 0, one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

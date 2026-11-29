@@ -155,14 +155,14 @@ func _body_at(room: Room, position: Vector2) -> CharacterBody2D:
 	return body
 
 
-func test_one_way_tile_lets_a_body_through_from_below() -> void:
+func test_a_plank_stops_a_body_from_below() -> void:
 	var room := _one_way_room()
 	var body := _body_at(room, Vector2(40, 90))  # below the tile (row 3 is y 48..64)
 	for i in 30:
 		body.velocity = Vector2(0, -200)
 		body.move_and_slide()
 		await t.physics_frames(1)
-	t.ok(body.position.y < 48.0, "body passed above the one-way tile (y %s)" % body.position.y)
+	t.near(body.position.y, 64.0 + 16.0, 1.0, "the plank is a ceiling from below")
 	room.queue_free()
 
 
@@ -173,7 +173,7 @@ func test_one_way_tile_catches_a_falling_body() -> void:
 		body.velocity = Vector2(0, 300)
 		body.move_and_slide()
 		await t.physics_frames(1)
-	t.ok(body.is_on_floor(), "body lands on the one-way tile")
+	t.ok(body.is_on_floor(), "body lands on the plank")
 	t.near(body.position.y, 48.0 - 16.0, 1.0, "body rests on top of the tile")
 	room.queue_free()
 
@@ -298,3 +298,25 @@ func test_no_screen_is_crowded_with_redites() -> void:
 				var window := Rect2i(corner, screen)
 				worst = maxi(worst, foes.filter(func(other: Vector2i) -> bool: return window.has_point(other)).size())
 		t.ok(worst <= MOST_PER_SCREEN, "%s: at most %d Redites on one screen (%d)" % [file, MOST_PER_SCREEN, worst])
+
+
+func test_a_cracked_slab_only_gives_way_under_the_iron_ball() -> void:
+	var room := Room.new()
+	room.room_id = &"test"
+	room.layout = "#######\n#.....#\n#.....#\n#.....#\n##===##\n#.....#\n#######"
+	t.root.add_child(room)
+	var player: Player = load("res://scenes/player/player.tscn").instantiate()
+	room.add_child(player)
+	var tiles: TileMapLayer = room.get_node("Tiles")
+	var slabs := room.find_children("*", "BreakableWall", false, false)
+	t.eq(slabs.size(), 1, "the cells side by side make one slab")
+	var slab: BreakableWall = slabs[0]
+	t.ok(slab.heavy and slab.cells.size() == 3, "lying flat, three cells wide")
+	for i in BreakableWall.HITS * 2:
+		slab.take_hit(1, 0.0)
+	t.ok(tiles.get_cell_source_id(Vector2i(3, 4)) != -1, "blades only ring on it")
+	player.global_position = Vector2(3.5 * Room.TILE, 4 * Room.TILE - Player.BODY_SIZE.y / 2.0)
+	player._land_heavy()
+	t.eq(tiles.get_cell_source_id(Vector2i(3, 4)), -1, "the iron ball comes down and it gives way")
+	t.ok("wall:test:2:4" in player.arsenal.found, "and it is remembered")
+	room.free()

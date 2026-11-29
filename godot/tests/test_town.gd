@@ -52,6 +52,7 @@ func test_wolf_runs_her_down_from_afar() -> void:
 func test_mare_gallops_into_the_wall_and_staggers() -> void:
 	var made := _world("res://scenes/enemies/nightmare.tscn", Vector2(0, 0), -150.0)
 	var mare: Nightmare = made[1]
+	mare.random_patterns = false  # her gallop first, not a draw
 	await t.physics_frames(int((Nightmare.REST + Nightmare.REAR) * 60.0) + 4)
 	t.eq(mare.state, &"gallop", "rears, then gallops")
 	t.eq(mare.direction, -1.0, "at the player")

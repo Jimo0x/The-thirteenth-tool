@@ -27,6 +27,12 @@ const YANK_SPEED := 380.0
 ## A stunned Redite within MERCY_REACH of Ysolde can be delivered: for a breath it remembers who
 ## it was (one of its ECHOES), then lies down for good.
 const MERCY_REACH := 34.0
+## Struck down, a small Redite does not fall at once: it holds still, darkened, for AT_BAY seconds
+## while Ysolde chooses (Up delivers it, a blow finishes it); left alone, it falls. Blows landing in
+## the first AT_BAY_GRACE seconds are the rest of the killing combo, not a choice.
+const AT_BAY := 6.0
+const AT_BAY_GRACE := 0.3
+const AT_BAY_TINT := Color(0.62, 0.58, 0.72)
 const MERCY_COLOR := Color(1.4, 1.5, 2.0)
 const ECHOES := {
 	&"hound": ["Le guet passe à minuit… je dois être à la porte.", "Il m'a appelé par mon nom. Il y a si longtemps."],
@@ -73,6 +79,7 @@ var _yank := Vector2.INF
 var _yank_speed := YANK_SPEED
 ## Set by Game when Ysolde walks in: for this long the Redite stands as if it had not seen her.
 var _calm_left := 0.0
+var _at_bay_left := 0.0
 
 @onready var _contact: Area2D = $Contact
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -106,8 +113,18 @@ func take_hit(damage: int, from_x: float) -> void:
 	if not heavy:
 		_shove = signf(global_position.x - from_x) * HIT_SHOVE
 	_on_hit()
-	if health.is_dead():
-		_die()
+	if not health.is_dead():
+		return
+	if at_bay():
+		if _at_bay_left < AT_BAY - AT_BAY_GRACE:
+			_die()
+		return
+	if can_be_delivered_kind():
+		_at_bay_left = AT_BAY
+		_shove = 0.0
+		velocity = Vector2.ZERO
+		return
+	_die()
 
 
 func apply_effects(effects: Dictionary) -> void:
@@ -174,9 +191,12 @@ func is_dead() -> bool:
 func _physics_process(delta: float) -> void:
 	_flash_left = maxf(0.0, _flash_left - delta)
 	_stun_left = maxf(0.0, _stun_left - delta)
-	_tick_burn(delta)
 	if _dead:
 		return
+	if at_bay():
+		_wait_at_bay(delta)
+		return
+	_tick_burn(delta)
 	var tint := base_tint
 	if _burn_left > 0.0:
 		tint = BURN_TINT
@@ -201,6 +221,20 @@ func _physics_process(delta: float) -> void:
 	if not is_stunned():
 		_hurt_overlapping_player()
 	_show_mercy_hint()
+
+
+func at_bay() -> bool:
+	return _at_bay_left > 0.0
+
+
+func _wait_at_bay(delta: float) -> void:
+	_at_bay_left -= delta
+	_sprite.material.set_shader_parameter(&"tint", AT_BAY_TINT)
+	_sprite.material.set_shader_parameter(&"flash", 1.0 if _flash_left > 0.0 else 0.0)
+	_sprite.speed_scale = 0.0
+	_show_mercy_hint()
+	if _at_bay_left <= 0.0:
+		_die()
 
 
 ## Holds still for `seconds`, as if it had not noticed her yet (Ysolde just came in).
@@ -254,16 +288,18 @@ func hop_step(heading: float) -> bool:
 
 func _show_mercy_hint() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	var near := player != null and can_be_delivered() and player.global_position.distance_to(global_position) <= MERCY_REACH * 2.0
+	var near := player != null and can_be_delivered() and (at_bay() or player.global_position.distance_to(global_position) <= MERCY_REACH * 2.0)
 	if near and _mercy_hint == null:
 		_mercy_hint = Label.new()
-		_mercy_hint.text = "Haut : délivrer"
+		_mercy_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_mercy_hint.add_theme_font_size_override(&"font_size", 9)
 		_mercy_hint.modulate = MERCY_COLOR
-		_mercy_hint.position = Vector2(-34, -44)
+		_mercy_hint.position = Vector2(-80, -44)
+		_mercy_hint.size = Vector2(160, 12)
 		add_child(_mercy_hint)
 	if _mercy_hint != null:
 		_mercy_hint.visible = near
+		_mercy_hint.text = "Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer"
 
 
 func _check_wall_splat() -> void:
@@ -332,7 +368,7 @@ func _on_stagger() -> void:
 
 ## The Redite can be delivered right now (stunned, small enough, still standing).
 func can_be_delivered() -> bool:
-	return is_stunned() and can_be_delivered_kind() and not _dead
+	return (is_stunned() or at_bay()) and can_be_delivered_kind() and not _dead
 
 
 ## Small enough to be delivered at all (not heavy, not a boss).
@@ -340,15 +376,19 @@ func can_be_delivered_kind() -> bool:
 	return not heavy and not is_in_group(&"boss")
 
 
-## Laid to rest by Ysolde's hand: it says what it remembers, rises a little and fades, without
-## sparks or Bronze.
+## Laid to rest by Ysolde's hand: it says what it remembers, its soul climbs to a hole of white
+## light (SoulAscent) and the body fades, without sparks or Bronze.
 func deliver() -> void:
 	_dead = true
+	_at_bay_left = 0.0
+	if _mercy_hint != null:
+		_mercy_hint.queue_free()
 	collision_layer = 0
 	died.emit(true)
 	var echoes: Array = ECHOES.get(bestiary_id(), ["Merci."])
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -34), echoes[randi() % echoes.size()], MERCY_COLOR, 10)
 	Sound.play(&"gigan", 0.0, -2.0)
+	SoulAscent.release(get_parent(), global_position)
 	var fade := create_tween()
 	fade.tween_property(self, "modulate", Color(2.0, 2.0, 2.4, 0.0), 1.2)
 	fade.parallel().tween_property(self, "position:y", position.y - 14.0, 1.2)

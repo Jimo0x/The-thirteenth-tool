@@ -155,6 +155,8 @@ func test_slain_enemies_stay_dead_until_ysolde_rests() -> void:
 	var hounds: Array = game.room.find_children("*", "Hound", false, false)
 	var count := hounds.size()
 	hounds[0].take_hit(100000, 0.0)
+	await t.physics_frames(int(Enemy.AT_BAY_GRACE * 60.0) + 2)
+	hounds[0].take_hit(1, 0.0)
 	await t.physics_frames(2)
 	game.load_room("res://scenes/rooms/douves_01.tscn", &"from_next")
 	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")

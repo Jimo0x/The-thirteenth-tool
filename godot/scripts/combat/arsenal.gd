@@ -14,9 +14,9 @@ const FLASK_MAX := 6
 ## widens it, every one delivered closes it a little. Full, it adds FELURE_POWER to her blows and
 ## takes as much off a sip of the gourd.
 const FELURE_MAX := 100
-const FELURE_KILL := 3
-const FELURE_BOSS := 10
-const FELURE_MERCY := 6
+const FELURE_KILL := 1
+const FELURE_BOSS := 5
+const FELURE_MERCY := 3
 const FELURE_POWER := 0.4
 ## Blows landed on Redites fill the gourd back up: this many make one sip.
 const FLASK_HITS := 10
@@ -27,6 +27,7 @@ const ABILITY_LIGHT := "lanterne"
 const ABILITY_ELAN := "corne"
 const ABILITY_CLAWS := "griffes:cauchemar"
 const ABILITY_WINGS := "ailes"
+const ABILITY_HEAVY_FALL := "boulet"
 const SLOTS := 2
 
 ## weapon id -> level
@@ -125,6 +126,11 @@ func has_elan() -> bool:
 ## The Jument's spiked shoes: she grips walls and jumps from one to the other.
 func has_claws() -> bool:
 	return found.any(func(id: String) -> bool: return id.begins_with("griffes:"))
+
+
+## The Bailli's iron ball: she plunges, and cracked slabs give way under her.
+func has_heavy_fall() -> bool:
+	return ABILITY_HEAVY_FALL in found
 
 
 ## The Ange's wings: a second jump in mid-air.

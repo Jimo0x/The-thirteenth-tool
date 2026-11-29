@@ -8,9 +8,11 @@ const GLYPHS := {".": EMPTY, "#": SOLID, "-": ONE_WAY, "^": HAZARD}
 ## torch, hound, ghost, fire skull, Bête de Cierge, grapple ring, forge, bow, axe ("manche"), short sword (d), spear (S),
 ## Gigan altar, Cierge votif (save point), wolf, Jument de Minuit, boss gate; town scenery: house,
 ## lamp, crate, crate stack, barrel, well, wagon, sign (see Prop); pickups: Larme de cierge, Cire, technique scroll (see Room.PICKUPS).
-const ENTITY_GLYPHS := "*hgsBofamcvwNGHLkKburptxqnezjiClD%AM1234567&PVFQdS"
+const ENTITY_GLYPHS := "*hgsBofamcvwNGHLkKburptxqnezjiClD%AM1234567&PVFQdSJ"
 ## A false wall: solid stone until broken (see BreakableWall). Listed among the entities too.
 const SECRET_WALL := "W"
+## A cracked slab: solid floor until the Bailli's iron ball comes down on it (see BreakableWall).
+const CRACKED_SLAB := "="
 
 var width := 0
 var height := 0
@@ -37,7 +39,7 @@ static func parse(text: String) -> RoomLayout:
 			if glyph in ENTITY_GLYPHS:
 				layout.entities.append([glyph, Vector2i(x, y)])
 				glyph = "."
-			elif glyph == SECRET_WALL:
+			elif glyph == SECRET_WALL or glyph == CRACKED_SLAB:
 				layout.entities.append([glyph, Vector2i(x, y)])
 				glyph = "#"
 			if not GLYPHS.has(glyph):

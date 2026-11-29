@@ -217,6 +217,7 @@ func test_a_stunned_redite_can_be_delivered() -> void:
 	await t.physics_frames(2)
 	Input.action_release(&"move_up")
 	t.ok(mercy[0], "Up delivers it, by mercy")
+	t.eq(made[0].find_children("*", "SoulAscent", false, false).size(), 1, "its soul climbs to the light")
 	player.arsenal.felure = 20
 	player.arsenal.deliver()
 	t.eq(player.arsenal.felure, 20 - Arsenal.FELURE_MERCY, "and the Fêlure closes a little")
@@ -325,4 +326,17 @@ func test_dernier_souffle_saves_her_once() -> void:
 	player.health.tick(Tuning.COMBAT.hurtIFrames)
 	player.hurt(10000, player.global_position.x - 10.0)
 	t.ok(player.is_dead(), "but only once between two Cierges")
+	made[0].queue_free()
+
+
+func test_left_at_bay_a_redite_falls_by_itself() -> void:
+	var made := _world()
+	var hound := _hound(made[0], 120.0)
+	var mercy := [true]
+	hound.died.connect(func(by_mercy: bool) -> void: mercy[0] = by_mercy)
+	await t.physics_frames(2)
+	hound.take_hit(100000, 0.0)
+	t.ok(hound.at_bay(), "struck down, it waits for her choice")
+	await t.physics_frames(int(Enemy.AT_BAY * 60.0) + 4)
+	t.ok(not mercy[0], "unchosen, it falls as if cut down")
 	made[0].queue_free()

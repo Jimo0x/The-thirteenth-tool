@@ -19,7 +19,6 @@ func _ready() -> void:
 	_shape.shape = RectangleShape2D.new()
 	_shape.shape.size = Vector2(Room.TILE, 6)
 	_shape.position = Vector2(0, -Room.TILE / 2.0 + 3)
-	_shape.one_way_collision = true
 	add_child(_shape)
 
 

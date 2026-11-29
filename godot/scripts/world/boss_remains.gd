@@ -34,6 +34,11 @@ const PARTS := {
 		title = "Double saut", origin = "Les ailes de l'Ange",
 		help = "Saute une seconde fois en plein air.",
 		line = "Du verre et des plumes. Ça déchire en entrant… mais ça porte."},
+	&"bailli": {ability = Arsenal.ABILITY_HEAVY_FALL, boss = "le Bailli", look = &"ball", verb = "prendre son boulet",
+		scale = 1.25, strip_pale = false, anchor = Vector2(0.85, 0.85), wear = Vector2(-6, -4),
+		title = "Chute lourde", origin = "Le boulet du Bailli",
+		help = "En l'air, Bas + Roulade : Ysolde tombe comme une pierre et brise les dalles fêlées.",
+		line = "Le boulet des condamnés. Il le traînait pour peser plus lourd que la ville. Il pèsera pour moi."},
 }
 const REACH := 30.0
 const DROP := 0.35
@@ -396,6 +401,10 @@ func _draw_piece() -> void:
 			_piece.draw_arc(Vector2(0, 0), 4.0, PI, TAU, 8, Color(0.75, 0.75, 0.85), 1.5)
 			for x in [-4.0, 0.0, 4.0]:
 				_piece.draw_line(Vector2(x, 0), Vector2(x, 3), Color(1.2, 1.2, 1.4), 1.0)
+		&"ball":
+			_piece.draw_line(Vector2(0, -8), Vector2(0, -3), Color(0.8, 0.82, 0.9), 1.0)
+			_piece.draw_circle(Vector2(0, 1), 5.0, Color("#2c2c34"))
+			_piece.draw_circle(Vector2(-1.5, -0.5), 1.5, Color("#6a6a78"))
 		&"wings":
 			# Folded against her back: two long bundles of pale feathers.
 			for side in [-1.0, 1.0]:

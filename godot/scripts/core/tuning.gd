@@ -33,6 +33,7 @@ const PHYS := {
 	backhopTime = 0.4,
 	## Dodge in the air: a flat dash, once per jump.
 	airDashSpeed = 290.0,
+	plungeSpeed = 620.0,
 	airDashTime = 0.16,
 	## Gripping a wall with the Griffes du sonneur.
 	wallClingSpeed = 15.0,

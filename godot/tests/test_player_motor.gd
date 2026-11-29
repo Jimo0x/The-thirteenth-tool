@@ -243,3 +243,23 @@ func test_down_held_while_falling_dives() -> void:
 	_step(diving, down, false, 0, 30)
 	t.ok(diving.velocity.y > plain.velocity.y, "she falls faster with down held (%d > %d)" % [diving.velocity.y, plain.velocity.y])
 	t.ok(diving.velocity.y <= P.maxFall * P.diveFallMul, "up to a steeper cap")
+
+
+func test_the_iron_ball_plunges_her_straight_down() -> void:
+	var motor := PlayerMotor.new()
+	var input := MotorInput.new()
+	input.down = true
+	input.roll_pressed = true
+	input.right = true
+	_step(motor, input, false)
+	t.ok(motor.state != &"plunge", "without the Bailli's ball, no plunge")
+	motor = PlayerMotor.new()
+	motor.plunges = true
+	input.roll_pressed = true
+	_step(motor, input, false)
+	t.eq(motor.state, &"plunge", "down and Roulade in the air: she drops")
+	input.roll_pressed = false
+	_step(motor, input, false, 0, 5)
+	t.eq(motor.velocity, Vector2(0.0, P.plungeSpeed), "straight down, nothing steers it")
+	_step(motor, input, true)
+	t.ok(motor.plunge_landed and motor.state != &"plunge", "the floor stops it, and it strikes")

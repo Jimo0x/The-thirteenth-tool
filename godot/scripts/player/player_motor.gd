@@ -24,6 +24,10 @@ var air_jumps_left := 0
 var air_dashes := 1
 ## Set on the frame of a jump in mid-air, for the body's wings; the body clears it.
 var air_jumped := false
+## The Bailli's iron ball: down and Roulade in the air, she plunges straight down like a stone.
+var plunges := false
+## Set on the frame a plunge strikes the floor, for the body's impact; the body clears it.
+var plunge_landed := false
 ## Which way the current roll travels: forward for a slide, backward for a tumble.
 var roll_dir := 1
 
@@ -42,7 +46,9 @@ var _air_dashes_left := 1
 ## wall_dir: -1 / 0 / 1 = side of the wall being touched.
 func step(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
 	_roll_cooldown = maxf(0.0, _roll_cooldown - dt)
-	if _dash_time > 0.0:
+	if state == &"plunge":
+		_step_plunge(on_floor)
+	elif _dash_time > 0.0:
 		_step_dash(dt)
 	elif _roll_time > 0.0:
 		_step_roll(input, on_floor, dt)
@@ -117,6 +123,9 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		return
 	if input.roll_pressed and _roll_cooldown <= 0.0:
 		if not on_floor:
+			if plunges and input.down:
+				_start_plunge()
+				return
 			if _air_dashes_left > 0:
 				_start_dash(turn if turn != 0 else facing)
 				return
@@ -171,6 +180,23 @@ func _start_dash(direction: int) -> void:
 	_roll_cooldown = (Tuning.PHYS.airDashTime + Tuning.PHYS.dodgeRest) * roll_cooldown_multiplier
 	velocity = Vector2(direction * Tuning.PHYS.airDashSpeed, 0.0)
 	state = &"dash"
+
+
+func _start_plunge() -> void:
+	_hopping = false
+	_roll_cooldown = Tuning.PHYS.dodgeRest * roll_cooldown_multiplier
+	velocity = Vector2(0.0, Tuning.PHYS.plungeSpeed)
+	state = &"plunge"
+
+
+## Straight down, nothing steers it, until the floor.
+func _step_plunge(on_floor: bool) -> void:
+	velocity = Vector2(0.0, Tuning.PHYS.plungeSpeed)
+	if not on_floor:
+		return
+	plunge_landed = true
+	velocity = Vector2.ZERO
+	state = &"idle"
 
 
 ## A dash flies flat, then hands back to the fall with part of its speed.

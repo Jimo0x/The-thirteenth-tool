@@ -138,6 +138,8 @@ func test_burn_and_bronze() -> void:
 	await t.physics_frames(70)
 	t.ok(hound.health.hp < hound.max_hp, "burning eats hp")
 	hound.take_hit(1000, 0.0)
+	await t.physics_frames(int(Enemy.AT_BAY_GRACE * 60.0) + 2)
+	hound.take_hit(1, 0.0)
 	await t.physics_frames(1)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is BronzeCoin), "Bronze falls from it")
 	made[0].queue_free()
@@ -215,6 +217,37 @@ func test_beast_raises_fire_and_dies() -> void:
 	beast.phase = beast.phases
 	beast.take_hit(10000, 0.0)
 	t.ok(defeated[0], "defeated")
+	made[0].queue_free()
+
+
+func test_the_bailli_weighs_on_ysolde() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var bailli: Bailli = load("res://scenes/enemies/bailli.tscn").instantiate()
+	bailli.position = Vector2(160, 20)
+	made[0].add_child(bailli)
+	await t.physics_frames(30)
+	t.ok(bailli.global_position.x < 160.0, "he walks at her, dragging his ball")
+	bailli._begin(&"well", player)
+	var star: BlackStar = made[0].find_children("*", "BlackStar", false, false)[0]
+	var gap := absf(star.global_position.x - player.global_position.x)
+	star.global_position.x = player.global_position.x + 60.0
+	await t.physics_frames(int((Bailli.WELL_GROW + 0.5) * 60.0))
+	t.ok(gap < 1.0 and star.global_position.x - player.global_position.x < 55.0, "a black star opens on her and drags her to it")
+	star.queue_free()
+	bailli.phase = 2
+	bailli._begin(&"stones", player)
+	await t.physics_frames(int((Bailli.STONE_WARNING + 0.1) * 60.0))
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.STONE), "the vault drops its stones")
+	await t.physics_frames(90)
+	player.health.hp = player.health.max_hp
+	player.global_position.x = bailli.global_position.x - Bailli.SMASH_REACH
+	bailli._begin(&"swing", player)
+	await t.physics_frames(int(Bailli.SWING_TIME * 60.0) + 6)
+	t.ok(player.health.hp < player.health.max_hp, "the ball comes round and down on her")
+	bailli.phase = bailli.phases
+	bailli.take_hit(100000, 0.0)
+	t.ok(not is_instance_valid(bailli) or bailli.is_queued_for_deletion() or bailli.health.hp <= 0, "and he falls")
 	made[0].queue_free()
 
 
@@ -298,7 +331,7 @@ func test_third_phase_attacks_are_each_their_own() -> void:
 
 
 func test_each_boss_phase_has_its_own_music() -> void:
-	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn"]:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn", "res://scenes/enemies/bailli.tscn"]:
 		var boss: Boss = load(scene).instantiate()
 		for phase in boss.phases:
 			boss.phase = phase + 1

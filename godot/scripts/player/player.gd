@@ -118,6 +118,9 @@ const RUN_LEAN := 0.07
 const SQUASH_RECOVERY := 2.5
 const RUN_DUST_INTERVAL := 0.2
 const AFTERIMAGE_INTERVAL := 0.035
+const PLUNGE_RING := 48.0
+const PLUNGE_DAMAGE := 20
+const PLUNGE_COLOR := Color(1.6, 1.4, 1.1)
 const DEATH_BURN := 1.1
 const LOOK_AHEAD := 28.0
 const LOOK_AHEAD_SPEED := 3.0
@@ -513,6 +516,7 @@ func _apply_gigans() -> void:
 	wanted += (15 if arsenal.has_skill(&"vitalite") else 0) + (20 if arsenal.has_skill(&"vitalite_2") else 0) + (25 if arsenal.has_skill(&"coeur_cloche") else 0)
 	wanted += arsenal.hearts() * Arsenal.HEART_HP
 	motor.climbs = arsenal.has_claws()
+	motor.plunges = arsenal.has_heavy_fall()
 	if health.max_hp != wanted:
 		health.hp = clampi(health.hp + wanted - health.max_hp, 1, wanted)
 		health.max_hp = wanted
@@ -571,6 +575,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		motor.rooted = moveset().rooted() or harpoon.rooted() or (is_parrying() and is_on_floor())
 		motor.step(input, is_on_floor(), wall_dir, delta)
+	if motor.plunge_landed:
+		motor.plunge_landed = false
+		_land_heavy()
 	if motor.air_jumped:
 		motor.air_jumped = false
 		_launched = false
@@ -760,7 +767,7 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 	else:
 		_run_dust_time = 0.0
 
-	if motor.state in [&"roll", &"backhop", &"dash"] or is_zipping():
+	if motor.state in [&"roll", &"backhop", &"dash", &"plunge"] or is_zipping():
 		_afterimage_time -= delta
 		if _afterimage_time <= 0.0:
 			Afterimage.spawn(get_parent(), _sprite)
@@ -773,8 +780,22 @@ func _tick_effects(state_before: StringName, delta: float) -> void:
 func _charge_through_wall() -> void:
 	var ahead := global_position + Vector2(motor.facing * (BODY_SIZE.x / 2.0 + 4.0), -BODY_SIZE.y / 2.0)
 	for wall: BreakableWall in get_parent().find_children("*", "BreakableWall", true, false):
-		if Rect2(wall.global_position, Vector2(Room.TILE, Room.TILE * wall.cells.size())).has_point(ahead):
+		if not wall.heavy and Rect2(wall.global_position, wall.size()).has_point(ahead):
 			wall.shatter()
+
+
+## The Bailli's iron ball: where she comes down the floor shakes, the Redites round her are
+## struck, and a cracked slab under her feet gives way.
+func _land_heavy() -> void:
+	var feet := global_position + Vector2(0, BODY_SIZE.y / 2.0)
+	Shockwave.spawn(get_parent(), feet, PLUNGE_COLOR, PLUNGE_RING, PLUNGE_DAMAGE, Combat.ENEMY)
+	Dust.spawn(get_parent(), feet, &"land")
+	GameFeel.shake(6.0, 0.3)
+	GameFeel.hit_stop(0.06)
+	Sound.play(&"slam")
+	for slab: BreakableWall in get_parent().find_children("*", "BreakableWall", true, false):
+		if slab.heavy and Rect2(slab.global_position, slab.size()).grow(2.0).has_point(feet + Vector2(0, 2)):
+			slab.shatter()
 
 
 ## Still for a scene (physics off): turned towards global x `toward`, upright, in `pose`.
@@ -813,6 +834,8 @@ func _current_animation() -> StringName:
 		return &"fall"  # the hero strips have no wall slide
 	if motor.state in [&"backhop", &"dash"]:
 		return &"jump"
+	if motor.state == &"plunge":
+		return &"fall"
 	return motor.state
 
 
