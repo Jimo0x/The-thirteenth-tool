@@ -440,3 +440,15 @@ func test_the_cocher_raises_his_dead_and_they_go_with_him() -> void:
 	await t.physics_frames(2)
 	t.eq(made[0].find_children("*", "Skeleton", false, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion()).size(), 0, "his dead do not outlast him")
 	made[0].queue_free()
+
+
+func test_aim_assist_bends_the_harpoon_toward_a_redite_above() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 0.0)
+	await t.physics_frames(2)
+	hound.global_position = player.global_position + Vector2(60 * player.motor.facing, -40)
+	t.ok(player.harpoon._assisted_angle() < -0.3, "the throw tilts up toward the Redite")
+	hound.global_position = player.global_position + Vector2(-60 * player.motor.facing, -40)
+	t.eq(player.harpoon._assisted_angle(), player.harpoon._angle, "one behind her is ignored")
+	made[0].queue_free()

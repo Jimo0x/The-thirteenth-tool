@@ -18,11 +18,11 @@ const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
 const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédits", "Quitter"]
-const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Luminosité", "Langue", "Vitesse du jeu", "Commandes", "Revoir l'introduction", "Retour"]
+const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Luminosité", "Langue", "Vitesse du jeu", "Aide à la visée", "Taille des dialogues", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
 	&"main": [146.0, 20.0, 13],
-	&"settings": [98.0, 12.0, 11],
+	&"settings": [90.0, 11.0, 10],
 	&"controls": [40.0, 13.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 		_move(1, rows)
 	elif MenuInput.up():
 		_move(-1, rows)
-	elif MenuInput.sideways() != 0 and page == &"settings" and cursor <= SETTINGS.find("Vitesse du jeu"):
+	elif MenuInput.sideways() != 0 and page == &"settings" and cursor <= SETTINGS.find("Taille des dialogues"):
 		_adjust(MenuInput.sideways())
 	elif MenuInput.confirm():
 		_choose()
@@ -295,11 +295,11 @@ func _choose() -> void:
 				get_tree().quit()
 		return
 	match [page, cursor]:
-		[&"settings", 10]:
-			_open(&"controls")
-		[&"settings", 11]:
-			_leave_to(STORY)
 		[&"settings", 12]:
+			_open(&"controls")
+		[&"settings", 13]:
+			_leave_to(STORY)
+		[&"settings", 14]:
 			_open(&"main", "Paramètres")
 		[&"credits", 0]:
 			_open(&"main", "Crédits")
@@ -339,6 +339,10 @@ func _adjust(step: int) -> void:
 			Settings.language = (Settings.language + step + Lang.LANGUAGES.size()) % Lang.LANGUAGES.size()
 		9:
 			Settings.game_speed = clampi(Settings.game_speed - step, 0, Settings.GAME_SPEEDS.size() - 1)
+		10:
+			Settings.aim_assist = not Settings.aim_assist
+		11:
+			Settings.dialogue_size = clampi(Settings.dialogue_size + step, 0, Settings.DIALOGUE_SIZES.size() - 1)
 		_:
 			return
 	Settings.save()
@@ -560,6 +564,10 @@ func _value(row: int) -> String:
 			return "   < %s >" % Lang.LANGUAGES[Settings.language].name
 		9:
 			return "   < %d %% >" % roundi(Settings.GAME_SPEEDS[Settings.game_speed] * 100.0)
+		10:
+			return "   %s" % ("Oui" if Settings.aim_assist else "Non")
+		11:
+			return "   < %s >" % ["Normale", "Grande", "Très grande"][Settings.dialogue_size]
 	return ""
 
 

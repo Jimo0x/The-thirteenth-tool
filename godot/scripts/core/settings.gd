@@ -9,6 +9,7 @@ const VOLUME_STEPS := 10
 const BRIGHTNESS := [0.9, 1.0, 1.1, 1.2, 1.35]
 ## Slower play for those who need more time to read a fight; everything slows, not just the enemies.
 const GAME_SPEEDS := [1.0, 0.9, 0.8, 0.7]
+const DIALOGUE_SIZES := [11, 13, 15]
 const BASE_SIZE := Vector2i(480, 270)
 ## Room left for the window frame and the taskbar when picking the automatic size.
 const SCREEN_MARGIN := Vector2i(0, 48)
@@ -52,6 +53,10 @@ var pixel_perfect := true
 var brightness := 2
 ## Index into GAME_SPEEDS.
 var game_speed := 0
+## The harpoon bends toward the nearest Redite ahead instead of flying straight.
+var aim_assist := false
+## Index into DIALOGUE_SIZES.
+var dialogue_size := 0
 ## Index into Lang.LANGUAGES.
 var language := 0
 ## Off by default: the boss's health is read from the boss, not from a bar.
@@ -114,6 +119,8 @@ func load_file() -> void:
 	brightness = clampi(file.get_value("display", "brightness", brightness), 0, BRIGHTNESS.size() - 1)
 	language = clampi(file.get_value("menu", "language", language), 0, Lang.LANGUAGES.size() - 1)
 	game_speed = clampi(file.get_value("display", "game_speed", game_speed), 0, GAME_SPEEDS.size() - 1)
+	aim_assist = file.get_value("display", "aim_assist", aim_assist)
+	dialogue_size = clampi(file.get_value("display", "dialogue_size", dialogue_size), 0, DIALOGUE_SIZES.size() - 1)
 	_bindings = file.get_value("controls", "bindings", {})
 	apply_bindings()
 
@@ -135,6 +142,8 @@ func save() -> void:
 	file.set_value("display", "boss_health_bar", boss_health_bar)
 	file.set_value("display", "brightness", brightness)
 	file.set_value("display", "game_speed", game_speed)
+	file.set_value("display", "aim_assist", aim_assist)
+	file.set_value("display", "dialogue_size", dialogue_size)
 	file.set_value("controls", "bindings", _bindings)
 	var error := file.save(PATH)
 	if error != OK:
