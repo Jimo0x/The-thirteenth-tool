@@ -63,3 +63,20 @@ func test_an_ending_is_told_shot_by_shot_then_its_title() -> void:
 		await t.process_frame
 	t.ok(done[0], "after the last shot and the title card, it ends")
 	holder.queue_free()
+
+
+func test_after_each_ending_the_four_lucid_townsfolk_are_seen_once_more() -> void:
+	var holder := Control.new()
+	holder.size = Vector2(480, 270)
+	t.root.add_child(holder)
+	for id: StringName in Ending.ALL:
+		var shots := Ending.afterword(id, 7)
+		t.eq(shots.size(), 4, "%s: four townsfolk" % id)
+		for shot: Dictionary in shots:
+			t.ok(Room.BIOMES.has(shot.backdrop), "%s: a known backdrop" % id)
+			t.ok(Townsfolk.PEOPLE.has(StringName(String(shot.figure).trim_prefix("folk:"))), "%s: someone the town knows" % id)
+		t.ok(shots[-1].text.contains("7"), "%s: Corentin counts the delivered" % id)
+		var told := Cinematic.play(holder, shots, "")
+		await t.process_frame
+		told.queue_free()
+	holder.queue_free()

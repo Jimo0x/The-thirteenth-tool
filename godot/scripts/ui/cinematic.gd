@@ -16,11 +16,15 @@ const LANTERN := Color(2.2, 1.5, 0.6)
 const HERO_IDLE := preload("res://assets/gothicvania/hero/idle.png")
 const HERO_FRAMES := 4
 
-## [{text, backdrop (a Room biome), figure (&"ysolde", &"bell", &"lantern", &""), mood (Color)}]
+## [{text, backdrop (a Room biome), figure (&"ysolde", &"bell", &"lantern", &"folk:<who>" for
+## one of Townsfolk.PEOPLE, &""), mood (Color)}]
 var shots: Array = []
 var title := ""
 var subtitle := "Fin"
 var _shot := 0
+## Townsfolk strips by file, held here: a texture loaded inside _draw and dropped at its end is
+## freed before the frame is drawn.
+var _strips := {}
 var _time := 0.0
 
 
@@ -87,6 +91,9 @@ func _draw_backdrop(biome: StringName, mood: Color, progress: float, alpha: floa
 
 func _draw_figure(figure: StringName, progress: float, alpha: float) -> void:
 	var ground := Vector2(size.x * 0.5, size.y * (1.0 - BARS * 1.6))
+	if String(figure).begins_with("folk:"):
+		_draw_townsperson(StringName(String(figure).trim_prefix("folk:")), ground, alpha)
+		return
 	match figure:
 		&"ysolde":
 			var frame_width := HERO_IDLE.get_width() / HERO_FRAMES
@@ -100,3 +107,13 @@ func _draw_figure(figure: StringName, progress: float, alpha: float) -> void:
 			var at := ground + Vector2(size.x * (0.15 - 0.1 * progress), -30.0 + sin(progress * 9.0) * 3.0)
 			for ring in 4:
 				draw_circle(at, 3.0 + ring * 5.0, Color(LANTERN, alpha * (0.5 - ring * 0.11)))
+
+
+## A lucid townsperson standing at `ground`, in their idle strip, twice their size.
+func _draw_townsperson(who: StringName, ground: Vector2, alpha: float) -> void:
+	var person: Dictionary = Townsfolk.PEOPLE[who]
+	var strip: Texture2D = _strips.get_or_add(person.strip, load(Townsfolk.FOLK + person.strip))
+	var frame_width: float = strip.get_width() / person.frames
+	var frame := int(Time.get_ticks_msec() / 180.0) % int(person.frames)
+	var box := Rect2(ground - Vector2(frame_width, strip.get_height() * 2.0), Vector2(frame_width, strip.get_height()) * 2.0)
+	draw_texture_rect_region(strip, box, Rect2(frame * frame_width, 0, frame_width, strip.get_height()), Color(1, 1, 1, alpha))

@@ -14,9 +14,9 @@ var _time := 0.0
 var _canvas := Control.new()
 
 
-## A zone left before its card faded takes its card with it.
+## A zone left before its card faded takes its card with it; a boss's fall card gives way too.
 static func strike(parent: Node, zone_data: Dictionary) -> ZoneCard:
-	for earlier in parent.get_children().filter(func(node: Node) -> bool: return node is ZoneCard):
+	for earlier in parent.get_children().filter(func(node: Node) -> bool: return node is ZoneCard or node is BossFall):
 		earlier.queue_free()
 	var card := ZoneCard.new()
 	card.zone = zone_data

@@ -83,6 +83,11 @@ func epithet() -> String:
 	return ""
 
 
+## What it says as it falls, struck under its name by BossFall.
+func last_words() -> String:
+	return ""
+
+
 ## [speaker, text] lines said the first time Ysolde meets it (see BossIntro).
 func intro_lines() -> Array:
 	return []

@@ -40,6 +40,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 60.0
 const TITLE := "Le Cocher"
+const LAST_WORDS := "J'ai fouetté jusqu'au sang. Le ponton était vide quand j'y suis arrivé. Dis-lui que j'ai couru."
 
 var _hearse_floor := 0.0
 var _hearse_driving := false
@@ -64,6 +65,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

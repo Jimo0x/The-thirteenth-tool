@@ -41,6 +41,29 @@ const ALL := {
 		],
 	},
 }
+## After the ending, what became of the four lucid townsfolk, each where they stood that night;
+## Corentin's line takes the number of Redites delivered.
+const AFTER := {
+	&"briser": {
+		heloise = "Héloïse plie le drap. Il est sec. Le lavoir est en ruine, et elle a trois cents ans de plus.",
+		gaspard = "Gaspard Lourdel ramasse un éclat de la Veuve et le garde dans sa poche. Il ne fondra plus jamais rien.",
+		anselme = "Le Père Anselme dit la messe des morts pour Aubin, trois siècles en retard. Personne d'autre ne vient.",
+		corentin = "Corentin Vasse ferme son registre. Délivrées : %d. « Le reste, je ne l'écris pas. »",
+	},
+	&"treizieme": {
+		heloise = "Héloïse étend le drap au soleil. Pour la première fois depuis trois cents ans, il sèche.",
+		gaspard = "Gaspard Lourdel descend au marais avec une barque et une gaffe. Ce soir, Aubin aura une tombe.",
+		anselme = "Le Père Anselme sonne les matines à la petite cloche de la chapelle. Une seule fois, et à l'heure.",
+		corentin = "Corentin Vasse écrit la dernière ligne du registre : « Délivrées : %d. Une sonneuse, rentrée chez elle. »",
+	},
+	&"rester": {
+		heloise = "Héloïse ne lave plus rien. Chaque soir, elle laisse une lanterne allumée au pied du beffroi.",
+		gaspard = "Une fois l'an, Gaspard Lourdel monte graisser le joug de la Veuve. Il ne lève pas les yeux vers la sonneuse.",
+		anselme = "Le Père Anselme prie pour elle à chaque heure. C'est-à-dire tout le temps.",
+		corentin = "Corentin Vasse ajoute une ligne au registre : « Une Redite de plus. La dernière. » Délivrées : %d.",
+	},
+}
+const AFTER_SCENES := {heloise = &"cemetery", gaspard = &"church", anselme = &"church", corentin = &"town"}
 const TITLE := "res://scenes/title.tscn"
 const TRUE_DELIVERED := 12
 const TRUE_FELURE := 1.0 / 3.0
@@ -118,10 +141,20 @@ func play(id: StringName) -> void:
 		_game.end_night(id)
 	else:
 		push_error("Ending told outside a Game: the end of the night is not saved.")
-	var told := Cinematic.play(self, ALL[id].shots, ALL[id].name)
+	var delivered: int = _game.player.arsenal.delivered if _game is Game else 0
+	var told := Cinematic.play(self, ALL[id].shots + afterword(id, delivered), ALL[id].name)
 	told.finished.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file(TITLE))
+
+
+## The townsfolk's shots told after ending `id`.
+static func afterword(id: StringName, delivered: int) -> Array:
+	var shots := []
+	for who: String in AFTER[id]:
+		var line: String = AFTER[id][who]
+		shots.append({text = line % delivered if "%d" in line else line, backdrop = AFTER_SCENES[who], figure = StringName("folk:" + who), mood = ALL[id].shots[-1].mood})
+	return shots
 
 
 func _draw_ending() -> void:

@@ -113,7 +113,7 @@ func _draw_unread(chapters: Array, at: Vector2) -> void:
 	var glow := 0.6 + 0.4 * sin(_time * 4.0)
 	_canvas.draw_colored_polygon(diamond(at, 2.2), OUTLINE)
 	_canvas.draw_colored_polygon(diamond(at, 1.6), Color(HEALTH_LIGHT, glow))
-	var label := "Livre (%s) : %s" % [ControllerGlyphs.label(&"book", InputDevice.family), ", ".join(chapters)]
+	var label := "Livre (%s) : %s" % [ControllerGlyphs.label(&"book", InputDevice.family), ", ".join(chapters.slice(0, 2)) + (" …" if chapters.size() > 2 else "")]
 	_text(at + Vector2(4, 2.4), label, INK, HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 

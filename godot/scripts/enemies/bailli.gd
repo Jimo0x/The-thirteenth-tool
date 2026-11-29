@@ -37,6 +37,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 60.0
 const TITLE := "Le Bailli"
+const LAST_WORDS := "Portes closes à la nuit : c'était la loi. J'ai signé. Il était dehors."
 ## His themes are borrowed from the night's others, phase by phase (see music_track).
 const TRACKS: Array[StringName] = [&"bailli", &"bailli_2", &"bailli_3"]
 const ATTACKS := [[&"swing", &"well"], [&"swing", &"stones", &"well", &"swing"], [&"verdict", &"stones", &"swing", &"well"]]
@@ -56,6 +57,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:
