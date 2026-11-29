@@ -18,7 +18,8 @@ const GUARD_BREAK_STUN := 1.2
 const KNOCK_SHOVE := 320.0
 const WALL_DAMAGE := 12
 const WALL_STUN := 0.8
-const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.6), flash), c.a);\n}\n"
+## `paint` > 0 repaints the sprite along a three-colour ramp by brightness (a boss's palette).
+const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec4 tint : source_color = vec4(1.0);\nuniform float paint = 0.0;\nuniform vec4 shadow : source_color;\nuniform vec4 mid : source_color;\nuniform vec4 light : source_color;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tvec3 lit = c.rgb * tint.rgb;\n\tfloat l = pow(clamp(dot(lit, vec3(0.3, 0.55, 0.15)) * 1.25, 0.0, 1.0), 0.6);\n\tvec3 ramp = l < 0.5 ? mix(shadow.rgb, mid.rgb, l * 2.0) : mix(mid.rgb, light.rgb, l * 2.0 - 1.0);\n\tCOLOR = vec4(mix(mix(lit, ramp * max(1.0, length(tint.rgb) / 1.732), paint), vec3(1.6), flash), c.a);\n}\n"
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)
@@ -172,10 +173,6 @@ func stagger(seconds: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player if is_inside_tree() else null
 	if player != null and player.arsenal.has_skill(&"cantique") and can_be_delivered_kind():
 		seconds *= CANTICLE
-	if player != null and player.arsenal.has_skill(&"litanie") and can_be_delivered_kind():
-		seconds *= 1.5
-	if player != null and player.arsenal.wears(&"pardon") and can_be_delivered_kind():
-		seconds *= 2.0
 	_stun_left = maxf(_stun_left, seconds)
 	_on_stagger()
 
@@ -299,7 +296,7 @@ func _show_mercy_hint() -> void:
 		add_child(_mercy_hint)
 	if _mercy_hint != null:
 		_mercy_hint.visible = near
-		_mercy_hint.text = "Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer"
+		_mercy_hint.text = Lang.t("Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer")
 
 
 func _check_wall_splat() -> void:
@@ -410,7 +407,7 @@ func _die() -> void:
 	tween.tween_property(burst, "frame", 6, 0.3)
 	tween.tween_callback(burst.queue_free)
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	var candle := player != null and player.arsenal.wears(&"chandelle")
+	var candle := player != null and player.arsenal.wears(&"aimant")
 	BronzeCoin.scatter(get_parent(), global_position, ceili(bronze * BRONZE_SHARE * (1.5 if candle else 1.0)))
 	Sound.play(&"enemy_die")
 	queue_free()

@@ -51,7 +51,7 @@ const ROW := 28.0
 ## The rose window of skills, on the left page: its centre, the radius of each tier, and how far
 ## apart (in radians) the two skills of a fork stand.
 const ROSE_CENTRE := Vector2(136, 130)
-const ROSE_RADII := [16.0, 33.0, 48.0, 63.0, 78.0]
+const ROSE_RADII := [18.0, 38.0, 57.0, 76.0]
 const ROSE_FORK := 0.25
 const ROSE_NODE := 6.5
 const LEAD := Color("#1a1210")
@@ -421,7 +421,7 @@ func _draw_paper(rect: Rect2, spine_side: float) -> void:
 
 
 func _draw_title(page: Rect2, title: String) -> void:
-	_canvas.draw_string(Fonts.TITLE, page.position + Vector2(0, 25), title, HORIZONTAL_ALIGNMENT_CENTER, page.size.x, 26, RED_INK)
+	_canvas.draw_string(Fonts.TITLE, page.position + Vector2(0, 25), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, page.size.x, 26, RED_INK)
 	# A flourish under the title: rules thinning outwards, curls at the ends, a diamond between.
 	var mid := Vector2(page.position.x + page.size.x / 2.0, page.position.y + 31)
 	for side in [-1.0, 1.0]:
@@ -712,45 +712,6 @@ func _draw_skill_sign(id: StringName, at: Vector2, size: float, color: Color) ->
 		&"absolution":
 			_canvas.draw_circle(Vector2(0, 1.2), 2.6, color)
 			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -4.5), Vector2(2.3, 0), Vector2(-2.3, 0)]), color)
-		&"coeur_cloche":
-			heart.call(Vector2(0, 1), 0.85)
-			_canvas.draw_arc(Vector2(0, 0.5), 5.0, PI * 1.15, PI * 1.85, 8, color, 1.0)
-		&"source_vive":
-			_canvas.draw_circle(Vector2(0, 1.5), 3.0, color)
-			_canvas.draw_rect(Rect2(-1, -4, 2, 3), color)
-			for side in [-1.0, 1.0]:
-				_canvas.draw_circle(Vector2(side * 4.2, -2.5), 0.9, color)
-		&"lame_sainte":
-			_canvas.draw_line(Vector2(0, 4.5), Vector2(0, -4.5), color, 1.5)
-			_canvas.draw_line(Vector2(-3, 1.5), Vector2(3, 1.5), color, 1.2)
-			_canvas.draw_arc(Vector2(0, -3), 2.2, 0.0, TAU, 10, color, 0.7)
-		&"coup_de_grace":
-			_canvas.draw_line(Vector2(-4, -4), Vector2(4, 4), color, 1.5)
-			_canvas.draw_line(Vector2(4, -4), Vector2(-4, 4), color, 1.5)
-		&"ardeur":
-			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -5), Vector2(2.2, -1), Vector2(3.2, 2), Vector2(0, 4.5), Vector2(-3.2, 2), Vector2(-1.4, -0.5)]), color)
-		&"illumination":
-			star.call(8, 4.8, 1.8)
-		&"rempart":
-			shield.call()
-			_canvas.draw_line(Vector2(-3.5, -1.5), Vector2(3.5, -1.5), Color(0, 0, 0, 0.6), 1.0)
-		&"contre":
-			for side in [-1.0, 1.0]:
-				_canvas.draw_line(Vector2(side * 4.5, -3), Vector2(side * 0.8, 0), color, 1.3)
-				_canvas.draw_line(Vector2(side * 0.8, 0), Vector2(side * 4.5, 3), color, 1.3)
-		&"vent_arriere":
-			for row in 3:
-				_canvas.draw_line(Vector2(-4 + row, -3 + row * 3), Vector2(4 - row, -3 + row * 3), color, 1.1)
-		&"pied_sur":
-			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-2.5, -4.5), Vector2(1, -4.5), Vector2(1, 1), Vector2(4.5, 2), Vector2(4.5, 4), Vector2(-2.5, 4)]), color)
-		&"grace":
-			_canvas.draw_arc(Vector2(0, -3), 3.5, PI, TAU, 10, color, 1.0)
-			_canvas.draw_circle(Vector2(0, 1.5), 2.6, color)
-		&"litanie":
-			for note in [Vector2(-2, 3), Vector2(2.5, 2)]:
-				_canvas.draw_circle(note, 1.5, color)
-				_canvas.draw_line(note + Vector2(1.3, 0), note + Vector2(1.3, -6), color, 1.0)
-			_canvas.draw_line(Vector2(-0.7, -3), Vector2(3.8, -4), color, 1.2)
 	_canvas.draw_set_transform(Vector2(0, _lift()))
 
 
@@ -878,7 +839,7 @@ func _draw_medallion(id: StringName, at: Vector2, arsenal: Arsenal) -> void:
 	_canvas.draw_circle(at, GIGAN_RADIUS, INK)
 	_canvas.draw_circle(at, GIGAN_RADIUS - 1.5, Color("#c98a3a") if worn else Color("#8a6a4a"))
 	_canvas.draw_arc(at, GIGAN_RADIUS - 3.5, 0.0, TAU, 20, Color(INK, 0.5), 0.6)
-	_canvas.draw_string(Fonts.TITLE, at + Vector2(-GIGAN_RADIUS, 4.5), Gigans.short(id).left(1), HORIZONTAL_ALIGNMENT_CENTER, GIGAN_RADIUS * 2.0, 13, INK)
+	_canvas.draw_string(Fonts.TITLE, at + Vector2(-GIGAN_RADIUS, 4.5), Lang.t(Gigans.short(id).left(1)), HORIZONTAL_ALIGNMENT_CENTER, GIGAN_RADIUS * 2.0, 13, INK)
 	if worn:
 		_canvas.draw_arc(at, GIGAN_RADIUS + 1.2, 0.0, TAU, 24, RED_INK, 1.2)
 
@@ -944,7 +905,7 @@ func _draw_memory(arsenal: Arsenal) -> void:
 	var goal := objective(arsenal)
 	_paragraph(LEFT.position + Vector2(12, 56), goal, INK, LEFT.size.x - 24)
 	var rooms := _memories(arsenal)
-	var first := LEFT.position.y + 66 + _font().get_multiline_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, LEFT.size.x - 24, 11).y
+	var first := LEFT.position.y + 66 + _font().get_multiline_string_size(Lang.t(goal), HORIZONTAL_ALIGNMENT_LEFT, LEFT.size.x - 24, 11).y
 	_text(Vector2(LEFT.position.x + 12, first - 2), "Souvenirs : %d / %d" % [rooms.size(), Souvenir.TITLES.size()], RED_INK, 10)
 	var row := 11.0
 	var shown := int((LEFT.end.y - 18 - first) / row)  # the list scrolls with the cursor
@@ -978,7 +939,7 @@ func _draw_map_page() -> void:
 	for side in [-1.0, 1.0]:
 		var end := Vector2(SPINE + side * 90, band.get_center().y)
 		_canvas.draw_colored_polygon(PackedVector2Array([end, end + Vector2(side * 8, -7.5), end + Vector2(side * 5, 0), end + Vector2(side * 8, 7.5)]), PAPER_SHADE.darkened(0.1))
-	_canvas.draw_string(Fonts.TITLE, Vector2(band.position.x, band.end.y - 3), "Carte de Sainte-Vesprée", HORIZONTAL_ALIGNMENT_CENTER, band.size.x, 14, RED_INK)
+	_canvas.draw_string(Fonts.TITLE, Vector2(band.position.x, band.end.y - 3), Lang.t("Carte de Sainte-Vesprée"), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, 14, RED_INK)
 	# The frame round the map: a double rule with gilt corners.
 	_canvas.draw_rect(MAP_RECT.grow(3.0), Color(INK, 0.75), false, 1.0)
 	_canvas.draw_rect(MAP_RECT.grow(1.0), Color(INK, 0.4), false, 0.5)
@@ -1028,7 +989,7 @@ func _draw_map() -> void:
 		var area: Rect2 = _map_area(rooms[path], offset)
 		var ink: Color = WorldMap.ZONES[rooms[path].zone].ink
 		_dotted_rect(area, Color(ink, 0.6))
-		_map_view.draw_string(_font(), area.get_center() + Vector2(-3, 4), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.7))
+		_map_view.draw_string(_font(), area.get_center() + Vector2(-3, 4), Lang.t("?"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.7))
 	var zones := {}
 	for path: String in seen:
 		var room: Dictionary = rooms[path]
@@ -1047,8 +1008,8 @@ func _draw_map() -> void:
 	for name: String in zones:
 		var area: Rect2 = zones[name]
 		var at := Vector2(area.get_center().x, area.position.y - 3 if area.position.y > 14.0 else area.position.y + 13)
-		_map_view.draw_string_outline(Fonts.TITLE, at - Vector2(100, 0), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 12, 3, Color(PAPER, 0.9))
-		_map_view.draw_string(Fonts.TITLE, at - Vector2(100, 0), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 12, INK)
+		_map_view.draw_string_outline(Fonts.TITLE, at - Vector2(100, 0), Lang.t(name), HORIZONTAL_ALIGNMENT_CENTER, 200, 12, 3, Color(PAPER, 0.9))
+		_map_view.draw_string(Fonts.TITLE, at - Vector2(100, 0), Lang.t(name), HORIZONTAL_ALIGNMENT_CENTER, 200, 12, INK)
 	for pin in player.arsenal.pins:
 		_draw_pin(offset + Vector2(pin.x, pin.y) * _map_zoom, pin.kind, _map_view)
 	if player.room != null:
@@ -1150,8 +1111,8 @@ func _draw_hints() -> void:
 	if chapter == ARSENAL:
 		hint = "%s / %s : chapitre   ·   Saut : main A   ·   Attaque : main B" % [ControllerGlyphs.label(&"page_prev", family), ControllerGlyphs.label(&"page_next", family)]
 	hint += "   ·   %s : fermer" % ControllerGlyphs.label(&"book", family)
-	_canvas.draw_string_outline(_font(), Vector2(0, 264), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 11, 3, Color.BLACK)
-	_canvas.draw_string(_font(), Vector2(0, 264), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 11, LIGHT)
+	_canvas.draw_string_outline(_font(), Vector2(0, 264), Lang.t(hint), HORIZONTAL_ALIGNMENT_CENTER, 480, 11, 3, Color.BLACK)
+	_canvas.draw_string(_font(), Vector2(0, 264), Lang.t(hint), HORIZONTAL_ALIGNMENT_CENTER, 480, 11, LIGHT)
 
 
 ## Weapon tints are HDR (bright for the glow); on paper they are inked darker.
@@ -1170,8 +1131,8 @@ func _font() -> Font:
 
 
 func _text(at: Vector2, text: String, color: Color, size := 11, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	_canvas.draw_string(_font(), at, text, align, width, size, color)
+	_canvas.draw_string(_font(), at, Lang.t(text), align, width, size, color)
 
 
 func _paragraph(at: Vector2, text: String, color: Color, width: float, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	_canvas.draw_multiline_string(_font(), at, text, align, width, 11, -1, color)
+	_canvas.draw_multiline_string(_font(), at, Lang.t(text), align, width, 11, -1, color)

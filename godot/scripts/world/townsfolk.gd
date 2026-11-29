@@ -107,7 +107,7 @@ func _ready() -> void:
 	_sprite.play(&"idle")
 	_sprite.modulate = person.get("tint", Color.WHITE)
 	add_child(_sprite)
-	_prompt.text = "Haut : parler"
+	_prompt.text = Lang.t("Haut : parler")
 	_prompt.add_theme_font_size_override(&"font_size", 9)
 	_prompt.position = Vector2(-30, -48)
 	_prompt.modulate = NAME_COLOR

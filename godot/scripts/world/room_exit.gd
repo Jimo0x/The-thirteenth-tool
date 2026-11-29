@@ -77,8 +77,9 @@ func _refusal(arsenal: Arsenal) -> String:
 	var part: Dictionary = BossRemains.PARTS[requires]
 	if part.ability in arsenal.found:
 		return ""
-	var origin: String = part.origin
-	return "Les chaînes tiennent.\nIl te faut : %s, %s." % [part.title, origin[0].to_lower() + origin.substr(1)]
+	# Translated before the capital is dropped: the lowered name is no longer a key.
+	var origin := Lang.t(part.origin)
+	return "Les chaînes tiennent.\nIl te faut : %s, %s." % [Lang.t(part.title), origin[0].to_lower() + origin.substr(1)]
 
 
 func _turn_back(player: Player, message: String) -> void:

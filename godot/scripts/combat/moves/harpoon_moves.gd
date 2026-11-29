@@ -61,6 +61,8 @@ func start(input: MotorInput) -> void:
 	if has(&"grapple") and (input.up or not player.is_on_floor()):
 		var facing := int(input.right) - int(input.left)
 		_ring = GrappleRing.pick(player, reach(), facing if facing != 0 else player.motor.facing)
+	if Settings.aim_assist and _ring == null:
+		_angle = _assisted_angle()
 	_animation = &"harpoon"
 	_busy_left = LASH_TIME
 	Sound.play(&"lash")
@@ -120,6 +122,21 @@ func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _releas
 		return
 	_cord.extent = 0.0
 	_animation = &""
+
+
+## Bends the throw toward the nearest living Redite ahead and in reach, within the up/down arc
+## the harpoon can take; keeps the player's own aim when there is none.
+func _assisted_angle() -> float:
+	var facing := player.motor.facing
+	var best := _angle
+	var best_distance := reach()
+	for enemy: Enemy in player.get_tree().get_nodes_in_group(&"enemy"):
+		var offset := enemy.global_position - player.global_position
+		if enemy.is_dead() or offset.x * facing <= 0.0 or offset.length() > best_distance:
+			continue
+		best_distance = offset.length()
+		best = clampf(atan2(offset.y, absf(offset.x)), UP_ANGLE, -UP_ANGLE)
+	return best
 
 
 func _lash_hits() -> void:

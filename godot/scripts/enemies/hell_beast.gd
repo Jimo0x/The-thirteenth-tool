@@ -31,6 +31,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 48.0
 const TITLE := "La Bête de Cierge"
+const LAST_WORDS := "Je devais souffler les cierges. J'ai couru aux cris du marais, et la chapelle a brûlé derrière moi."
 ## The attacks it cycles through, per phase.
 const ATTACKS := [[&"breath", &"pillars"], [&"breath", &"charge", &"pillars"], [&"rain", &"charge", &"breath", &"pillars"]]
 
@@ -50,6 +51,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

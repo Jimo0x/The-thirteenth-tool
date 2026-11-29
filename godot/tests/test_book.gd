@@ -149,7 +149,7 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	made[0].add_child(book)
 	player.arsenal.give_weapon(&"bow")
 	player.arsenal.cire = 1
-	player.arsenal.give_gigan(&"battant")
+	player.arsenal.give_gigan(&"corde_longue")
 	await t.process_frame
 	await _tap_frames(&"book")
 	t.ok(book.is_open() and t.paused, "the book opens and pauses")
@@ -159,7 +159,7 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	await _tap_frames(&"page_next")
 	t.eq(book.chapter, Book.GIGANS, "the next page is the Gigans")
 	await _tap_frames(&"jump")
-	t.ok(player.arsenal.wears(&"battant"), "jump wears the Gigan under the cursor")
+	t.ok(player.arsenal.wears(&"corde_longue"), "jump wears the Gigan under the cursor")
 	await _tap_frames(&"move_right")
 	await _tap_frames(&"jump")
 	t.eq(player.arsenal.gigans_worn.size(), 1, "an unfound Gigan cannot be worn")
@@ -312,12 +312,17 @@ func test_the_rose_forks_and_its_capstone_needs_either_side() -> void:
 	t.ok(arsenal.learn(&"bourreau"), "one side of the fork opens the capstone")
 	var fresh := Arsenal.new()
 	fresh.cire = 20
-	t.ok(not fresh.can_learn(&"lame_sainte"), "the rim waits on the capstone")
-	arsenal.cire = 3
-	t.ok(arsenal.learn(&"lame_sainte"), "past the capstone, the rim forks")
-	t.eq(Skills.ALL.size(), 42, "six petals of seven")
+	t.ok(not fresh.can_learn(&"bourreau"), "the capstone waits on the fork")
+	t.eq(Skills.ALL.size(), 30, "six petals of five")
 	for branch in Skills.BRANCHES.size():
-		t.eq(Skills.in_branch(branch).size(), 7, "%s has seven skills" % Skills.BRANCHES[branch].name)
+		t.eq(Skills.in_branch(branch).size(), 5, "%s has five skills" % Skills.BRANCHES[branch].name)
+
+
+func test_a_save_from_before_the_rim_was_taken_out_gets_its_cire_back() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.load_dict({skills = [&"tranchant", &"lame_sainte"], cire = 2})
+	t.eq(arsenal.skills, [&"tranchant"] as Array[StringName], "the retired skill is dropped")
+	t.eq(arsenal.cire, 2 + Arsenal.RETIRED_SKILL_COST, "and its Cire refunded")
 
 
 func test_delivering_gives_cire() -> void:

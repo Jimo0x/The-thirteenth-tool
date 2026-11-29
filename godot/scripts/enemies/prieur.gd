@@ -30,6 +30,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 60.0
 const TITLE := "Le Prieur Ailé"
+const LAST_WORDS := "J'ai mis le Clou dans le bronze pour qu'elle porte jusqu'aux morts. Ma fille… c'est toi qu'elle a entendue."
 ## His music: the belfry's own clock, then the fight hardens.
 const TRACKS: Array[StringName] = [&"prieur", &"prieur_2", &"prieur_3"]
 
@@ -48,6 +49,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

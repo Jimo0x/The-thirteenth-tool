@@ -100,8 +100,8 @@ func _draw_shop() -> void:
 	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	_canvas.draw_rect(box, Color(0.05, 0.03, 0.03, 0.94))
 	_canvas.draw_rect(box, Color(GOLD, 0.6), false, 1.0)
-	_canvas.draw_string(Fonts.TITLE, box.position + Vector2(0, 24), keeper.get_slice(",", 0), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 18, GOLD)
-	_canvas.draw_multiline_string(font, box.position + Vector2(14, 42), greeting, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 28, 10, -1, Color(INK, 0.8))
+	_canvas.draw_string(Fonts.TITLE, box.position + Vector2(0, 24), Lang.t(keeper.get_slice(",", 0)), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 18, GOLD)
+	_canvas.draw_multiline_string(font, box.position + Vector2(14, 42), Lang.t(greeting), HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 28, 10, -1, Color(INK, 0.8))
 	var wares: Array = WARES[counter]
 	for i in wares.size():
 		var ware: Dictionary = wares[i]
@@ -109,9 +109,9 @@ func _draw_shop() -> void:
 		var dear: bool = sold(ware) or _player.arsenal.bronze < ware.price
 		var color := (GOLD if i == _cursor else INK) if not dear else DIM
 		var label: String = ("›  %s" if i == _cursor else "   %s") % ware.name
-		_canvas.draw_string(font, Vector2(box.position.x + 18, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+		_canvas.draw_string(font, Vector2(box.position.x + 18, y), Lang.t(label), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
 		var price := "Vendu" if sold(ware) else "%d Bronze" % ware.price
-		_canvas.draw_string(font, Vector2(box.position.x, y), price, HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 18, 11, color)
+		_canvas.draw_string(font, Vector2(box.position.x, y), Lang.t(price), HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 18, 11, color)
 	var chosen: Dictionary = wares[_cursor]
-	_canvas.draw_string(font, Vector2(box.position.x, box.end.y - 34), chosen.text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, Color(INK, 0.85))
-	_canvas.draw_string(font, Vector2(box.position.x, box.end.y - 14), "Bronze : %d   ·   Saut : acheter   ·   Attaque : partir" % _player.arsenal.bronze, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 9, DIM)
+	_canvas.draw_string(font, Vector2(box.position.x, box.end.y - 34), Lang.t(chosen.text), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, Color(INK, 0.85))
+	_canvas.draw_string(font, Vector2(box.position.x, box.end.y - 14), Lang.t("Bronze : %d   ·   Saut : acheter   ·   Attaque : partir" % _player.arsenal.bronze), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 9, DIM)

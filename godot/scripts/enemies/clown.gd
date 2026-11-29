@@ -13,6 +13,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 48.0
 const TITLE := "Le Clown"
+const LAST_WORDS := "Rideau. Enfin, rideau."
 ## The faces he can wear: bestiary id -> scene. Only those Ysolde has beaten ("boss:<id>").
 const MASKS := {
 	&"cocher": "res://scenes/enemies/cocher.tscn",
@@ -61,6 +62,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

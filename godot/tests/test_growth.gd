@@ -42,6 +42,12 @@ func test_bringing_down_a_boss_raises_ysolde_s_level() -> void:
 	mare.take_hit(100000, 0.0)
 	await t.physics_frames(2)
 	t.eq(game.player.arsenal.rank, 2, "one boss down, level 2")
+	var card := game.find_children("*", "BossFall", false, false)
+	t.eq(card.size(), 1, "its fall is struck on screen")
+	if not card.is_empty():
+		t.eq(card[0].title, Nightmare.TITLE, "under its name")
+		t.eq(card[0].last_words, Nightmare.LAST_WORDS, "with its last words")
+		t.ok("Niveau 2" in card[0].rewards and card[0].rewards.size() >= 3, "and what she takes, on one line: %s" % [card[0].rewards])
 	game.queue_free()
 	await t.process_frame
 	var again: Game = load("res://scenes/game.tscn").instantiate()

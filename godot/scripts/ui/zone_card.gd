@@ -14,9 +14,9 @@ var _time := 0.0
 var _canvas := Control.new()
 
 
-## A zone left before its card faded takes its card with it.
+## A zone left before its card faded takes its card with it; a boss's fall card gives way too.
 static func strike(parent: Node, zone_data: Dictionary) -> ZoneCard:
-	for earlier in parent.get_children().filter(func(node: Node) -> bool: return node is ZoneCard):
+	for earlier in parent.get_children().filter(func(node: Node) -> bool: return node is ZoneCard or node is BossFall):
 		earlier.queue_free()
 	var card := ZoneCard.new()
 	card.zone = zone_data
@@ -53,14 +53,14 @@ func _draw_card() -> void:
 	for k in 10:  # a dark band behind the words, fading out at both ends
 		var strip := Rect2(width * k / 10.0, y - 26.0, width / 10.0 + 0.5, 52.0)
 		_canvas.draw_rect(strip, Color(0, 0, 0, 0.5 * alpha * sin(PI * (k + 0.5) / 10.0)))
-	var title_width := Fonts.TITLE.get_string_size(zone.hour, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y), zone.hour, HORIZONTAL_ALIGNMENT_CENTER, width, 20, 4, Color(0.03, 0.02, 0.03, alpha))
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), zone.hour, HORIZONTAL_ALIGNMENT_CENTER, width, 20, Color(GOLD, alpha))
+	var title_width := Fonts.TITLE.get_string_size(Lang.t(zone.hour), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y), Lang.t(zone.hour), HORIZONTAL_ALIGNMENT_CENTER, width, 20, 4, Color(0.03, 0.02, 0.03, alpha))
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), Lang.t(zone.hour), HORIZONTAL_ALIGNMENT_CENTER, width, 20, Color(GOLD, alpha))
 	for side in [-1.0, 1.0]:
 		var from := Vector2(width / 2.0 + side * (title_width / 2.0 + 8.0), y - 6.0)
 		_canvas.draw_line(from, from + Vector2(side * 50.0, 0), Color(BRONZE, 0.7 * alpha), 0.5)
 		_canvas.draw_colored_polygon(Hud.diamond(from + Vector2(side * 53.0, 0), 1.6), Color(BRONZE, alpha))
 	var font := _canvas.get_theme_default_font()
-	_canvas.draw_string(font, Vector2(0, y + 12.0), zone.name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, width, 8, Color(BRONZE, alpha))
-	_canvas.draw_string_outline(font, Vector2(0, y + 24.0), zone.line, HORIZONTAL_ALIGNMENT_CENTER, width, 10, 3, Color(0, 0, 0, alpha))
-	_canvas.draw_string(font, Vector2(0, y + 24.0), zone.line, HORIZONTAL_ALIGNMENT_CENTER, width, 10, Color(INK, alpha))
+	_canvas.draw_string(font, Vector2(0, y + 12.0), Lang.t(zone.name).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, width, 8, Color(BRONZE, alpha))
+	_canvas.draw_string_outline(font, Vector2(0, y + 24.0), Lang.t(zone.line), HORIZONTAL_ALIGNMENT_CENTER, width, 10, 3, Color(0, 0, 0, alpha))
+	_canvas.draw_string(font, Vector2(0, y + 24.0), Lang.t(zone.line), HORIZONTAL_ALIGNMENT_CENTER, width, 10, Color(INK, alpha))

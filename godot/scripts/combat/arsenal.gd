@@ -7,6 +7,9 @@ extends RefCounted
 signal changed
 
 const START_NOTCHES := 3
+## The rim of the rose (twelve skills, all costing 3) was taken out on 2026-11-29: a save that
+## still holds them gets the Cire back.
+const RETIRED_SKILL_COST := 3
 ## Sips in the gourd at the start; each Larme de cierge found adds one, up to FLASK_MAX.
 const FLASK_BASE := 2
 const FLASK_MAX := 6
@@ -98,7 +101,9 @@ func load_dict(data: Dictionary) -> void:
 	cire = maxi(0, data.get("cire", 0))
 	felure = clampi(data.get("felure", 0), 0, FELURE_MAX)
 	delivered = maxi(0, data.get("delivered", 0))
-	skills.assign(data.get("skills", []).filter(func(id: StringName) -> bool: return Skills.ALL.has(id)))
+	var saved_skills: Array = data.get("skills", [])
+	skills.assign(saved_skills.filter(func(id: StringName) -> bool: return Skills.ALL.has(id)))
+	cire += RETIRED_SKILL_COST * (saved_skills.size() - skills.size())
 	techniques.assign(data.get("techniques", []).filter(func(id: StringName) -> bool: return Techniques.ALL.has(id)))
 	technique = data.get("technique", &"") if data.get("technique", &"") in techniques else &""
 	seen.assign(data.get("seen", []).filter(func(id: StringName) -> bool: return Bestiary.ALL.has(id)))
@@ -316,12 +321,19 @@ func give_next_gigan() -> StringName:
 	return &""
 
 
-## What a felled boss or champion leaves: a notch more and the next Gigan. Returns what to say.
-func reward_gigan() -> String:
-	notches += 1
+## What a felled boss or champion leaves: the next Gigan, and from a boss a notch more (notches stay
+## scarce so that wearing one Gigan means leaving another). Returns what to say.
+func reward_gigan(notch := true) -> String:
+	if notch:
+		notches += 1
 	var id := give_next_gigan()
 	changed.emit()
-	return "+1 cran" if id == &"" else "%s · +1 cran" % Gigans.ALL[id].name
+	var said: Array[String] = []
+	if id != &"":
+		said.append(Gigans.ALL[id].name)
+	if notch:
+		said.append("+1 cran")
+	return " · ".join(said)
 
 
 func notches_used() -> int:
@@ -348,14 +360,6 @@ func wears(id: StringName) -> bool:
 func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 	var multiplier := 1.0
 	if weapon_id != &"technique" and has_skill(&"tranchant"):
-		multiplier *= 1.1
-	if weapon_id != &"technique" and has_skill(&"lame_sainte"):
-		multiplier *= 1.15
-	if weapon_id == &"sword" and wears(&"battant"):
-		multiplier *= 1.15
-	if weapon_id == &"axe" and wears(&"poing_bronze"):
-		multiplier *= 1.2
-	if wears(&"fonte"):
 		multiplier *= 1.1
 	if health_ratio < 0.3 and wears(&"cloche_felee"):
 		multiplier *= 1.4

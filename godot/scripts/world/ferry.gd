@@ -35,7 +35,7 @@ static func open(arsenal: Arsenal) -> bool:
 
 func _ready() -> void:
 	super()
-	_prompt.text = "Haut : le passeur"
+	_prompt.text = Lang.t("Haut : le passeur")
 	_ferryman.sprite_frames = SpriteSheet.build([{name = &"idle", texture = load(Townsfolk.FOLK + "oldman.png"), count = 8, fps = 4.0, loop = true}], Townsfolk.BODY_HEIGHT)
 	_ferryman.centered = false
 	_ferryman.offset = -Vector2(SpriteSheet.ANCHOR)

@@ -30,6 +30,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 56.0
 const TITLE := "L'Ange du Vitrail"
+const LAST_WORDS := "Douze, toujours douze. Le treizième, sonneuse, ce n'est pas à moi de le compter."
 
 var _thrown := false
 
@@ -45,6 +46,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

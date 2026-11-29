@@ -113,7 +113,7 @@ func _draw_unread(chapters: Array, at: Vector2) -> void:
 	var glow := 0.6 + 0.4 * sin(_time * 4.0)
 	_canvas.draw_colored_polygon(diamond(at, 2.2), OUTLINE)
 	_canvas.draw_colored_polygon(diamond(at, 1.6), Color(HEALTH_LIGHT, glow))
-	var label := "Livre (%s) : %s" % [ControllerGlyphs.label(&"book", InputDevice.family), ", ".join(chapters)]
+	var label := "Livre (%s) : %s" % [ControllerGlyphs.label(&"book", InputDevice.family), ", ".join(chapters.slice(0, 2).map(Lang.t)) + (" …" if chapters.size() > 2 else "")]
 	_text(at + Vector2(4, 2.4), label, INK, HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 
@@ -268,10 +268,10 @@ func _draw_boss() -> void:
 	var view := _canvas.size
 	var bar := Rect2(Vector2((view.x - BOSS_BAR.x) / 2.0, view.y - 10), BOSS_BAR)
 	var name := boss.title()
-	var width := Fonts.TITLE.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_FONT_SIZE).x
+	var width := Fonts.TITLE.get_string_size(Lang.t(name), HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_FONT_SIZE).x
 	var name_y := bar.position.y - 4
-	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), name, HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE, 3, OUTLINE)
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), name, HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE, BRONZE_LIGHT)
+	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), Lang.t(name), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE, 3, OUTLINE)
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), Lang.t(name), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE, BRONZE_LIGHT)
 	for side in [-1.0, 1.0]:  # fine rules either side of the name, with a stud per phase
 		var from := Vector2(view.x / 2.0 + side * (width / 2.0 + 5.0), name_y - 3.5)
 		_canvas.draw_line(from, from + Vector2(side * 36.0, 0), Color(BRONZE_METAL, 0.7), FINE)
@@ -308,9 +308,9 @@ func _draw_champion() -> void:
 		var bar := Rect2(Vector2((view.x - BOSS_BAR.x * 0.7) / 2.0, view.y - 10), Vector2(BOSS_BAR.x * 0.7, BOSS_BAR.y))
 		var name_y := bar.position.y - 4
 		var tint := Color("#ff5a3a") if champion.enraged else Color("#e07a2a")
-		_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, 3, OUTLINE)
-		_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), champion.title(), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, BRONZE_LIGHT)
-		var width := Fonts.TITLE.get_string_size(champion.title(), HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_FONT_SIZE - 2).x
+		_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, name_y), Lang.t(champion.title()), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, 3, OUTLINE)
+		_canvas.draw_string(Fonts.TITLE, Vector2(0, name_y), Lang.t(champion.title()), HORIZONTAL_ALIGNMENT_CENTER, view.x, BOSS_FONT_SIZE - 2, BRONZE_LIGHT)
+		var width := Fonts.TITLE.get_string_size(Lang.t(champion.title()), HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_FONT_SIZE - 2).x
 		for side in [-1.0, 1.0]:  # its frame: fine rules either side of the name, studs at the bar's ends
 			var from := Vector2(view.x / 2.0 + side * (width / 2.0 + 5.0), name_y - 3.5)
 			_canvas.draw_line(from, from + Vector2(side * 24.0, 0), Color(BRONZE_METAL, 0.7), FINE)
@@ -325,8 +325,8 @@ func _draw_champion() -> void:
 
 func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment, width: float) -> void:
 	var font := _canvas.get_theme_default_font()
-	_canvas.draw_string_outline(font, at, text, align, width, FONT_SIZE, 3, OUTLINE)
-	_canvas.draw_string(font, at, text, align, width, FONT_SIZE, color)
+	_canvas.draw_string_outline(font, at, Lang.t(text), align, width, FONT_SIZE, 3, OUTLINE)
+	_canvas.draw_string(font, at, Lang.t(text), align, width, FONT_SIZE, color)
 
 
 static func diamond(centre: Vector2, radius: float) -> PackedVector2Array:

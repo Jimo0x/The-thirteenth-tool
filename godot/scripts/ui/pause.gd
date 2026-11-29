@@ -131,7 +131,7 @@ func _draw_menu() -> void:
 	var rule_y := PANEL.end.y - 24
 	_menu.draw_line(Vector2(PANEL.position.x + 30, rule_y), Vector2(PANEL.end.x - 30, rule_y), Color(BRONZE, 0.4), 0.5)
 	_menu.draw_colored_polygon(Hud.diamond(Vector2(PANEL.get_center().x, rule_y), 1.8), BRONZE)
-	_menu.draw_string(font, Vector2(PANEL.position.x + 10, PANEL.end.y - 10), _description(arsenal), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 20, FONT_SIZE, INK)
+	_menu.draw_string(font, Vector2(PANEL.position.x + 10, PANEL.end.y - 10), Lang.t(_description(arsenal)), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 20, FONT_SIZE, INK)
 
 
 ## Where Ysolde is, and what the night has made of her: her level, the Fêlure, the Délivrés,
@@ -146,7 +146,7 @@ func _draw_night(font: Font, arsenal: Arsenal) -> void:
 	at.y += ROW_HEIGHT + 3
 	for line in [["Niveau", str(arsenal.rank)], ["Délivrés", str(arsenal.delivered)], ["Cire", str(arsenal.cire)], ["Bronze", str(arsenal.bronze)], ["Compétences", "%d / %d" % [arsenal.skills.size(), Skills.ALL.size()]]]:
 		_text(font, at, line[0], DIM)
-		_menu.draw_string(font, Vector2(at.x, at.y), line[1], HORIZONTAL_ALIGNMENT_RIGHT, PANEL.end.x - at.x - 14, FONT_SIZE, INK)
+		_menu.draw_string(font, Vector2(at.x, at.y), Lang.t(line[1]), HORIZONTAL_ALIGNMENT_RIGHT, PANEL.end.x - at.x - 14, FONT_SIZE, INK)
 		at.y += ROW_HEIGHT - 1
 	at.y += 3
 	_text(font, at, "Fêlure", DIM)
@@ -172,8 +172,8 @@ func _draw_panel() -> void:
 
 ## A section's name in small bronze letters over a fine rule.
 func _heading(font: Font, at: Vector2, text: String) -> void:
-	_menu.draw_string(font, at, text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, BRONZE)
-	var width := font.get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	_menu.draw_string(font, at, Lang.t(text).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, BRONZE)
+	var width := font.get_string_size(Lang.t(text).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	_menu.draw_line(at + Vector2(0, 2.5), at + Vector2(width, 2.5), Color(BRONZE, 0.5), 0.5)
 
 
@@ -192,5 +192,5 @@ func _description(_arsenal: Arsenal) -> String:
 
 
 func _text(font: Font, at: Vector2, text: String, color: Color) -> void:
-	_menu.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color.BLACK)
-	_menu.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+	_menu.draw_string_outline(font, at, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color.BLACK)
+	_menu.draw_string(font, at, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)

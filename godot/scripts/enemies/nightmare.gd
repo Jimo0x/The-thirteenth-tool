@@ -38,6 +38,7 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 56.0
 const TITLE := "La Jument de Minuit"
+const LAST_WORDS := "Ils ont tiré le verrou sur moi. Moi, je l'aurais rattrapé."
 const WIND_ATTACKS := [&"gust", &"gale", &"tornado"]
 ## What follows each rear, per phase.
 const ATTACKS := [[&"gallop", &"gust"], [&"gallop", &"tornado", &"gallop", &"stamp"], [&"gallop", &"gale", &"tornado", &"gallop", &"gust"]]
@@ -61,6 +62,10 @@ func _ready() -> void:
 
 func title() -> String:
 	return TITLE
+
+
+func last_words() -> String:
+	return LAST_WORDS
 
 
 func epithet() -> String:

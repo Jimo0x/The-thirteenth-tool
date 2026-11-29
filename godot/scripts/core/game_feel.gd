@@ -18,11 +18,11 @@ func hit_stop(duration := 0.06) -> void:
 	_hit_stop_end = maxi(_hit_stop_end, now + int(duration * 1000.0))
 	if running:
 		return
-	Engine.time_scale = hit_stop_time_scale
+	Engine.time_scale = hit_stop_time_scale * Settings.GAME_SPEEDS[Settings.game_speed]
 	# Wall-clock end time: a scaled timer would last 20x longer.
 	while Time.get_ticks_msec() < _hit_stop_end:
 		await get_tree().process_frame
-	Engine.time_scale = 1.0
+	Engine.time_scale = Settings.GAME_SPEEDS[Settings.game_speed]
 
 
 func shake(strength: float, duration: float) -> void:

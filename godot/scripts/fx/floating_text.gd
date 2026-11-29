@@ -8,7 +8,7 @@ const LIFETIME := 0.8
 
 static func spawn(parent: Node, at: Vector2, text: String, tint: Color, font_size := 11) -> FloatingText:
 	var label := FloatingText.new()
-	label.text = text
+	label.text = Lang.t(text)
 	label.modulate = tint
 	label.z_index = 20
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
