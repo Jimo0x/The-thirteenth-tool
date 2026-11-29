@@ -26,7 +26,7 @@ ln -sf "$(basename "$editor_bin")" "$editor_dir/godot"
 # Only the templates the export presets use: the full archive is 1.2 GB for every platform.
 templates_dir="$HOME/.local/share/godot/export_templates/$version.stable"
 mkdir -p "$templates_dir"
-for template in linux_release.x86_64; do
+for template in linux_release.x86_64 windows_release_x86_64.exe; do
   [[ -f "$templates_dir/$template" ]] && continue
   python3 "$root/tools/fetch_zip_member.py" "$base/Godot_v${tag}_export_templates.tpz" \
     "templates/$template" "$templates_dir/$template"

@@ -33,7 +33,7 @@ func _ready() -> void:
 	glow.energy = 0.5
 	add_child(glow)
 	_label = Label.new()
-	_label.text = _name()
+	_label.text = Lang.t(_name())
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.size = Vector2(160, 12)
 	_label.position = Vector2(-80, -30)
@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	var distance := player.global_position.distance_to(global_position)
 	_label.visible = distance < PICKUP_RANGE * 4.0
 	var sealed := weapon != &"" and not player.arsenal.unlocked(weapon)
-	_label.text = "Scellé · niveau %d" % Weapons.ALL[weapon].unlock if sealed else _name()
+	_label.text = Lang.t("Scellé · niveau %d" % Weapons.ALL[weapon].unlock if sealed else _name())
 	if distance > PICKUP_RANGE or sealed:
 		return
 	if weapon != &"":

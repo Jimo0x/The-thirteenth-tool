@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 func advance() -> void:
 	if line < 0 or _card >= 0.0:
 		return
-	var text: String = lines[line][1]
+	var text := Lang.t(lines[line][1])
 	if _shown < text.length():
 		_shown = text.length()
 		return
@@ -167,14 +167,14 @@ func _draw_intro() -> void:
 		return
 	# The foe's name is kept for the card struck after the words.
 	var speaker: String = lines[line][0] if lines[line][0] == YSOLDE else UNNAMED
-	var text: String = lines[line][1]
+	var text := Lang.t(lines[line][1])
 	var box := _free_corner(view)
 	_canvas.draw_rect(box, Color(0.03, 0.02, 0.04, 0.88))
 	_canvas.draw_rect(box, Color(Settings.accent_color(), 0.6), false, 1.0)
 	var color := YSOLDE_COLOR if speaker == YSOLDE else Settings.accent_color() * 1.25
-	_canvas.draw_string_outline(font, box.position + Vector2(8, 13), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color.BLACK)
-	_canvas.draw_string(font, box.position + Vector2(8, 13), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
-	_canvas.draw_multiline_string(font, box.position + Vector2(8, 28), text.substr(0, int(_shown)), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 11, -1, INK)
+	_canvas.draw_string_outline(font, box.position + Vector2(8, 13), Lang.t(speaker), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color.BLACK)
+	_canvas.draw_string(font, box.position + Vector2(8, 13), Lang.t(speaker), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+	_canvas.draw_multiline_string(font, box.position + Vector2(8, 28), Lang.t(text).substr(0, int(_shown)), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 11, -1, INK)
 	if _shown >= text.length():
 		var at := box.end - Vector2(10, 8 - 1.5 * sin(Time.get_ticks_msec() / 250.0))
 		_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -2), at + Vector2(4, -2), at + Vector2(0, 2)]), INK)
@@ -185,11 +185,11 @@ func _draw_card(font: Font, view: Vector2) -> void:
 	var alpha := clampf(minf(_card / 0.5, (CARD_TIME - _card) / 0.6), 0.0, 1.0)
 	var y := view.y - 48
 	var accent := Settings.accent_color()
-	_canvas.draw_string_outline(font, Vector2(0, y), epithet, HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, 3, Color(0, 0, 0, alpha))
-	_canvas.draw_string(font, Vector2(0, y), epithet, HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, Color(INK, alpha * 0.8))
-	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y + 26), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, 4, Color(0, 0, 0, alpha))
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, y + 26), boss_name, HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, Color(accent * 1.3, alpha))
-	var half := Fonts.TITLE.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2.0 + 14.0
+	_canvas.draw_string_outline(font, Vector2(0, y), Lang.t(epithet), HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, 3, Color(0, 0, 0, alpha))
+	_canvas.draw_string(font, Vector2(0, y), Lang.t(epithet), HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, Color(INK, alpha * 0.8))
+	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y + 26), Lang.t(boss_name), HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, 4, Color(0, 0, 0, alpha))
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, y + 26), Lang.t(boss_name), HORIZONTAL_ALIGNMENT_CENTER, view.x, 30, Color(accent * 1.3, alpha))
+	var half := Fonts.TITLE.get_string_size(Lang.t(boss_name), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2.0 + 14.0
 	for side in [-1.0, 1.0]:
 		var from := Vector2(view.x / 2.0 + side * half, y + 16)
 		_canvas.draw_line(from, from + Vector2(side * 60.0 * alpha, 0), Color(accent, alpha * 0.7), 1.0)

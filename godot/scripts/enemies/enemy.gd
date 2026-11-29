@@ -295,7 +295,7 @@ func _show_mercy_hint() -> void:
 		add_child(_mercy_hint)
 	if _mercy_hint != null:
 		_mercy_hint.visible = near
-		_mercy_hint.text = "Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer"
+		_mercy_hint.text = Lang.t("Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer")
 
 
 func _check_wall_splat() -> void:

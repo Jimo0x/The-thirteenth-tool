@@ -55,7 +55,7 @@ func _ready() -> void:
 	glow.texture_scale = 0.4
 	glow.color = COLOR / 2.0
 	add_child(glow)
-	_prompt.text = "Haut : se souvenir"
+	_prompt.text = Lang.t("Haut : se souvenir")
 	_prompt.add_theme_font_size_override(&"font_size", 9)
 	_prompt.position = Vector2(-38, -30)
 	_prompt.modulate = COLOR

@@ -161,13 +161,13 @@ func _draw_ending() -> void:
 	var size := _canvas.size
 	var font := _canvas.get_theme_default_font()
 	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, minf(0.75, _time * 2.0)))
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, 70), "La Veuve", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, GOLD)
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, 70), Lang.t("La Veuve"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, GOLD)
 	for i in _choices.size():
 		var choice: Dictionary = _choices[i]
 		var y := 112.0 + i * 24.0
 		var color := (GOLD if i == _cursor else INK) if choice.open else DIM
-		_canvas.draw_string(font, Vector2(0, y), ("›  %s  ‹" if i == _cursor else "%s") % ALL[choice.id].name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, color)
+		_canvas.draw_string(font, Vector2(0, y), Lang.t(("›  %s  ‹" if i == _cursor else "%s") % ALL[choice.id].name), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, color)
 	var chosen: Dictionary = _choices[_cursor]
 	if not chosen.open:
-		_canvas.draw_string(font, Vector2(0, 112.0 + _choices.size() * 24.0 + 8.0), chosen.why, HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, DIM)
-	_canvas.draw_string(font, Vector2(0, size.y - 16), "Saut : choisir   ·   Attaque : pas encore", HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, DIM)
+		_canvas.draw_string(font, Vector2(0, 112.0 + _choices.size() * 24.0 + 8.0), Lang.t(chosen.why), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, DIM)
+	_canvas.draw_string(font, Vector2(0, size.y - 16), Lang.t("Saut : choisir   ·   Attaque : pas encore"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, DIM)

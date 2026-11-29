@@ -61,7 +61,7 @@ func test_a_key_can_be_rebound_from_the_controls_page() -> void:
 	t.root.add_child(title)
 	await t.process_frame
 	title.page = &"settings"
-	title.cursor = 8
+	title.cursor = Title.SETTINGS.find("Commandes")
 	await _tap(&"jump")
 	t.eq(title.page, &"controls", "Commandes opens the controls page")
 	title.cursor = 7  # Parade
@@ -111,3 +111,33 @@ func test_room_sets_the_music() -> void:
 	beast.take_hit(100000, 0.0)
 	t.eq(sound.current_track(), &"crypt", "and the crypt's comes back once it is down")
 	game.queue_free()
+
+
+func test_the_language_switches_from_the_settings_and_back() -> void:
+	var settings = t.root.get_node(^"Settings")
+	var title: Title = load("res://scenes/title.tscn").instantiate()
+	t.root.add_child(title)
+	await t.process_frame
+	title.page = &"settings"
+	title.cursor = Title.SETTINGS.find("Langue")
+	await _tap(&"move_right")
+	t.eq(settings.language, 1, "right picks English")
+	t.eq(Lang.t("Retour"), "Back", "the menu now reads in English")
+	await _tap(&"move_left")
+	t.eq(settings.language, 0, "left goes back to French")
+	t.eq(Lang.t("Retour"), "Retour", "and the menu reads in French again")
+	title.queue_free()
+
+
+func test_the_game_can_be_slowed_from_the_settings() -> void:
+	var settings = t.root.get_node(^"Settings")
+	var title: Title = load("res://scenes/title.tscn").instantiate()
+	t.root.add_child(title)
+	await t.process_frame
+	title.page = &"settings"
+	title.cursor = Title.SETTINGS.find("Vitesse du jeu")
+	await _tap(&"move_left")
+	t.eq(Engine.time_scale, 0.9, "left slows the whole game")
+	await _tap(&"move_right")
+	t.eq(Engine.time_scale, 1.0, "right brings it back to full speed")
+	title.queue_free()

@@ -113,7 +113,7 @@ func _ready() -> void:
 		return
 	z_index = Room.DECO_Z + 1
 	_build_body()
-	_prompt.text = "Haut : %s" % _part.verb
+	_prompt.text = Lang.t("Haut : %s" % _part.verb)
 	_prompt.add_theme_font_size_override(&"font_size", 9)
 	_prompt.position = Vector2(-40, -48)
 	_prompt.modulate = Color(1.6, 1.3, 0.8)

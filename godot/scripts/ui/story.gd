@@ -86,7 +86,7 @@ func _ready() -> void:
 func _show(index: int) -> void:
 	slide = index
 	_shown = 0.0
-	_text.text = SLIDES[index][0]
+	_text.text = Lang.t(SLIDES[index][0])
 	_text.visible_characters = 0
 	var picture: Texture2D = SLIDES[index][1]
 	_backdrop.texture = picture
@@ -172,7 +172,7 @@ func _draw_scene() -> void:
 	if _hold > 0.0:
 		var at := Vector2(452, 252)
 		_canvas.draw_arc(at, 7.0, -PI / 2.0, -PI / 2.0 + TAU * _hold / SKIP_HOLD, 24, INK, 2.0)
-		_canvas.draw_string(font, Vector2(300, 256), "Passer", HORIZONTAL_ALIGNMENT_RIGHT, 140, 11, INK)
+		_canvas.draw_string(font, Vector2(300, 256), Lang.t("Passer"), HORIZONTAL_ALIGNMENT_RIGHT, 140, 11, INK)
 	elif _text.visible_characters >= _text.text.length():
 		var bob := Vector2(452, 258 + 1.5 * sin(_time * 4.0))
 		_canvas.draw_colored_polygon(PackedVector2Array([bob + Vector2(-4, -2), bob + Vector2(4, -2), bob + Vector2(0, 2)]), Color(INK, 0.7))

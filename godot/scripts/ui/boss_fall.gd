@@ -66,17 +66,17 @@ func _draw_card() -> void:
 		var strip := Rect2(size.x * k / 10.0, y - 30.0, size.x / 10.0 + 0.5, 82.0)
 		_canvas.draw_rect(strip, Color(0, 0, 0, 0.55 * alpha * sin(PI * (k + 0.5) / 10.0)))
 	var font := _canvas.get_theme_default_font()
-	_canvas.draw_string(font, Vector2(0, y - 18.0), "VAINCU", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(BRONZE, alpha))
-	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 4, Color(0.03, 0.02, 0.03, alpha))
-	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(GOLD, alpha))
-	var width := Fonts.TITLE.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
+	_canvas.draw_string(font, Vector2(0, y - 18.0), Lang.t("VAINCU"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(BRONZE, alpha))
+	_canvas.draw_string_outline(Fonts.TITLE, Vector2(0, y), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 4, Color(0.03, 0.02, 0.03, alpha))
+	_canvas.draw_string(Fonts.TITLE, Vector2(0, y), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(GOLD, alpha))
+	var width := Fonts.TITLE.get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
 	var stroke := clampf((_time - STRIKE_AT) / STRIKE_TIME, 0.0, 1.0)
 	if stroke > 0.0:
 		var from := Vector2((size.x - width) / 2.0, y - 5.0)
 		_canvas.draw_line(from, from + Vector2(width * stroke, -1.5 * stroke), Color(BLOOD, alpha), 1.5)
 	if last_words != "":
-		var words := "« %s »" % last_words
-		_canvas.draw_multiline_string_outline(font, Vector2(60, y + 16.0), words, HORIZONTAL_ALIGNMENT_CENTER, size.x - 120, 10, -1, 3, Color(0, 0, 0, alpha))
-		_canvas.draw_multiline_string(font, Vector2(60, y + 16.0), words, HORIZONTAL_ALIGNMENT_CENTER, size.x - 120, 10, -1, Color(INK, alpha))
-	_canvas.draw_string_outline(font, Vector2(0, y + 44.0), "  ·  ".join(rewards), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, 3, Color(0, 0, 0, alpha))
-	_canvas.draw_string(font, Vector2(0, y + 44.0), "  ·  ".join(rewards), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, Color(GOLD, alpha))
+		var words := "« %s »" % Lang.t(last_words)
+		_canvas.draw_multiline_string_outline(font, Vector2(60, y + 16.0), Lang.t(words), HORIZONTAL_ALIGNMENT_CENTER, size.x - 120, 10, -1, 3, Color(0, 0, 0, alpha))
+		_canvas.draw_multiline_string(font, Vector2(60, y + 16.0), Lang.t(words), HORIZONTAL_ALIGNMENT_CENTER, size.x - 120, 10, -1, Color(INK, alpha))
+	_canvas.draw_string_outline(font, Vector2(0, y + 44.0), Lang.t("  ·  ".join(rewards)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, 3, Color(0, 0, 0, alpha))
+	_canvas.draw_string(font, Vector2(0, y + 44.0), Lang.t("  ·  ".join(rewards)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, Color(GOLD, alpha))

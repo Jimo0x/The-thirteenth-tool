@@ -59,8 +59,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var alpha := clampf(minf(_time / FADE, (SHOT_TIME - _time) / FADE), 0.0, 1.0)
 	if _shot >= shots.size():
-		draw_string(Fonts.TITLE, Vector2(0, size.y / 2.0 - 4.0), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(GOLD, alpha))
-		draw_string(get_theme_default_font(), Vector2(0, size.y / 2.0 + 18.0), subtitle, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color(INK, alpha))
+		draw_string(Fonts.TITLE, Vector2(0, size.y / 2.0 - 4.0), Lang.t(title), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(GOLD, alpha))
+		draw_string(get_theme_default_font(), Vector2(0, size.y / 2.0 + 18.0), Lang.t(subtitle), HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color(INK, alpha))
 		return
 	var shot: Dictionary = shots[_shot]
 	var progress := _time / SHOT_TIME
@@ -71,7 +71,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, size.y - bar * 1.6, size.x, bar * 1.6), Color.BLACK)
 	var font := get_theme_default_font()
 	var width := size.x * 0.8
-	draw_multiline_string(font, Vector2((size.x - width) / 2.0, size.y - bar * 1.6 + 16.0), shot.text, HORIZONTAL_ALIGNMENT_CENTER, width, 11, -1, Color(INK, alpha))
+	draw_multiline_string(font, Vector2((size.x - width) / 2.0, size.y - bar * 1.6 + 16.0), Lang.t(shot.text), HORIZONTAL_ALIGNMENT_CENTER, width, 11, -1, Color(INK, alpha))
 
 
 ## The biome's layers, far to near, scaled to fill the screen and drifting at their own pace.

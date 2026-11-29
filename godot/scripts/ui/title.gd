@@ -18,11 +18,11 @@ const PAN_SPEED := 6.0
 const FADE := 0.6
 const MAIN := ["Jouer", "Paramètres", "Crédits", "Quitter"]
 const MAIN_WITH_SAVE := ["Continuer", "Nouvelle partie", "Paramètres", "Crédits", "Quitter"]
-const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Luminosité", "Commandes", "Revoir l'introduction", "Retour"]
+const SETTINGS := ["Musique", "Effets", "Couleur du menu", "Taille de la fenêtre", "Mise à l'échelle", "Plein écran", "Vie des boss", "Luminosité", "Langue", "Vitesse du jeu", "Commandes", "Revoir l'introduction", "Retour"]
 ## Baseline of the first row, row height and text size of each page.
 const LAYOUTS := {
 	&"main": [146.0, 20.0, 13],
-	&"settings": [100.0, 13.0, 11],
+	&"settings": [98.0, 12.0, 11],
 	&"controls": [40.0, 13.0, 11],
 	&"credits": [260.0, 18.0, 11],
 }
@@ -111,7 +111,7 @@ func _build() -> void:
 
 func _label(text: String, font_size: int, at: Vector2) -> Label:
 	var label := Label.new()
-	label.text = text
+	label.text = Lang.t(text)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override(&"font_size", font_size)
 	label.add_theme_color_override(&"font_outline_color", Color(0.03, 0.02, 0.03))
@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 		_move(1, rows)
 	elif MenuInput.up():
 		_move(-1, rows)
-	elif MenuInput.sideways() != 0 and page == &"settings" and cursor < 7:
+	elif MenuInput.sideways() != 0 and page == &"settings" and cursor <= SETTINGS.find("Vitesse du jeu"):
 		_adjust(MenuInput.sideways())
 	elif MenuInput.confirm():
 		_choose()
@@ -295,11 +295,11 @@ func _choose() -> void:
 				get_tree().quit()
 		return
 	match [page, cursor]:
-		[&"settings", 8]:
-			_open(&"controls")
-		[&"settings", 9]:
-			_leave_to(STORY)
 		[&"settings", 10]:
+			_open(&"controls")
+		[&"settings", 11]:
+			_leave_to(STORY)
+		[&"settings", 12]:
 			_open(&"main", "Paramètres")
 		[&"credits", 0]:
 			_open(&"main", "Crédits")
@@ -335,6 +335,10 @@ func _adjust(step: int) -> void:
 			Settings.boss_health_bar = not Settings.boss_health_bar
 		7:
 			Settings.brightness = clampi(Settings.brightness + step, 0, Settings.BRIGHTNESS.size() - 1)
+		8:
+			Settings.language = (Settings.language + step + Lang.LANGUAGES.size()) % Lang.LANGUAGES.size()
+		9:
+			Settings.game_speed = clampi(Settings.game_speed - step, 0, Settings.GAME_SPEEDS.size() - 1)
 		_:
 			return
 	Settings.save()
@@ -377,21 +381,21 @@ func _draw_menu() -> void:
 		_draw_arch_panel(Rect2(158, LAYOUTS[page][0] - 20, 164, _rows().size() * LAYOUTS[page][1] + 14))
 	if page != &"controls":
 		var keys := "%s : choisir   ·   %s : retour" % [ControllerGlyphs.label(&"jump", InputDevice.family), ControllerGlyphs.label(&"dash", InputDevice.family)]
-		_menu.draw_string(font, Vector2(0, 254), keys, HORIZONTAL_ALIGNMENT_CENTER, 480, 9, Color(DIM, 0.8))
+		_menu.draw_string(font, Vector2(0, 254), Lang.t(keys), HORIZONTAL_ALIGNMENT_CENTER, 480, 9, Color(DIM, 0.8))
 	if page == &"credits":
 		for i in CREDITS.size():
-			_menu.draw_string(font, Vector2(0, 118 + i * 13), CREDITS[i], HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK)
+			_menu.draw_string(font, Vector2(0, 118 + i * 13), Lang.t(CREDITS[i]), HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK)
 	if page == &"controls":
-		_menu.draw_string(font, Vector2(0, 24), "Commandes", HORIZONTAL_ALIGNMENT_CENTER, 480, 22, accent * 1.3)
+		_menu.draw_string(font, Vector2(0, 24), Lang.t("Commandes"), HORIZONTAL_ALIGNMENT_CENTER, 480, 22, accent * 1.3)
 		var hint := "Appuie sur la touche ou le bouton voulu…" if _waiting else "Choisis une action, puis appuie sur sa nouvelle touche."
-		_menu.draw_string(font, Vector2(0, 258), hint, HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK if _waiting else DIM)
+		_menu.draw_string(font, Vector2(0, 258), Lang.t(hint), HORIZONTAL_ALIGNMENT_CENTER, 480, 11, INK if _waiting else DIM)
 	var rows := _rows()
 	var top: float = LAYOUTS[page][0]
 	var row_height: float = LAYOUTS[page][1]
 	var font_size: int = LAYOUTS[page][2]
 	for i in rows.size():
 		var selected := i == cursor
-		var text: String = rows[i] + _value(i)
+		var text := Lang.t(rows[i]) + Lang.t(_value(i))
 		var y := top + i * row_height
 		var color := Color("#f3e2b8").lerp(accent, 0.25) * 1.15 if selected else DIM
 		if selected:  # warm light behind the chosen row, fading out at both ends
@@ -401,10 +405,10 @@ func _draw_menu() -> void:
 				_menu.draw_rect(strip, Color(0.55, 0.25, 0.08, 0.32 * sin(PI * (k + 0.5) / 12.0)))
 			for edge in [band.position.y, band.end.y]:
 				_menu.draw_line(Vector2(band.position.x + 18, edge), Vector2(band.end.x - 18, edge), Color(BRONZE, 0.55), 0.5)
-		_menu.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
-		_menu.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
+		_menu.draw_string_outline(font, Vector2(0, y), Lang.t(text), HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color.BLACK)
+		_menu.draw_string(font, Vector2(0, y), Lang.t(text), HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, color)
 		if selected:
-			var half := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0 + 12.0
+			var half := font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0 + 12.0
 			var sway := 2.0 * sin(_time * 4.0)
 			for side in [-1.0, 1.0]:
 				_draw_candle(Vector2(240.0 + side * (half + 2.0 + sway * 0.5), y + 1.0))
@@ -471,7 +475,7 @@ func _draw_dial() -> void:
 		var tick := centre + Vector2.from_angle(angle) * (radius - 2.0)
 		_dial.draw_line(tick, centre + Vector2.from_angle(angle) * (radius + 3.0), Color(BRONZE, 0.3), 1.0)
 		var at := centre + Vector2.from_angle(angle) * (radius - 12.0)
-		_dial.draw_string(get_theme_default_font(), at + Vector2(-12, 3), numerals[hour], HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(BRONZE, 0.14))
+		_dial.draw_string(get_theme_default_font(), at + Vector2(-12, 3), Lang.t(numerals[hour]), HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(BRONZE, 0.14))
 	var thirteenth := -PI / 2.0 - TAU / 48.0
 	var pulse := 0.5 + 0.5 * sin(_time * 1.8)
 	var mark := centre + Vector2.from_angle(thirteenth) * (radius + 0.5)
@@ -552,6 +556,10 @@ func _value(row: int) -> String:
 			return "   %s" % ("Barre visible" if Settings.boss_health_bar else "Cachée")
 		7:
 			return "   < %s >" % ("|".repeat(Settings.brightness + 1) + ".".repeat(Settings.BRIGHTNESS.size() - 1 - Settings.brightness))
+		8:
+			return "   < %s >" % Lang.LANGUAGES[Settings.language].name
+		9:
+			return "   < %d %% >" % roundi(Settings.GAME_SPEEDS[Settings.game_speed] * 100.0)
 	return ""
 
 
