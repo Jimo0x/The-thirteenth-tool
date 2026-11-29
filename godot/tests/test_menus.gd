@@ -61,7 +61,7 @@ func test_a_key_can_be_rebound_from_the_controls_page() -> void:
 	t.root.add_child(title)
 	await t.process_frame
 	title.page = &"settings"
-	title.cursor = 7
+	title.cursor = 8
 	await _tap(&"jump")
 	t.eq(title.page, &"controls", "Commandes opens the controls page")
 	title.cursor = 7  # Parade
@@ -98,7 +98,7 @@ func test_room_sets_the_music() -> void:
 	t.root.add_child(game)
 	await t.physics_frames(1)
 	var sound = t.root.get_node(^"Sound")
-	t.eq(sound.current_track(), &"explore", "the moat plays the exploration theme")
+	t.eq(sound.current_track(), &"chasm", "the chasm has its lullaby")
 	game.load_room("res://scenes/rooms/crypte_02.tscn", &"start")
 	t.eq(sound.current_track(), &"crypt", "the crypt has its own")
 	game.bosses_met.append("res://scenes/rooms/crypte_03.tscn")  # the short intro, no words

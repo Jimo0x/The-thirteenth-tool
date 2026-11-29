@@ -3,15 +3,16 @@ extends SceneTree
 
 const ROWS := [
 	["Se déplacer", [&"move_left", &"move_right"]],
-	["Viser haut / forger, grappin du Lacot", [&"move_up"]],
+	["Viser haut / forger", [&"move_up"]],
 	["Viser bas / s'accroupir, coup plongeant", [&"move_down"]],
 	["Sauter (en l'air : double saut)", [&"jump"]],
 	["Attaquer", [&"attack"]],
 	["Roulade", [&"dash"]],
 	["Parade", [&"parry"]],
+	["Harpon (relancer : projeter ; avec la Lanterne, s'accrocher aux anneaux de lumière)", [&"harpoon"]],
 	["Boire à la gourde (se soigner)", [&"heal"]],
 	["Technique spéciale (coûte de la Ferveur)", [&"technique"]],
-	["Ouvrir le Livre (armes, compétences, techniques, bestiaire, carte)", [&"book"]],
+	["Ouvrir le Livre (armes, Gigans, compétences, techniques, bestiaire, quêtes, mémoire, carte)", [&"book"]],
 	["Ouvrir la carte", [&"map"]],
 	["Changer d'arme (en plein coup : enchaînement)", [&"swap_weapon"]],
 	["Pause", [&"pause"]],

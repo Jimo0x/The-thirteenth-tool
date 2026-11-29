@@ -28,7 +28,7 @@ G...v..........................................e.#
 ##################################################"
 room_id = &"marais_02"
 biome = &"swamp"
-music = &"crypt"
+music = &"swamp"
 
 [node name="start" type="Marker2D" parent="." groups=["spawn"]]
 position = Vector2(24, 240)
@@ -38,7 +38,7 @@ position = Vector2(8, 232)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("exit")
-target_room = "res://scenes/rooms/marais_01.tscn"
+target_room = "res://scenes/rooms/marais_nid.tscn"
 target_spawn = &"from_next"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitBack"]

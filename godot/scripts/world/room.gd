@@ -8,8 +8,15 @@ const WORLD_LAYER := 1
 const HAZARD_LAYER := 1 << 5
 const BACKDROP_Z := -10
 const DECO_Z := 1
+## Solid stone is drawn over Ysolde, the foes and the blows (z 0..6): whatever pokes into a wall
+## (a cape, an axe head, the harpoon's head, a slash) disappears behind it instead of over it.
+const WALL_Z := 7
+const SPIKE_HEIGHT := 12
+## Spikes a boss's third form raises against each side of its arena, after a warning.
+const SIDE_SPIKES := 2
+const SPIKE_WARNING := 0.9
 ## Layout glyph -> Pickup kind.
-const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur", "d": &"griffes"}
+const PICKUPS := {"t": &"tear", "x": &"cire", "q": &"tourbillon", "l": &"coeur"}
 const ENTITIES := {
 	"h": preload("res://scenes/enemies/hound.tscn"),
 	"g": preload("res://scenes/enemies/ghost.tscn"),
@@ -23,9 +30,12 @@ const ENTITIES := {
 	"C": preload("res://scenes/enemies/cocher.tscn"),
 	"A": preload("res://scenes/enemies/angel.tscn"),
 	"M": preload("res://scenes/enemies/chantre.tscn"),
+	"P": preload("res://scenes/enemies/prieur.tscn"),
+	"Q": preload("res://scenes/enemies/clown.tscn"),
+	"J": preload("res://scenes/enemies/bailli.tscn"),
 }
-const BOSS_GLYPHS := "BNCA"
-const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "y": &"lacot"}
+const BOSS_GLYPHS := "BNCAPQJ"
+const RELIC_WEAPONS := {"a": &"bow", "m": &"axe", "d": &"short_sword", "S": &"spear"}
 ## The Old Dark Castle tileset (moat, crypt). Tops and fills come in left/right pairs drawn to
 ## sit side by side; the cell above a top holds the mossy cap that overhangs into the empty cell
 ## above it.
@@ -44,15 +54,15 @@ const CASTLE_TILES := {
 	spike = Color("#d9e2d4"),
 	spike_shadow = Color("#6b7c76"),
 }
-## Cobbled streets over dark earth, balcony planks (built by tools/assets/town_tiles.py).
+## Cobbled streets over brick walls, balcony planks (built by tools/assets/town_tiles.py).
 const TOWN_TILES := {
 	texture = preload("res://assets/gothicvania/town/tiles.png"),
 	top = [[Vector2i(0, 1), Vector2i(1, 1)]],
-	fill = [[Vector2i(0, 2), Vector2i(1, 2)]],
+	fill = [[Vector2i(4, 2), Vector2i(5, 2)]],
 	top_left = Vector2i(0, 1),
 	top_right = Vector2i(1, 1),
-	fill_left = Vector2i(0, 2),
-	fill_right = Vector2i(1, 2),
+	fill_left = Vector2i(4, 1),
+	fill_right = Vector2i(5, 1),
 	one_way = [Vector2i(2, 1), Vector2i(3, 1)],
 	blank = Vector2i(3, 2),
 	rim = Color("#8a6a5a"),
@@ -177,14 +187,23 @@ const BIOMES := {
 	&"swamp": {
 		tiles = SWAMP_TILES,
 		sky = Color("#2f2c1e"),
-		ambient = Color(1.05, 1.1, 0.98),
-		tile_tint = Color(1.35, 1.3, 1.15),
+		ambient = Color(0.92, 0.96, 0.88),
+		tile_tint = Color(1.15, 1.1, 1.0),
 		layers = [
-			[preload(SWAMP_DIR + "background.png"), 0.0, 262.0, Color(1.1, 1.15, 1.1)],
+			[preload(SWAMP_DIR + "background.png"), 0.0, 270.0, Color(1.1, 1.15, 1.1)],
 			[preload(SWAMP_DIR + "mid-layer-01.png"), 0.1, 270.0, Color(1.05, 1.1, 1.0)],
 			[preload(SWAMP_DIR + "mid-layer-02.png"), 0.2, 274.0, Color(1.1, 1.1, 1.05)],
 			[preload(SWAMP_DIR + "trees.png"), 0.42, 280.0, Color(0.75, 0.8, 0.72)],
 		],
+	},
+	## Indoors: a house's planks and stone, lamplight, a timbered wall behind.
+	&"house": {
+		tiles = TOWN_TILES,
+		wall = preload("res://assets/interior/wall.png"),
+		sky = Color("#1c130d"),
+		ambient = Color(1.0, 0.9, 0.78),
+		tile_tint = Color(1.15, 1.05, 0.95),
+		layers = [],
 	},
 	&"hall": {
 		tiles = HALL_TILES,
@@ -213,6 +232,8 @@ var bounds := Rect2i()
 var _tiles: Dictionary
 var _layout: RoomLayout
 var _spawns := {}
+var _raised_spikes: Array[Vector2i] = []
+var _spike_teeth: Node2D
 
 
 func _ready() -> void:
@@ -225,9 +246,14 @@ func _ready() -> void:
 	_build_rims()
 	_build_spikes()
 	_place_entities()
+	_build_bounds()
 	for marker in find_children("*", "Marker2D", false):
 		if marker.is_in_group(&"spawn"):
 			_spawns[marker.name] = marker.global_position
+
+
+func has_spawn(spawn_name: StringName) -> bool:
+	return _spawns.has(spawn_name)
 
 
 func spawn_position(spawn_name: StringName) -> Vector2:
@@ -247,6 +273,37 @@ func solid_rects(area: Rect2) -> Array[Rect2]:
 			if _layout.cell(x, y) == RoomLayout.SOLID:
 				rects.append(Rect2(global_position + Vector2(x, y) * TILE, Vector2(TILE, TILE)))
 	return rects
+
+
+## The sky over a street and any open edge are closed by unseen stone one tile outside the room,
+## except where an exit leads on: she can neither jump out of the scenery nor walk off it.
+func _build_bounds() -> void:
+	var ways_out: Array[Rect2] = []
+	for exit in find_children("*", "RoomExit", false, false):
+		for shape: CollisionShape2D in exit.find_children("*", "CollisionShape2D", false, false):
+			var size: Vector2 = shape.shape.size
+			ways_out.append(Rect2(exit.position + shape.position - size / 2.0, size).grow(TILE / 2.0))
+	var edge := PackedVector2Array()
+	for x in _layout.width:
+		edge.append(Vector2(x, -1))
+		edge.append(Vector2(x, _layout.height))
+	for y in _layout.height:
+		edge.append(Vector2(-1, y))
+		edge.append(Vector2(_layout.width, y))
+	var bounds_body := StaticBody2D.new()
+	bounds_body.name = "Bounds"
+	bounds_body.collision_layer = WORLD_LAYER
+	for cell in edge:
+		var inner := Vector2i(clampi(int(cell.x), 0, _layout.width - 1), clampi(int(cell.y), 0, _layout.height - 1))
+		var rect := Rect2(cell * TILE, Vector2(TILE, TILE))
+		if _layout.is_solid(inner.x, inner.y) or ways_out.any(func(way: Rect2) -> bool: return way.intersects(rect)):
+			continue
+		var shape := CollisionShape2D.new()
+		shape.shape = RectangleShape2D.new()
+		shape.shape.size = rect.size
+		shape.position = rect.get_center()
+		bounds_body.add_child(shape)
+	add_child(bounds_body)
 
 
 ## Atlas coordinates for the solid cell at (x, y), and the cap to draw above it (or -1, -1).
@@ -279,16 +336,20 @@ static func _pair(pairs: Array, x: int, y: int) -> Vector2i:
 	return pair[posmod(x, 2)]
 
 
+## Spikes bite with their teeth, the lower SPIKE_HEIGHT of the cell: a pogo off their tips is safe.
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null:
 		return
-	var inset := Vector2(0.01, 0.01)
-	var top_left := ((player.global_position - global_position - Player.BODY_SIZE / 2.0 + inset) / TILE).floor()
-	var bottom_right := ((player.global_position - global_position + Player.BODY_SIZE / 2.0 - inset) / TILE).floor()
+	var body := Rect2(player.global_position - global_position - Player.BODY_SIZE / 2.0, Player.BODY_SIZE)
+	var top_left := (body.position / TILE).floor()
+	var bottom_right := (body.end / TILE).floor()
 	for y in range(int(top_left.y), int(bottom_right.y) + 1):
 		for x in range(int(top_left.x), int(bottom_right.x) + 1):
-			if _layout.cell(x, y) == RoomLayout.HAZARD:
+			if _layout.cell(x, y) != RoomLayout.HAZARD:
+				continue
+			var teeth := Rect2(x * TILE, (y + 1) * TILE - SPIKE_HEIGHT, TILE, SPIKE_HEIGHT)
+			if body.intersects(teeth):
 				player.hurt(20, global_position.x + (x + 0.5) * TILE)
 				return
 
@@ -328,12 +389,41 @@ func _build_atmosphere() -> void:
 		backdrop.add_child(sprite)
 		add_child(backdrop)
 
+	if look.has("wall"):
+		add_child(_back_wall(look.wall))
 	add_child(Ambience.dust(Vector2(bounds.size)))
+
+
+## The wall behind an interior, its wainscot standing on the floor: the lowest row with room to
+## walk in, whatever the depth of stone under it.
+## Cut at the room's edges so none of it shows above the ceiling.
+func _back_wall(texture: Texture2D) -> Control:
+	var floor_row := _layout.height - 1
+	while floor_row > 0 and range(_layout.width).all(func(x: int) -> bool: return _layout.is_solid(x, floor_row)):
+		floor_row -= 1
+	var bottom := (floor_row + 1) * TILE
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.size = Vector2(bounds.size.x, bottom)
+	frame.z_index = BACKDROP_Z
+	var wall := TextureRect.new()
+	wall.texture = texture
+	wall.stretch_mode = TextureRect.STRETCH_TILE
+	wall.size = Vector2(bounds.size.x, ceilf(bottom / float(texture.get_height())) * texture.get_height())
+	wall.position = Vector2(0, bottom - wall.size.y)
+	wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	frame.add_child(wall)
+	return frame
 
 
 func _build_tiles() -> void:
 	var tiles := _make_layer(&"Tiles", WORLD_LAYER)
 	tiles.self_modulate = BIOMES[biome].tile_tint
+	tiles.z_index = WALL_Z
+	# Planks get a layer of their own: a biome may reuse a plank's picture for solid stone (the
+	# château's corners), and that stone must stay solid from every side.
+	var planks := _make_layer(&"Planks", WORLD_LAYER)
+	planks.self_modulate = BIOMES[biome].tile_tint
 	# Invisible blocks under the drawn spikes, so a down-swing can bounce on them.
 	var hazards := _make_layer(&"Hazards", HAZARD_LAYER)
 	var deco := _make_layer(&"Deco", 0)
@@ -353,14 +443,14 @@ func _build_tiles() -> void:
 					hazards.set_cell(Vector2i(x, y), 0, hazard)
 				RoomLayout.ONE_WAY:
 					var plank: Vector2i = _tiles.one_way[posmod(x, 2)]
-					tiles.set_cell(Vector2i(x, y), 0, plank)
+					planks.set_cell(Vector2i(x, y), 0, plank)
 					deco.set_cell(Vector2i(x, y - 1), 0, plank + DECO_ROW_OFFSET)
 
 
 func _build_rims() -> void:
 	var rims := Node2D.new()
 	rims.name = "Rims"
-	rims.z_index = DECO_Z
+	rims.z_index = WALL_Z + 1
 	rims.draw.connect(func() -> void:
 		for y in _layout.height:
 			for x in _layout.width:
@@ -383,25 +473,120 @@ func _build_spikes() -> void:
 		return
 	for y in _layout.height:
 		for x in _layout.width:
-			if _layout.cell(x, y) != RoomLayout.HAZARD:
-				continue
-			var base := Vector2(x, y + 1) * TILE
-			for i in 4:
-				var tooth := Polygon2D.new()
-				tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -12), base + Vector2(i * 4 + 4, 0)])
-				tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
-				tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
-				add_child(tooth)
+			if _layout.cell(x, y) == RoomLayout.HAZARD:
+				_draw_spike(x, y, self)
+
+
+func _draw_spike(x: int, y: int, parent: Node) -> void:
+	var base := Vector2(x, y + 1) * TILE
+	for i in 4:
+		var tooth := Polygon2D.new()
+		tooth.polygon = PackedVector2Array([base + Vector2(i * 4, 0), base + Vector2(i * 4 + 2, -SPIKE_HEIGHT), base + Vector2(i * 4 + 4, 0)])
+		tooth.color = _tiles.spike if i % 2 == 0 else _tiles.spike_shadow
+		tooth.z_index = DECO_Z + 1  # in front of the caps of the stone they stand on
+		parent.add_child(tooth)
+
+
+## A boss rising in a new form reshapes its arena. Phase II: every plank moves a quarter of the
+## room along, at the same height, so it is as easy to reach from the floor. Phase III: after a
+## warning, spikes rise from the floor against both sides of the arena, until the boss falls.
+func reshape(phase: int, boss: Boss) -> void:
+	if phase == 2:
+		_shift_planks(maxi(_layout.width / 4, 3))
+	elif phase == 3:
+		_raise_side_spikes(boss)
+
+
+func _shift_planks(shift: int) -> void:
+	var planks := get_node(^"Planks") as TileMapLayer
+	var deco := get_node(^"Deco") as TileMapLayer
+	var moved: Array[Vector2i] = []
+	for y in _layout.height:
+		for x in _layout.width:
+			if _layout.cell(x, y) == RoomLayout.ONE_WAY:
+				moved.append(Vector2i(x, y))
+	for cell in moved:
+		_layout.set_cell(cell.x, cell.y, RoomLayout.EMPTY)
+		planks.erase_cell(cell)
+		deco.erase_cell(cell + Vector2i.UP)
+	for cell in moved:
+		var to := Vector2i(1 + posmod(cell.x - 1 + shift, _layout.width - 2), cell.y)
+		if _layout.cell(to.x, to.y) != RoomLayout.EMPTY:
+			to = cell
+		_layout.set_cell(to.x, to.y, RoomLayout.ONE_WAY)
+		var plank: Vector2i = _tiles.one_way[posmod(to.x, 2)]
+		planks.set_cell(to, 0, plank)
+		deco.set_cell(to + Vector2i.UP, 0, plank + DECO_ROW_OFFSET)
+		ImpactFx.spawn(self, global_position + (Vector2(to) + Vector2(0.5, 0.5)) * TILE, Color(1.4, 1.2, 0.9), 10.0)
+	GameFeel.shake(4.0, 0.4)
+	Sound.play(&"slam", 0.1, -6.0)
+
+
+## The floor under the boss, walked out to the walls (or gates) either side: SIDE_SPIKES cells of
+## it against each.
+func _raise_side_spikes(boss: Boss) -> void:
+	var at := Vector2i(((boss.global_position - global_position) / TILE).floor())
+	var floor_y := at.y
+	while floor_y < _layout.height - 1 and not _layout.is_solid(at.x, floor_y + 1):
+		floor_y += 1
+	var gates := _layout.entities.filter(func(entity: Array) -> bool: return entity[0] == "G").map(func(entity: Array) -> int: return entity[1].x)
+	var cells: Array[Vector2i] = []
+	for side in [-1, 1]:
+		var x := at.x
+		while not _layout.is_solid(x + side, floor_y) and not (x + side) in gates and x + side > 0 and x + side < _layout.width - 1:
+			x += side
+		for i in SIDE_SPIKES:
+			var cell := Vector2i(x - side * i, floor_y)
+			if _layout.cell(cell.x, cell.y) == RoomLayout.EMPTY and _layout.is_solid(cell.x, cell.y + 1):
+				cells.append(cell)
+	_spike_teeth = Node2D.new()
+	_spike_teeth.modulate.a = 0.35
+	add_child(_spike_teeth)
+	for cell in cells:
+		_draw_spike(cell.x, cell.y, _spike_teeth)
+	# Bound to the teeth: if the boss falls during the warning, they go and nothing rises.
+	var rise := _spike_teeth.create_tween()
+	rise.tween_property(_spike_teeth, "modulate:a", 0.6, SPIKE_WARNING).set_trans(Tween.TRANS_SINE)
+	rise.tween_callback(func() -> void:
+		_spike_teeth.modulate.a = 1.0
+		var hazards := get_node(^"Hazards") as TileMapLayer
+		for cell in cells:
+			_layout.set_cell(cell.x, cell.y, RoomLayout.HAZARD)
+			hazards.set_cell(cell, 0, _tiles.hazard[posmod(cell.x, 2)] if _tiles.has("hazard") else _tiles.blank)
+		_raised_spikes = cells
+		GameFeel.shake(5.0, 0.3)
+		Sound.play(&"slam", 0.0, -2.0))
+
+
+## The boss is down: the spikes it raised sink back.
+func _retract_spikes() -> void:
+	var hazards := get_node(^"Hazards") as TileMapLayer
+	for cell in _raised_spikes:
+		_layout.set_cell(cell.x, cell.y, RoomLayout.EMPTY)
+		hazards.erase_cell(cell)
+	_raised_spikes.clear()
+	if is_instance_valid(_spike_teeth):
+		_spike_teeth.queue_free()
 
 
 func _place_entities() -> void:
 	_place_false_walls()
 	for entity: Array in _layout.entities:
 		var node: Node2D
-		if entity[0] == RoomLayout.SECRET_WALL:
+		if entity[0] in [RoomLayout.SECRET_WALL, RoomLayout.CRACKED_SLAB]:
 			continue
 		if Prop.KINDS.has(entity[0]):
 			add_child(Prop.make(entity[0], entity[1]))
+			if entity[0] == "H":
+				_place_door(Door.of_house(room_id, entity[1]), entity[1])
+			continue
+		if entity[0] == "D":
+			_place_door(Door.way_out(room_id), entity[1])
+			continue
+		if entity[0] == "F":
+			var ferry := Ferry.at(room_id)
+			_place_door(ferry, entity[1])
+			_spawns[&"ferry"] = ferry.global_position
 			continue
 		if entity[0] == "*":
 			node = Torch.new()
@@ -409,16 +594,29 @@ func _place_entities() -> void:
 			node = GrappleRing.new()
 		elif entity[0] == "f":
 			node = Forge.new()
+		elif entity[0] == "y":
+			node = Jar.new()
+			node.id = "jar:%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "%":
 			node = Crumble.new()
 		elif Room.PICKUPS.has(entity[0]):
-			node = Pickup.new()
+			node = Chest.new()
 			node.kind = Room.PICKUPS[entity[0]]
 			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
-		elif (entity[0] == "G" or entity[0] in BOSS_GLYPHS) and boss_down:
+		elif entity[0] in BOSS_GLYPHS and boss_down:
+			var boss_id := StringName(ENTITIES[entity[0]].resource_path.get_file().get_basename())
+			if BossRemains.PARTS.has(boss_id):
+				BossRemains.lay(self, boss_id, Vector2((entity[1].x + 0.5) * TILE, entity[1].y * TILE))
+			continue
+		elif entity[0] == "G" and boss_down:
+			continue
+		elif entity[0] == "G" and _arena_glyph() != "" and Champion.felled(_arena_glyph(), get_tree()):
 			continue
 		elif entity[0] == "G":
 			node = Gate.new()
+			node.waiting = _arena_glyph() != ""
+		elif entity[0] == "V":
+			node = Veuve.new()
 		elif entity[0] == "v":
 			node = Shrine.new()
 			# Ysolde wakes standing on the cell the shrine stands in.
@@ -436,17 +634,36 @@ func _place_entities() -> void:
 				continue
 			node = Townsfolk.new()
 			node.who = Townsfolk.WHO_BY_ROOM[room_id]
+		elif entity[0] == "&":
+			if not Quests.ITEMS_BY_ROOM.has(room_id):
+				push_error("Room %s has a quest item (&) but no quest wants one: add it to Quests.ITEMS_BY_ROOM." % room_id)
+				continue
+			node = Pickup.new()
+			node.kind = Quests.ITEMS_BY_ROOM[room_id]
+			node.id = "%s:%s:%d:%d" % [node.kind, room_id, entity[1].x, entity[1].y]
 		elif entity[0] == "c":
 			node = Relic.new()
+			node.id = "altar:%s:%d:%d" % [room_id, entity[1].x, entity[1].y]
 		elif RELIC_WEAPONS.has(entity[0]):
 			node = Relic.new()
 			node.weapon = RELIC_WEAPONS[entity[0]]
+		elif Champion.ALL.has(entity[0]):
+			if Champion.felled(entity[0], get_tree()):
+				continue
+			if _arena_glyph() == entity[0]:
+				node = ChampionArena.new()
+				node.glyph = entity[0]
+			else:
+				node = Champion.make(entity[0])
 		elif ENTITIES.has(entity[0]):
 			var cell: Vector2i = entity[1]
 			if cell in slain:
 				continue
 			node = ENTITIES[entity[0]].instantiate()
 			node.died.connect(func(_mercy: bool) -> void: slain.append(cell))
+			if node is Boss:
+				node.evolved.connect(reshape.bind(node))
+				node.died.connect(func(_mercy: bool) -> void: _retract_spikes())
 		else:
 			push_error("Room %s: no scene for glyph \"%s\" yet. Add it to Room.ENTITIES." % [room_id, entity[0]])
 			continue
@@ -454,19 +671,48 @@ func _place_entities() -> void:
 		add_child(node)
 
 
-## Runs of W stacked in a column, top cell first: each run is one false wall.
+## The champion whose arena this room is: a room with gates, a champion and no boss.
+func _arena_glyph() -> String:
+	var glyphs: Array = _layout.entities.map(func(entity: Array) -> String: return entity[0])
+	if not "G" in glyphs or glyphs.any(func(glyph: String) -> bool: return glyph in BOSS_GLYPHS):
+		return ""
+	var champions := glyphs.filter(func(glyph: String) -> bool: return Champion.ALL.has(glyph))
+	return champions[0] if not champions.is_empty() else ""
+
+
+## A door stands on the floor of its cell; the street spawn in front of a house's door is named
+## after the house (Door.spawn_name) so its way out lands her there.
+func _place_door(door: Door, cell: Vector2i) -> void:
+	door.position = Vector2((cell.x + 0.5) * TILE, (cell.y + 1) * TILE - Player.BODY_SIZE.y / 2.0)
+	add_child(door)
+	if door.target_room != "" and not door.target_room.begins_with(Door.STREETS_DIR):
+		_spawns[Door.spawn_name(door.target_room)] = door.global_position
+
+
+## Runs of W stacked in a column and of = side by side, first cell first: each run is one false
+## wall or one cracked slab.
 func _false_wall_runs() -> Array:
 	var runs := []
+	var slabs := _slab_cells()
 	for entity: Array in _layout.entities:
-		if entity[0] != RoomLayout.SECRET_WALL:
+		if entity[0] not in [RoomLayout.SECRET_WALL, RoomLayout.CRACKED_SLAB]:
 			continue
 		var cell: Vector2i = entity[1]
-		var run: Array = runs.filter(func(other: Array) -> bool: return other[-1] == cell + Vector2i.UP)
+		var before := cell + (Vector2i.LEFT if slabs.has(cell) else Vector2i.UP)
+		var run: Array = runs.filter(func(other: Array) -> bool: return other[-1] == before and slabs.has(before) == slabs.has(cell))
 		if run.is_empty():
 			runs.append([cell])
 		else:
 			run[0].append(cell)
 	return runs
+
+
+func _slab_cells() -> Dictionary:
+	var slabs := {}
+	for entity: Array in _layout.entities:
+		if entity[0] == RoomLayout.CRACKED_SLAB:
+			slabs[entity[1]] = true
+	return slabs
 
 
 func _wall_id(run: Array) -> String:
@@ -491,6 +737,7 @@ func _place_false_walls() -> void:
 		var wall := BreakableWall.new()
 		wall.id = _wall_id(run)
 		wall.cells.assign(run)
+		wall.heavy = _slab_cells().has(run[0])
 		wall.broken.connect(_open_wall)
 		add_child(wall)
 
@@ -502,11 +749,12 @@ func _open_wall(cells: Array[Vector2i]) -> void:
 	for cell in cells:
 		_layout.clear(cell.x, cell.y)
 		tiles.erase_cell(cell)
-	deco.erase_cell(cells[0] + Vector2i.UP)
+	for cell in cells:
+		deco.erase_cell(cell + Vector2i.UP)
 	get_node(^"Rims").queue_redraw()
 
 
-## Every tile collides as a full square; one-way planks only from above.
+## Every tile collides as a full square, from every side: no plank is passed through from below.
 func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
@@ -530,7 +778,6 @@ func _make_layer(layer_name: StringName, collision_layer: int) -> TileMapLayer:
 			var data := source.get_tile_data(coords, 0)
 			data.add_collision_polygon(0)
 			data.set_collision_polygon_points(0, 0, square)
-			data.set_collision_polygon_one_way(0, 0, coords in _tiles.one_way)
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set

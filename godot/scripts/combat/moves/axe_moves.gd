@@ -1,7 +1,7 @@
 class_name AxeMoves
 extends Moveset
-## Slow and heavy. A sideways cleave, then an overhead chop that breaks guards; each is wound up
-## behind the shoulder before it falls. Down in the air (Hache d'armes on): the axe drags Ysolde
+## Slow and heavy. A sideways cleave, an overhead chop that breaks guards, then a whirl: the axe
+## goes all the way round her, striking both sides. Each is wound up behind the shoulder first. Down in the air (Hache d'armes on): the axe drags Ysolde
 ## into the floor, a shockwave that breaks guards too. Later the chop opens a gravity well,
 ## arcs lightning to a neighbour and splits the ground ahead.
 
@@ -10,9 +10,10 @@ extends Moveset
 const SWINGS := {
 	&"axe_1": {box = [Vector2(46, 32), Vector2(24, -4)], time = 0.36, damage = 1.0, sweep = [-2.4, 0.9]},
 	&"axe_2": {box = [Vector2(42, 44), Vector2(22, -6)], time = 0.5, damage = 1.7, sweep = [-3.0, 1.45]},
+	&"axe_3": {box = [Vector2(84, 40), Vector2(0, -6)], time = 0.6, damage = 2.0, sweep = [-3.0, -3.0 + TAU]},
 	&"axe_air": {box = [Vector2(48, 42), Vector2(16, -4)], time = 0.38, damage = 1.1, sweep = [-2.6, 2.2]},
 }
-const COMBO := [&"axe_1", &"axe_2"]
+const COMBO := [&"axe_1", &"axe_2", &"axe_3"]
 const REST_ANGLE := -2.1
 ## Share of a swing spent winding up, then falling.
 const WINDUP := 0.35
@@ -134,13 +135,16 @@ func _fall() -> void:
 	var facing := player.motor.facing
 	if player.is_on_floor():
 		player.launch(Vector2(facing * LUNGE, 0.0))
-	var heavy := _animation == &"axe_2"
+	var heavy := _animation in [&"axe_2", &"axe_3"]
 	player.squash(Vector2(1.12, 0.88) if heavy else Vector2(1.06, 0.95))
 	Sound.play(&"swing_heavy", 0.1)
 	SlashFx.spawn(player.get_parent(), player.global_position + Vector2(facing * 4.0, -6.0), facing, 26.0 * data().scale, swing.sweep[0], swing.sweep[1], color(), 11.0 * data().scale)
 	if not heavy:
 		return
 	GameFeel.shake(3.0, 0.15)
+	if _animation == &"axe_3":
+		_whirl(facing)
+		return
 	var ahead := player.global_position + Vector2(facing * 26.0, 0.0)
 	if has(&"gravity"):
 		GravityWell.spawn(player.get_parent(), ahead, WELL_RADIUS * data().scale, damage(0.8), color(), 0.45)
@@ -166,3 +170,21 @@ func _chain_from(struck: Node) -> void:
 	_hits.append(nearest)
 	Combat.strike(nearest, damage(0.6), struck.global_position.x, effects())
 	ArcFx.spawn(player.get_parent(), struck.global_position, nearest.global_position, color())
+
+
+## The whirl's flourish: a ring of fire round her, the ground split under her feet, the room shakes.
+func _whirl(facing: int) -> void:
+	var parent := player.get_parent()
+	var at := player.global_position
+	var fire := color() * 1.5
+	SlashFx.spawn(parent, at + Vector2(0, -6), facing, 44.0 * data().scale, -PI, PI, fire, 12.0 * data().scale)
+	SlashFx.spawn(parent, at + Vector2(0, -6), facing, 30.0 * data().scale, PI, -PI, Color(2.4, 1.2, 0.4), 5.0)
+	Shockwave.spawn(parent, at + Vector2(0, 12), fire, 72.0 * data().scale, 0, 0)
+	ImpactFx.spawn(parent, at + Vector2(0, 10), Color(2.4, 1.4, 0.6), 34.0)
+	Dust.spawn(parent, at + Vector2(-14, 14), &"land")
+	Dust.spawn(parent, at + Vector2(14, 14), &"land")
+	GameFeel.shake(6.0, 0.3)
+	GameFeel.hit_stop(0.06)
+	Sound.play(&"slam", 0.1)
+	for i in 4:
+		player.get_tree().create_timer(i * 0.05).timeout.connect(Afterimage.spawn.bind(parent, player.sprite()))

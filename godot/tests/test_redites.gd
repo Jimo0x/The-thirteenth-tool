@@ -48,7 +48,7 @@ func test_the_burning_ghoul_runs_faster_until_struck() -> void:
 	var ghoul: BurningGhoul = made[1]
 	await t.physics_frames(5)
 	t.eq(ghoul.speed, 0.0, "too far to have seen her")
-	made[0].get_node(^"Player").position.x = 150.0
+	made[0].get_node(^"Player").position.x = 120.0
 	await t.physics_frames(30)
 	var early := ghoul.speed
 	await t.physics_frames(30)
@@ -108,9 +108,56 @@ func test_hearts_and_the_griffes_change_ysolde_for_good() -> void:
 	player.arsenal.collect("coeur:nef_01:5:24")
 	player.arsenal.collect("coeur:nef_02:1:31")
 	t.eq(player.health.max_hp, before + 2 * Arsenal.HEART_HP, "each Cœur de bronze adds to her life")
-	t.ok(not player.motor.wall_jump_unlocked, "no claws yet")
-	player.arsenal.collect("griffes:nef_02:34:25")
-	t.ok(player.motor.wall_jump_unlocked, "the Griffes give the wall jump")
+	t.ok(not player.motor.climbs, "no claws yet")
+	t.eq(player.motor.max_air_jumps, 0, "nor wings: one jump only")
+	player.arsenal.collect(Arsenal.ABILITY_CLAWS)
+	player.arsenal.collect(Arsenal.ABILITY_WINGS)
+	t.ok(player.motor.climbs, "the Griffes let her climb walls")
+	t.eq(player.motor.max_air_jumps, 1, "the Ailes give her a second jump")
 	player.respawn_at(Vector2.ZERO)
-	t.ok(player.motor.wall_jump_unlocked and player.health.max_hp == before + 2 * Arsenal.HEART_HP, "kept after a death")
+	t.ok(player.motor.climbs and player.motor.max_air_jumps == 1 and player.health.max_hp == before + 2 * Arsenal.HEART_HP, "kept after a death")
 	player.queue_free()
+
+
+func test_the_risen_skeleton_rears_back_then_rakes_her() -> void:
+	var made := _world("res://scenes/enemies/skeleton.tscn", Vector2(0, 20), 20.0)
+	var skeleton: Skeleton = made[1]
+	var player: Player = made[0].get_node(^"Player")
+	for i in 120:
+		await t.physics_frames(1)
+		if skeleton.state == &"windup":
+			break
+	t.eq(skeleton.state, &"windup", "at arm's length it rears back")
+	var hp := player.health.hp
+	await t.physics_frames(int(Skeleton.SWIPE_WINDUP * 60.0) + 2)
+	t.ok(player.health.hp < hp, "then the rake lands")
+	made[0].queue_free()
+
+
+func test_walkers_take_spikes_for_a_ledge() -> void:
+	var room := Room.new()
+	room.layout = "........\n........\n........\n...^^...\n########"
+	t.root.add_child(room)
+	var hound: Hound = load("res://scenes/enemies/hound.tscn").instantiate()
+	hound.position = Vector2(24, 56)
+	room.add_child(hound)
+	await t.physics_frames(10)
+	t.ok(hound.safe_ground_ahead(-1.0, 12.0, Hound.BODY_HEIGHT), "stone behind it")
+	t.ok(not hound.safe_ground_ahead(1.0, 28.0, Hound.BODY_HEIGHT), "spikes ahead are no floor")
+	room.queue_free()
+
+
+func test_a_champion_shuts_its_arena_until_it_falls() -> void:
+	var made := _world("res://scenes/enemies/hound.tscn", Vector2(-300, 20), 60.0)
+	made[1].queue_free()
+	var champion := Champion.make("7")
+	champion.position = Vector2(0, 0)
+	made[0].add_child(champion)
+	await t.physics_frames(10)
+	var walls: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is ArenaWall)
+	t.eq(walls.size(), 2, "walls of light either side")
+	t.ok(walls.all(func(wall: ArenaWall) -> bool: return absf(wall.global_position.x) > 100.0), "out of the fight's way")
+	champion.take_hit(10000, 0.0)
+	await t.physics_frames(2)
+	t.ok(walls.all(func(wall: ArenaWall) -> bool: return not is_instance_valid(wall) or wall.collision_layer == 0), "felled, it lets her go")
+	made[0].queue_free()

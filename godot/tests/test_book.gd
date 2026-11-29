@@ -1,5 +1,5 @@
 extends RefCounted
-## The Livre and what it shows: skills, techniques, the Lacot's grab, the knockout blow.
+## The Livre and what it shows: skills, techniques, the harpoon's grab, the knockout blow.
 
 var t
 
@@ -16,7 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
-	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
+	player.arsenal.give_weapon(&"short_sword")  # in hand B, as found in the moat
 	t.root.add_child(world)
 	return [world, player]
 
@@ -103,22 +103,21 @@ func test_landing_blows_fills_fervour_and_the_bestiary() -> void:
 	made[0].queue_free()
 
 
-func test_lacot_grabs_then_throws() -> void:
+func test_the_harpoon_grabs_then_throws() -> void:
 	var made := _world()
 	var player: Player = made[1]
-	player.arsenal.swap()
 	var hound := _hound(made[0], 80.0)
 	await t.physics_frames(2)
 	hound.stagger(5.0)
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(16)
-	var moves := player.moveset() as LacotMoves
-	t.ok(moves.holding(), "the lash catches the hound")
+	var moves := player.harpoon
+	t.ok(moves.holding(), "the harpoon catches the hound")
 	t.ok(absf(hound.global_position.x - player.global_position.x) < 40.0, "and hauls it in front of Ysolde")
 	var before := hound.health.hp
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(2)
-	t.ok(not moves.holding(), "attacking again throws it")
+	t.ok(not moves.holding(), "thrown again, it flings it")
 	t.ok(hound.health.hp < before, "the throw hurts")
 	t.ok(hound.velocity.y < 0.0, "and sends it flying")
 	made[0].queue_free()
@@ -150,6 +149,7 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	made[0].add_child(book)
 	player.arsenal.give_weapon(&"bow")
 	player.arsenal.cire = 1
+	player.arsenal.give_gigan(&"battant")
 	await t.process_frame
 	await _tap_frames(&"book")
 	t.ok(book.is_open() and t.paused, "the book opens and pauses")
@@ -157,7 +157,14 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	await _tap_frames(&"attack")
 	t.eq(player.arsenal.slots[1], &"bow", "attack puts the weapon in hand B")
 	await _tap_frames(&"page_next")
-	t.eq(book.chapter, 1, "the next page is the skills")
+	t.eq(book.chapter, Book.GIGANS, "the next page is the Gigans")
+	await _tap_frames(&"jump")
+	t.ok(player.arsenal.wears(&"battant"), "jump wears the Gigan under the cursor")
+	await _tap_frames(&"move_right")
+	await _tap_frames(&"jump")
+	t.eq(player.arsenal.gigans_worn.size(), 1, "an unfound Gigan cannot be worn")
+	await _tap_frames(&"page_next")
+	t.eq(book.chapter, Book.SKILLS, "then the skills")
 	await _tap_frames(&"jump")
 	t.ok(player.arsenal.has_skill(&"vitalite"), "confirm learns the skill")
 	await _tap_frames(&"book")
@@ -210,6 +217,7 @@ func test_a_stunned_redite_can_be_delivered() -> void:
 	await t.physics_frames(2)
 	Input.action_release(&"move_up")
 	t.ok(mercy[0], "Up delivers it, by mercy")
+	t.eq(made[0].find_children("*", "SoulAscent", false, false).size(), 1, "its soul climbs to the light")
 	player.arsenal.felure = 20
 	player.arsenal.deliver()
 	t.eq(player.arsenal.felure, 20 - Arsenal.FELURE_MERCY, "and the Fêlure closes a little")
@@ -230,8 +238,9 @@ func test_townsfolk_speak_to_the_ysolde_in_front_of_them() -> void:
 	var folk := Townsfolk.new()
 	folk.who = &"corentin"
 	t.root.add_child(folk)
+	t.eq(folk.say(arsenal), Quests.ALL[&"registre"].ask, "he first asks his favour")
 	var first := folk.say(arsenal)
-	t.ok("Délivrés : 0" in first, "he keeps the register")
+	t.ok("Délivrés : 0" in first, "then keeps the register")
 	var box := t.root.get_tree().get_first_node_in_group(&"speech_box") as SpeechBox
 	t.ok(box != null and box.speaker.begins_with("Corentin") and box.text == first, "in the speech box, under his name")
 	arsenal.felure = Arsenal.FELURE_MAX
@@ -257,3 +266,112 @@ func test_a_souvenir_is_remembered_once_and_can_be_read_again() -> void:
 	t.ok(box != null and box.is_showing() and box.text == Souvenir.TEXTS[&"marais_02"], "read in the speech box")
 	souvenir.queue_free()
 	box.queue_free()
+
+
+func test_every_souvenir_has_a_title_and_lies_in_its_room() -> void:
+	t.eq(Souvenir.TITLES.keys().filter(func(room: StringName) -> bool: return not Souvenir.TEXTS.has(room)), [], "a text for every title")
+	t.eq(Souvenir.TEXTS.keys().filter(func(room: StringName) -> bool: return not Souvenir.TITLES.has(room)), [], "a title for every text")
+	for room: StringName in Souvenir.TITLES:
+		var path := "res://scenes/rooms/%s.tscn" % room
+		if not ResourceLoader.exists(path):
+			path = "res://scenes/interiors/%s.tscn" % room
+		var scene: Room = load(path).instantiate()
+		t.ok(RoomLayout.parse(scene.layout).entities.any(func(entity: Array) -> bool: return entity[0] == "e"), "%s holds its Souvenir" % room)
+		scene.free()
+
+
+func test_the_book_opens_its_chapters_as_they_are_needed() -> void:
+	var arsenal := Arsenal.new()
+	t.eq(Book.chapters(arsenal), [Book.ARSENAL, Book.MEMORY, Book.MAP] as Array[int], "a new night: weapons, memory, map")
+	arsenal.gigans_owned.append(Gigans.ALL.keys()[0])
+	arsenal.cire = 1
+	t.ok(Book.GIGANS in Book.chapters(arsenal) and Book.SKILLS in Book.chapters(arsenal), "a Gigan and some Cire open their pages")
+	t.ok("Gigans" in Book.unread(arsenal), "a new page is marked unread")
+	arsenal.found.append("chapter:Gigans")
+	t.ok("Gigans" not in Book.unread(arsenal), "read once, the seal goes")
+
+
+func test_the_memory_page_says_what_comes_next() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(Book.objective(arsenal).contains(BossRemains.PARTS[&"cocher"].where), "first, the Cocher in the marsh")
+	arsenal.found.append_array([Arsenal.ABILITY_LIGHT, Arsenal.ABILITY_ELAN])
+	t.ok(Book.objective(arsenal).contains(BossRemains.PARTS[&"nightmare"].boss), "then the next guardian not yet beaten")
+	for id: StringName in BossRemains.PARTS:
+		arsenal.found.append(BossRemains.PARTS[id].ability)
+	t.ok(Book.objective(arsenal).contains("Beffroi est ouvert"), "all down, the belfry")
+	arsenal.found.append("ending:dawn")
+	t.ok(Book.objective(arsenal).contains("Autre Rive"), "after an ending, the far shore")
+
+
+func test_the_rose_forks_and_its_capstone_needs_either_side() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.cire = 20
+	for id in [&"tranchant", &"enchainement", &"main_lourde"]:
+		t.ok(arsenal.learn(id), "%s along the Lame petal" % id)
+	t.ok(arsenal.can_learn(&"pointe"), "the other side of the fork stays open")
+	t.ok(arsenal.learn(&"bourreau"), "one side of the fork opens the capstone")
+	var fresh := Arsenal.new()
+	fresh.cire = 20
+	t.ok(not fresh.can_learn(&"lame_sainte"), "the rim waits on the capstone")
+	arsenal.cire = 3
+	t.ok(arsenal.learn(&"lame_sainte"), "past the capstone, the rim forks")
+	t.eq(Skills.ALL.size(), 42, "six petals of seven")
+	for branch in Skills.BRANCHES.size():
+		t.eq(Skills.in_branch(branch).size(), 7, "%s has seven skills" % Skills.BRANCHES[branch].name)
+
+
+func test_delivering_gives_cire() -> void:
+	var arsenal := Arsenal.new()
+	arsenal.deliver()
+	t.eq(arsenal.cire, 1, "a delivered Redite leaves its wax")
+	arsenal.cire = 2
+	arsenal.learn(&"cantique")
+	arsenal.learn(&"main_tendue")
+	arsenal.cire = 2
+	arsenal.learn(&"absolution")
+	arsenal.felure = 30
+	arsenal.deliver()
+	t.eq(arsenal.felure, 30 - 2 * Arsenal.FELURE_MERCY, "Absolution closes the Fêlure twice as much")
+
+
+func test_body_skills_change_ysolde() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player.arsenal.collect(Arsenal.ABILITY_WINGS)
+	player.arsenal.collect(Arsenal.ABILITY_ELAN)
+	player.arsenal.skills.assign([&"pas_leger", &"roulade_vive", &"envol", &"elan", &"peau_bronze", &"gourde_large"])
+	player.arsenal.changed.emit()
+	t.eq(player.motor.max_air_jumps, 2, "Second envol: one more jump in the air")
+	t.eq(player.motor.air_dashes, 2, "Élan du vent: two dashes in the air")
+	t.eq(player.arsenal.flask_capacity(), Arsenal.FLASK_BASE + 1, "Gourde de pèlerin: one more sip")
+	var before := player.health.hp
+	player.hurt(20, player.global_position.x - 10.0)
+	t.eq(before - player.health.hp, 17, "Peau de bronze takes 15 % off a blow")
+	made[0].queue_free()
+
+
+func test_dernier_souffle_saves_her_once() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player.arsenal.skills.assign([&"sursaut"])
+	player.hurt(10000, player.global_position.x - 10.0)
+	t.eq(player.health.hp, 1, "a lethal blow leaves her at 1")
+	player.health.tick(Tuning.COMBAT.hurtIFrames)
+	player.hurt(10000, player.global_position.x - 10.0)
+	t.ok(player.is_dead(), "but only once between two Cierges")
+	made[0].queue_free()
+
+
+func test_left_at_bay_a_redite_falls_by_itself() -> void:
+	var made := _world()
+	var hound := _hound(made[0], 120.0)
+	var mercy := [true]
+	hound.died.connect(func(by_mercy: bool) -> void: mercy[0] = by_mercy)
+	await t.physics_frames(2)
+	hound.take_hit(100000, 0.0)
+	t.ok(hound.at_bay(), "struck down, it waits for her choice")
+	await t.physics_frames(int(Enemy.AT_BAY * 60.0) + 4)
+	t.ok(not mercy[0], "unchosen, it falls as if cut down")
+	made[0].queue_free()

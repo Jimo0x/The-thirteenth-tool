@@ -4,7 +4,7 @@ var t
 
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"dash", &"parry", &"swap_weapon", &"pause",
+	&"jump", &"attack", &"dash", &"parry", &"harpoon", &"swap_weapon", &"pause",
 ]
 
 

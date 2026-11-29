@@ -1,10 +1,17 @@
 class_name Skeleton
 extends Enemy
 ## The buried one: lies under the earth of the cemetery, only a mound showing, and cannot be hurt
-## there. When Ysolde comes near it claws its way up (the telegraph), then shambles after her.
+## there. When Ysolde comes near it claws its way up (the telegraph), then shambles after her and,
+## at arm's length, rears back (stops, leaning) and rakes the air in front of it.
 
-const WAKE_RANGE := Vector2(90.0, 40.0)
+const WAKE_RANGE := Vector2(70.0, 32.0)
 const WALK_SPEED := 38.0
+const SWIPE_RANGE := 28.0
+const SWIPE_WINDUP := 0.45
+const SWIPE_BOX := Vector2(30.0, 30.0)
+const SWIPE_DAMAGE := 14
+const SWIPE_COOLDOWN := 1.2
+const BONE := Color(1.6, 1.5, 1.3)
 const LEDGE_PROBE := 14.0
 const DIR := "res://assets/gothicvania/skeleton/"
 ## The strips face left.
@@ -18,6 +25,8 @@ const BODY_HEIGHT := 40.0
 var state := &"buried"
 var direction := -1.0
 var _layer := 0
+var _swipe_left := 0.0
+var _swipe_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -32,6 +41,12 @@ func _ready() -> void:
 	collision_layer = 0
 
 
+## Out of the earth at once, by another's doing (a champion's arena): walking, and open to blows.
+func wake() -> void:
+	state = &"rise"
+	_on_risen()
+
+
 func _on_risen() -> void:
 	if state != &"rise":
 		return
@@ -41,11 +56,16 @@ func _on_risen() -> void:
 
 
 func _hurt_overlapping_player() -> void:
-	if state == &"walk":
+	if state in [&"walk", &"windup"]:
 		super()
 
 
-func _think(_delta: float) -> void:
+func _on_stagger() -> void:
+	if state == &"windup":
+		_rear(false)
+
+
+func _think(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null or player.is_dead():
 		return
@@ -57,20 +77,46 @@ func _think(_delta: float) -> void:
 				_sprite.play(&"rise")
 				Sound.play(&"punch", 0.2, -8.0)
 		&"walk":
-			if to_player.x != 0.0:
-				direction = signf(to_player.x)
+			direction = heading_to(player.global_position.x, direction)
+			_swipe_cooldown -= delta
+			if _swipe_cooldown <= 0.0 and absf(to_player.x) < SWIPE_RANGE and absf(to_player.y) < 24.0:
+				_rear(true)
+		&"windup":
+			_swipe_left -= delta
+			if _swipe_left <= 0.0:
+				_swipe()
 	_sprite.flip_h = direction > 0.0
+
+
+## Leaning back before the swipe, or standing up again.
+func _rear(back: bool) -> void:
+	state = &"windup" if back else &"walk"
+	_swipe_left = SWIPE_WINDUP
+	_sprite.rotation = -0.18 * direction if back else 0.0
+	if back:
+		_sprite.pause()
+		Sound.play(&"punch", 0.2, -10.0)
+	else:
+		_sprite.play(&"walk")
+
+
+func _swipe() -> void:
+	_rear(false)
+	_swipe_cooldown = SWIPE_COOLDOWN
+	var reach := Rect2(global_position + Vector2(direction * SWIPE_BOX.x / 2.0, -4.0) - SWIPE_BOX / 2.0, SWIPE_BOX)
+	SlashFx.spawn(get_parent(), global_position + Vector2(direction * 10.0, -6.0), int(direction), 18.0, -1.4, 0.9, BONE, 5.0)
+	Sound.play(&"swing", 0.15)
+	for body in Combat.overlapping(self, reach, Combat.PLAYER):
+		if body is Player:
+			body.hurt(SWIPE_DAMAGE, global_position.x, self)
 
 
 func _walk_velocity() -> float:
 	if state != &"walk" or not _ground_ahead():
 		return 0.0
+	hop_step(direction)
 	return direction * WALK_SPEED
 
 
 func _ground_ahead() -> bool:
-	var space := get_world_2d().direct_space_state
-	var from := global_position + Vector2(direction * LEDGE_PROBE, 0)
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, BODY_HEIGHT))
-	query.collision_mask = collision_mask
-	return not space.intersect_ray(query).is_empty()
+	return safe_ground_ahead(direction, LEDGE_PROBE, BODY_HEIGHT)

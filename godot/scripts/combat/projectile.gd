@@ -7,7 +7,7 @@ const MAX_LIFETIME := 3.0
 const TRAIL_POINTS := 8
 const REFLECT_SPEEDUP := 1.4
 
-enum Look { ARROW, FIREBALL, BLADE }
+enum Look { ARROW, FIREBALL, BLADE, STONE }
 
 var velocity := Vector2.ZERO
 var gravity := 0.0
@@ -23,6 +23,9 @@ var effects := {}
 var shooter: Player
 ## Bursts into a shockwave of this radius where it stops (0 = no burst).
 var blast_radius := 0.0
+## A soul or a shadow that follows its prey, turning towards it at `seek_turn` radians a second.
+var seek: Node2D
+var seek_turn := 0.0
 var _age := 0.0
 var _hit: Array[Node] = []
 var _trail := PackedVector2Array()
@@ -35,6 +38,11 @@ static func shoot(parent: Node, at: Vector2, shot_velocity: Vector2, shot_damage
 	shot.mask = shot_mask
 	shot.color = tint
 	shot.look = shot_look
+	if shot_look == Look.STONE:  # a stone does not glow
+		shot.z_index = 4
+		parent.add_child(shot)
+		shot.global_position = at
+		return shot
 	shot.material = Combat.additive()
 	shot.z_index = 4
 	parent.add_child(shot)
@@ -54,6 +62,7 @@ func reflect() -> void:
 	mask = Combat.ENEMY
 	color = Color(1.4, 2.0, 2.4)
 	damage *= 2
+	seek = null
 	_hit.clear()
 
 
@@ -63,6 +72,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	velocity.y += gravity * delta
+	if is_instance_valid(seek):
+		var wanted := (seek.global_position - global_position).angle()
+		velocity = velocity.rotated(clampf(angle_difference(velocity.angle(), wanted), -seek_turn * delta, seek_turn * delta))
 	var from := global_position
 	var to := from + velocity * delta
 	var space := get_world_2d().direct_space_state
@@ -106,7 +118,7 @@ func _draw() -> void:
 	var to_local_trail := PackedVector2Array()
 	for point in _trail:
 		to_local_trail.append(to_local(point))
-	if to_local_trail.size() >= 2:
+	if to_local_trail.size() >= 2 and mask != Combat.PLAYER:  # only hers streak; theirs fly bare
 		draw_polyline(to_local_trail, Color(color, 0.35), radius)
 	match look:
 		Look.ARROW:
@@ -118,6 +130,11 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, radius + 2.0, Color(color, 0.35))
 			draw_circle(Vector2.ZERO, radius, color)
 			draw_circle(Vector2(1, 0), radius * 0.5, Color(2.5, 2.3, 1.8))
+		Look.STONE:
+			var rock := PackedVector2Array([Vector2(-4, -2), Vector2(-1, -4), Vector2(3, -3), Vector2(4, 1), Vector2(1, 4), Vector2(-3, 3)])
+			draw_colored_polygon(rock, Color("#6e6676"))
+			draw_polyline(rock + PackedVector2Array([rock[0]]), Color("#08070b"), 1.0)
+			draw_line(Vector2(-2, -2), Vector2(1, -3), Color("#a9a2b3"), 1.0)
 		Look.BLADE:
 			draw_arc(Vector2(-6, 0), 12.0, -1.1, 1.1, 12, color, 3.0)
 			draw_arc(Vector2(-8, 0), 12.0, -0.9, 0.9, 12, Color(color, 0.4), 2.0)

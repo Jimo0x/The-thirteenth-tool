@@ -1,18 +1,21 @@
-class_name LacotMoves
+class_name HarpoonMoves
 extends Moveset
-## The Lacot: a long lash straight ahead (up: aimed up and forward). From the air, or aiming up,
-## it catches the nearest grapple ring in reach and hauls Ysolde to it. The first Redite it
-## strikes is caught and hauled in front of her; attack again while it hangs there to throw it
-## over her shoulder (up: straight up, for a juggle). A heavy one hauls her instead.
+## The harpoon Ysolde always carries, on its own button whatever weapon she holds: a barbed iron
+## head on a chain, thrown straight ahead (up: aimed up and forward). The first Redite it strikes
+## is caught and hauled in front of her; throw again while it hangs there to fling it over her
+## shoulder (up: straight up, for a juggle). A heavy one hauls her to it instead. Once the
+## Cocher's lantern is hers, the rings of light answer it: from the air, or aiming up, it catches
+## the nearest one in reach and hauls her up to it.
+
+## Not a weapon of the Arsenal: no levels, one look.
+const LOOK := {damage = 6, color = Color(1.25, 1.35, 1.55), scale = 1.0, reach = 120.0}
 
 const LASH_TIME := 0.36
 const OUT_PHASE := 0.4
 const HAND := Vector2(8, -6)
 const CORD_HEIGHT := 12.0
 const UP_ANGLE := -0.6
-const DOUBLE_LASH_DELAY := 0.12
 const PULL_STRENGTH := 220.0
-const STUN_TIME := 0.8
 ## How long a caught Redite waits for the throw, and where it hangs.
 const GRAB_WINDOW := 0.8
 const HOLD_AT := Vector2(22, 0)
@@ -26,10 +29,17 @@ var _cord: CordFx
 var _hits: Array[Node] = []
 var _ring: GrappleRing
 var _angle := 0.0
-var _second_lash := false
 var _grabbed: Enemy
 var _grab_left := 0.0
 var _throwing := false
+
+
+func data() -> Dictionary:
+	return LOOK
+
+
+func has(tech: StringName) -> bool:
+	return tech == &"grapple" and player.arsenal.has_light()
 
 
 func rooted() -> bool:
@@ -46,13 +56,12 @@ func start(input: MotorInput) -> void:
 		_throw(input)
 		return
 	_hits.clear()
-	_second_lash = false
 	_angle = UP_ANGLE if input.up else 0.0
 	_ring = null
 	if has(&"grapple") and (input.up or not player.is_on_floor()):
 		var facing := int(input.right) - int(input.left)
 		_ring = GrappleRing.pick(player, reach(), facing if facing != 0 else player.motor.facing)
-	_animation = &"lacot_lash"
+	_animation = &"harpoon"
 	_busy_left = LASH_TIME
 	Sound.play(&"lash")
 	_cord.color = color()
@@ -110,12 +119,6 @@ func tick(delta: float, _input: MotorInput, _pressed: bool, _held: bool, _releas
 	if _busy_left > 0.0:
 		return
 	_cord.extent = 0.0
-	if has(&"double_lash") and not _second_lash and _ring == null:
-		_second_lash = true
-		_hits.clear()
-		_busy_left = LASH_TIME - DOUBLE_LASH_DELAY
-		Sound.play(&"lash")
-		return
 	_animation = &""
 
 
@@ -124,15 +127,10 @@ func _lash_hits() -> void:
 	var hand := _cord.global_position
 	var rect := Rect2(hand, Vector2.ZERO).expand(tip).grow_individual(0, CORD_HEIGHT / 2.0, 0, CORD_HEIGHT / 2.0)
 	var extra := effects()
-	if has(&"pull"):
-		extra.pull = player.global_position.x
-		extra.pull_strength = PULL_STRENGTH
-	if has(&"stun"):
-		extra.stun = STUN_TIME
+	extra.pull = player.global_position.x
+	extra.pull_strength = PULL_STRENGTH
 	var before := _hits.size()
 	player.hit_rect(rect, damage(), extra, _hits, color())
-	if not has(&"grab"):
-		return
 	for target in _hits.slice(before):
 		if target is Enemy and not target.is_dead():
 			_catch(target)
@@ -142,7 +140,7 @@ func _lash_hits() -> void:
 func _catch(enemy: Enemy) -> void:
 	Sound.play(&"lash", 0.1, -2.0)
 	if enemy.heavy:
-		# Too heavy to haul: the Lacot hauls Ysolde to it instead.
+		# Too heavy to haul: the harpoon hauls Ysolde to it instead.
 		var side := signf(player.global_position.x - enemy.global_position.x)
 		player.zip_to(enemy.global_position + Vector2((side if side != 0.0 else -1.0) * 24.0, 0.0))
 		return

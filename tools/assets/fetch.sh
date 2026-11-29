@@ -39,6 +39,23 @@ archives=(
   "notanoption.ogg 9730739f83f47247eb55d8acd7bac8e77725662c58adeb2d2cee3b48932d4b9f https://opengameart.org/sites/default/files/Fighting%20is%20not%20an%20option.ogg"
   "fight.wav 4e9614d4bc07e91e4d279199fbef4ab1b02ec190e4c47f5d1741e44b25e87ba9 https://opengameart.org/sites/default/files/fight_looped.wav"
   "darkmemories.ogg 514c8f2ae4b2ff057cc46fd13106128c21125a3398aba5998f07062543ac075d https://opengameart.org/sites/default/files/Dark%20Memories.ogg"
+  "midnightcem.ogg 955167981b38a9dd8e435bbd06b462182c76806824ccd3b851f7702c0e42b55b https://opengameart.org/sites/default/files/Midnightcem_0.ogg"
+  "swamp_loop.ogg 972a1b92ff6d9e026bb2b8ee8b665bcbbc3f29e744ed452875013804dd669681 https://opengameart.org/sites/default/files/swamp_in_game.ogg"
+  "church_loop.ogg c08353261a113b86267827ad6f5912838c877dbd7a34b944ba33b1731561b535 https://opengameart.org/sites/default/files/church_in_game.ogg"
+  "lullaby.flac 808a1a2e0eef7e611b3ce6c99577525502b01f898685dce70ac9b15485b3e9fb https://opengameart.org/sites/default/files/moonlit_lullaby_for_the_lost_loop.flac"
+  "clocktower.mp3 2a1e2006ccdc151aa237c67131d0ccacbde40303616c15a2330e3234ab925316 https://opengameart.org/sites/default/files/cubed%20-%20clocktower.mp3"
+  "bellgrave.ogg 39401d3412c8f93ec6ea4e4611c5684d58190d40ab025560925ca1f22838501a https://opengameart.org/sites/default/files/bellgrave_0.ogg"
+  "battle_a.mp3 6042399782e581d753d616bc703e66483d5eccb5fb687a20c9a552d68c49e620 https://opengameart.org/sites/default/files/battleThemeA.mp3"
+  "the_rush.mp3 25f3056aa69985f878fd70526b4661d3f0492f1c4adb1174dadea837ac265f5d https://opengameart.org/sites/default/files/The%20Rush.mp3"
+  "sinister.wav 32449627faddd1458b00b12513c991457a84b0036e6a40cfa250f9f057b30e27 https://opengameart.org/sites/default/files/Sinister%20Boss%20Appears.wav"
+  "fallnightmares.wav 08495161ba55bb5ae0bed21ee5205b671373d09ffce3bc19417b8c023856f962 https://opengameart.org/sites/default/files/Fall%20of%20Nightmares%20%5Borchestral%5D_mastered.wav"
+  "endgame.wav 3cf6f2cb4eb4c22d86da2a5fc6dbada9d9484f57f42e017f5c9b7e6096796bd6 https://opengameart.org/sites/default/files/ChoirChordsBassMaster.wav"
+  "dramatic.wav f0cbc3f72525df74f1de3be122e13e8c4116f109a3344df0d94aa9579b96a715 https://opengameart.org/sites/default/files/Heavy%20Concept%20A%20Bass%20Master.wav"
+  "wolfbattle.mp3 dde7bd4f10bde031800ba8e22151fad591b7c13e1c9ae51920341b4e4ae37be5 https://opengameart.org/sites/default/files/Battle.mp3"
+  "evilapproach.wav 83d7026741ec6a34922acc39d1b1562caff2387bcea5f50cea676c96856ca5b3 https://opengameart.org/sites/default/files/Evil%20Approach.wav"
+  "towerinn.wav e18b497fb0edde74a745c4b5a0b90b3fc346c44555f33e3a1485411bbcc171bc https://opengameart.org/sites/default/files/Loop_The_Old_Tower_Inn.wav"
+  "laments.flac 13b3be2fcb2a338962090d617d0c3940f58a03d82a3f9dcac779d2014e463a2f https://opengameart.org/sites/default/files/Lament%20of%20the%20War%20-%20Lossless%20FLAC.flac"
+  "battle_b.mp3 8476ce29692d8d317a7d79628af967448ec09d9f66efe692a597336c5cea2629 https://opengameart.org/sites/default/files/battleThemeB.mp3"
 )
 
 for entry in "${archives[@]}"; do
@@ -55,6 +72,9 @@ python3 -I - "$cache" "$root/tools/assets/manifest.tsv" "$root/godot/assets" <<'
 import fnmatch, io, re, subprocess, sys, zipfile
 from pathlib import Path
 from PIL import Image
+
+## Masters mixed softer than the rest of the soundtrack, normalised to its loudness.
+QUIET_MASTERS = {"audio/music/bailli.ogg", "audio/music/bailli_2.ogg", "audio/music/bailli_3.ogg", "audio/music/prieur.ogg", "audio/music/prieur_2.ogg", "audio/music/prieur_3.ogg", "audio/music/champion.ogg", "audio/music/house.ogg", "audio/music/rive.ogg"}
 
 
 def strip(z, pattern):
@@ -84,8 +104,9 @@ for line in manifest.read_text().splitlines():
         with zipfile.ZipFile(cache / archive) as z:
             data = strip(z, member) if "*" in member else z.read(member)  # frames joined into a strip
     source = archive if member == "-" else member
-    if source.endswith(".wav") and dest.endswith(".ogg"):  # loops only published as WAV, kept small
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "wav", "-i", "pipe:", "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)
+    if dest.endswith(".ogg") and not source.endswith(".ogg"):  # WAV, MP3 or FLAC: Ogg Vorbis, kept small
+        louder = ["-af", "loudnorm=I=-10:TP=-1.5:LRA=11"] if dest in QUIET_MASTERS else []
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:", "-vn", *louder, "-c:a", "libvorbis", "-q:a", "5", str(target)], input=data, check=True)
     else:
         target.write_bytes(data)
     print(dest)

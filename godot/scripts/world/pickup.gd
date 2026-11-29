@@ -1,16 +1,18 @@
 class_name Pickup
 extends Node2D
 ## Something found off the beaten path, taken once for good: a Larme de cierge (one sip more in
-## the gourd), a drop of Cire (buys skills), a Cœur de bronze (more life), the Griffes du sonneur
-## (the wall jump) or a scroll that teaches a technique.
+## the gourd), a drop of Cire (buys skills), a Cœur de bronze (more life) or a scroll that teaches
+## a technique.
 
 const PICKUP_RANGE := 14.0
 const LOOKS := {
 	&"tear": {color = Color(1.5, 1.7, 1.0), text = "Larme de cierge : la gourde s'agrandit"},
 	&"cire": {color = Color(2.0, 1.6, 0.9), text = "Cire votive : une compétence de plus à apprendre"},
 	&"coeur": {color = Color(2.2, 1.0, 0.7), text = "Cœur de bronze : +%d de vie" % Arsenal.HEART_HP},
-	&"griffes": {color = Color(1.4, 1.8, 2.2), text = "Griffes du sonneur : glisse contre un mur, puis saute pour rebondir"},
-	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Lacet tourbillon (Livre)"},
+	&"tourbillon": {color = Color(1.6, 1.3, 0.8), text = "Technique apprise : Chaîne tourbillon (Livre)"},
+	&"echarpe": {color = Color(2.0, 0.6, 0.5), text = "L'écharpe d'Aubin, rouge sous la vase"},
+	&"battant": {color = Color(1.8, 1.4, 0.7), text = "Un battant de cloche, en bronze"},
+	&"masque": {color = Color(2.0, 1.2, 1.8), text = "Un masque de funambule, peint à la main"},
 }
 
 ## &"tear", &"cire" or a technique id.
@@ -61,9 +63,15 @@ func _draw() -> void:
 			draw_circle(bob + Vector2(-2, -3), 2.5, Color(color, 0.9))
 			draw_circle(bob + Vector2(2, -3), 2.5, Color(color, 0.9))
 			draw_colored_polygon(PackedVector2Array([bob + Vector2(-4.5, -2), bob + Vector2(4.5, -2), bob + Vector2(0, 4)]), Color(color, 0.9))
-		&"griffes":
-			for i in 3:
-				draw_line(bob + Vector2(-4 + i * 4, -5), bob + Vector2(-2 + i * 4, 3), Color(color, 0.9), 1.5)
+		&"echarpe":
+			draw_polyline(PackedVector2Array([bob + Vector2(-5, -4), bob + Vector2(-1, -1), bob + Vector2(3, -3), bob + Vector2(5, 3)]), Color(color, 0.9), 2.0)
+		&"battant":
+			draw_line(bob + Vector2(0, -5), bob + Vector2(0, 1), Color(color, 0.9), 1.5)
+			draw_circle(bob + Vector2(0, 2), 2.5, Color(color, 0.9))
+		&"masque":
+			draw_colored_polygon(PackedVector2Array([bob + Vector2(-5, -4), bob + Vector2(5, -4), bob + Vector2(4, 1), bob + Vector2(0, 3), bob + Vector2(-4, 1)]), Color(color, 0.9))
+			draw_circle(bob + Vector2(-2, -2), 1.0, Color.BLACK)
+			draw_circle(bob + Vector2(2, -2), 1.0, Color.BLACK)
 		_:
 			draw_rect(Rect2(bob + Vector2(-5, -4), Vector2(10, 7)), Color(color, 0.85))
 			draw_line(bob + Vector2(-6, -4), bob + Vector2(-6, 3), color.lightened(0.4), 2.0)

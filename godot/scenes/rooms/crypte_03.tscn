@@ -12,17 +12,17 @@ size = Vector2(16, 32)
 [node name="crypte_03" type="Node2D"]
 script = ExtResource("room")
 layout = "##############################
-#............................#
-#....*..............*........#
-#............................#
-#............................#
-#.............o..............#
-#............................#
-#.....----..........----.....#
-#............................#
-#............................#
-#............................#
-#............................#
+#...........................##
+#....*..............*.......##
+#...........................##
+#...........................##
+#...........................##
+#...........................##
+#.....----..........----....##
+#...........................##
+#...........................##
+#...........................##
+#...........................##
 G...........................G.
 G....................B......G.
 G...........................G.
@@ -43,7 +43,7 @@ position = Vector2(8, 224)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("exit")
-target_room = "res://scenes/rooms/catacombes.tscn"
+target_room = "res://scenes/rooms/catacombes_chapelle.tscn"
 target_spawn = &"from_next"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitBack"]
@@ -56,6 +56,7 @@ collision_mask = 2
 script = ExtResource("exit")
 target_room = "res://scenes/rooms/ville_01.tscn"
 target_spawn = &"start"
+requires = &"hell_beast"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitForward"]
 shape = SubResource("shape_ExitForward")

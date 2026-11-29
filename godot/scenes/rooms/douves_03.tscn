@@ -14,6 +14,7 @@ size = Vector2(64, 16)
 
 [node name="douves_03" type="Node2D"]
 script = ExtResource("room")
+music = &"cemetery"
 layout = "##############################
 #............................#
 #............................#
@@ -28,7 +29,7 @@ layout = "##############################
 #...................----.....#
 ..............................
 ..........h...................
-...v...z......................
+...v...z.............d........
 #############....#############
 #############....#############"
 room_id = &"douves_03"
@@ -45,7 +46,7 @@ position = Vector2(8, 224)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("exit")
-target_room = "res://scenes/rooms/douves_02.tscn"
+target_room = "res://scenes/rooms/douves_chenil.tscn"
 target_spawn = &"from_next"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitBack"]
@@ -58,6 +59,7 @@ collision_mask = 2
 script = ExtResource("exit")
 target_room = "res://scenes/rooms/crypte_01.tscn"
 target_spawn = &"start"
+requires = &"cocher"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitForward"]
 shape = SubResource("shape_ExitForward")

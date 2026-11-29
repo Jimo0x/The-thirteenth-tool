@@ -5,7 +5,7 @@ extends Enemy
 
 const HOVER_DISTANCE := 110.0
 const SPEED := 55.0
-const SIGHT := 260.0
+const SIGHT := 190.0
 const FIRE_EVERY := 2.4
 const FLARE := 0.45
 const FIREBALL_SPEED := 170.0
@@ -47,7 +47,9 @@ func _think(delta: float) -> void:
 	_fire_left -= delta
 	# The flare: the glow swells before every shot.
 	_glow.energy = 1.0 + (2.0 * (1.0 - _fire_left / FLARE) if _fire_left < FLARE else 0.0)
-	if _fire_left <= 0.0:
+	if _fire_left <= 0.0 and spot_player(Vector2(SIGHT, SIGHT)) == null:
+		_fire_left = FLARE  # no shot through stone: it waits for a clear line
+	elif _fire_left <= 0.0:
 		_fire_left = FIRE_EVERY
 		var aim := (player.global_position - global_position).normalized()
 		Sound.play(&"fire", 0.1, -6.0)
@@ -59,7 +61,8 @@ func _walk_velocity() -> float:
 	if player == null:
 		return 0.0
 	var gap := global_position.x - player.global_position.x
-	return signf(signf(gap) * HOVER_DISTANCE - gap) * SPEED
+	var off := signf(gap) * HOVER_DISTANCE - gap
+	return 0.0 if absf(off) < TURN_DEADBAND else signf(off) * SPEED
 
 
 func _on_stagger() -> void:

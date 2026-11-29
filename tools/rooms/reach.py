@@ -2,11 +2,12 @@
 
 Grid model, 16 px tiles: standing she fills 3 cells (40 px), rolling 1; a jump (double jump
 included) rises up to RISE tiles and drifts up to AIR tiles sideways at the top; she falls
-straight down and drops through planks. False walls (W) count as open, spikes as walkable, and
+straight down and drops through planks. False walls (W) and cracked slabs (=) count as open, spikes as walkable, and
 the Lacot hauls her to any ring (o) within REACH tiles of a jump.
 
     python3 -I tools/rooms/reach.py godot/scenes/rooms               # every room, exit code 1 on a block
     python3 -I tools/rooms/reach.py godot/scenes/rooms --no-grapple  # before the Lacot is found
+    python3 -I tools/rooms/reach.py godot/scenes/rooms --single-jump # before the Ailes de cire
     python3 -I tools/rooms/reach.py godot/scenes/rooms/ville_03.tscn from_next  # draws what she reaches (+)
 """
 import re
@@ -15,8 +16,9 @@ from collections import deque
 from pathlib import Path
 
 TILE = 16
-RISE = 6
-AIR = 8
+SINGLE = "--single-jump" in sys.argv
+RISE = 4 if SINGLE else 6
+AIR = 5 if SINGLE else 8
 REACH = 6
 GRAPPLE = "--no-grapple" not in sys.argv
 
@@ -41,10 +43,10 @@ def reach(rows, start):
     def solid(x, y):
         if not (0 <= x < W and 0 <= y < H):
             return True  # outside the room is stone, as in RoomLayout
-        return rows[y][x] == "#"
+        return rows[y][x] in "#-%"  # planks bear her and stop her from below alike
 
     def floor(x, y):
-        return solid(x, y + 1) or (0 <= y + 1 < H and 0 <= x < W and rows[y + 1][x] in "-%")
+        return solid(x, y + 1)
 
     def free(x, y, h=3):
         return all(not solid(x, y - k) for k in range(h))
@@ -73,10 +75,6 @@ def reach(rows, start):
                 spot = land(nx, y)
                 if spot:
                     nexts.append(spot)
-        if 0 <= y + 1 < H and rows[y + 1][x] in "-%":  # drop through a plank
-            spot = land(x, y + 1)
-            if spot:
-                nexts.append(spot)
         for rise in range(1, RISE + 1):
             if not free(x, y - rise):
                 break

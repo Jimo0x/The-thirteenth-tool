@@ -1,22 +1,33 @@
 class_name Nightmare
 extends Boss
 ## Boss — la Jument de Minuit, the hearse mare of the lower town. She rears (the telegraph), then
-## gallops straight across the street until she hits a wall and staggers, open to blows. Phase II,
-## spectral: fire rises in her wake and she stamps the cobbles into a ring. Phase III (with three phases), ghostly
-## blue: she gallops back at once after a crash, and spits a fan of blue fire.
+## gallops straight across the street until she hits a wall and staggers, open to blows. She is
+## the night wind: before the wind she rears up on her hind legs, front hooves high, and screams;
+## then she beats the air into a gust that throws Ysolde back and sends razors of black wind at
+## her. Phase II, spectral: her crash against a wall looses a tornado of night back across the
+## street, she calls up another, and stamps the cobbles into a ring. Phase III, ghostly blue: she
+## gallops back at once after a crash, her breath is a gale of blades, and her scream puts out
+## the light round Ysolde.
 
 const REST := 1.0
 const REAR := 0.7
 const GALLOP := 250.0
 const CRASH := 0.9
-const TRAIL_GAP := 48.0
-const TRAIL_WARNING := 0.45
+const TORNADO_SPEED := 110.0
+const TORNADO_LIFE := 4.5
+const GUST_PUSH := Vector2(280, -90)
+const GUST_REACH := 220.0
 const STAMP_RING := 100.0
 const STAMP_DAMAGE := 16
-const EMBERS := 5
-const EMBER_SPEED := 170.0
-const EMBER_SPREAD := 0.22
-const EMBER_DAMAGE := 14
+const BLADES := 5
+const BLADE_SPEED := 210.0
+const BLADE_SPREAD := 0.2
+const BLADE_DAMAGE := 13
+const WIND := Color(0.95, 0.6, 1.9)  # wind and night: a dark violet glow
+const REAR_ANGLE := 0.55
+## Her hind hooves, from her middle: she rears up on them.
+const HIND := 20.0
+const SCREAM_ECLIPSE := 3.0
 const SPECTRE := Color(1.0, 0.6, 2.2)
 const GHOST_FIRE := Color(0.5, 1.4, 2.6)
 const DIR := "res://assets/gothicvania/nightmare/"
@@ -27,16 +38,16 @@ static var ANIMS := [
 ]
 const BODY_HEIGHT := 56.0
 const TITLE := "La Jument de Minuit"
+const WIND_ATTACKS := [&"gust", &"gale", &"tornado"]
 ## What follows each rear, per phase.
-const ATTACKS := [[&"gallop"], [&"gallop", &"stamp"], [&"gallop", &"embers", &"gallop", &"stamp"]]
+const ATTACKS := [[&"gallop", &"gust"], [&"gallop", &"tornado", &"gallop", &"stamp"], [&"gallop", &"gale", &"tornado", &"gallop", &"gust"]]
 
 var state := &"rest"
 var direction := -1.0
 var _state_left := REST
-var _last_trail_x := INF
-var _attack := 0
 var _next := &"gallop"
 var _return_gallop := false
+var _rear := 0.0
 
 
 func _ready() -> void:
@@ -79,21 +90,20 @@ func _fight(delta: float) -> void:
 		&"rest":
 			_face_player()
 			if _state_left <= 0.0:
-				var attacks: Array = ATTACKS[phase - 1]
-				_next = attacks[_attack % attacks.size()]
-				_attack += 1
+				_next = next_attack(ATTACKS[phase - 1])
 				_enter(&"rear", REAR)
+				if _next in WIND_ATTACKS:
+					_scream()
 		&"rear":
 			if _state_left <= 0.0:
 				_strike(_next)
 		&"gallop":
-			if phase > 1 and absf(global_position.x - _last_trail_x) >= TRAIL_GAP:
-				_last_trail_x = global_position.x
-				FirePillar.raise(get_parent(), global_position + Vector2(0, BODY_HEIGHT / 2.0), TRAIL_WARNING)
 			if is_on_wall():
 				_enter(&"crash", CRASH)
 				GameFeel.shake(5.0, 0.3)
 				Sound.play(&"slam", 0.0)
+				if phase > 1:  # the wind she carried runs on without her
+					_loose_tornado(-direction)
 		&"crash":
 			if _state_left <= 0.0:
 				# The third form turns round at once and gallops back, once.
@@ -105,12 +115,13 @@ func _fight(delta: float) -> void:
 				else:
 					_return_gallop = false
 					_enter(&"rest", REST * (1.0 - 0.2 * (phase - 1)))
-		&"stamp", &"embers":
+		&"stamp", &"gale", &"gust", &"tornado":
 			if _state_left <= 0.0:
 				_enter(&"rest", REST * (1.0 - 0.2 * (phase - 1)))
 	# The strips face left.
 	_sprite.flip_h = direction > 0.0
-	var animation: StringName = {&"rest": &"idle", &"rear": &"rear", &"gallop": &"gallop", &"crash": &"idle", &"stamp": &"idle", &"embers": &"rear"}[state]
+	_pose(delta)
+	var animation: StringName = {&"rest": &"idle", &"rear": &"rear", &"gallop": &"gallop", &"crash": &"idle", &"stamp": &"idle", &"gale": &"rear", &"gust": &"rear", &"tornado": &"rear"}[state]
 	if _sprite.animation != animation:
 		_sprite.play(animation)
 
@@ -119,22 +130,71 @@ func _strike(attack: StringName) -> void:
 	match attack:
 		&"gallop":
 			_enter(&"gallop", 0.0)
-			_last_trail_x = global_position.x
 		&"stamp":
 			_enter(&"stamp", 0.5)
 			Shockwave.spawn(get_parent(), global_position + Vector2(0, BODY_HEIGHT / 2.0), SPECTRE, STAMP_RING, STAMP_DAMAGE, Combat.PLAYER)
 			Sound.play(&"slam", 0.0)
 			GameFeel.shake(6.0, 0.3)
-		&"embers":
-			_enter(&"embers", 0.6)
+		&"gale":
+			_enter(&"gale", 0.6)
 			var player := get_tree().get_first_node_in_group(&"player") as Player
 			if player == null:
 				return
 			var mouth := global_position + Vector2(direction * 26.0, -16.0)
 			var aim := (player.global_position - mouth).normalized()
-			Sound.play(&"fire")
-			for i in EMBERS:
-				Projectile.shoot(get_parent(), mouth, aim.rotated((i - (EMBERS - 1) / 2.0) * EMBER_SPREAD) * EMBER_SPEED, EMBER_DAMAGE, Combat.PLAYER, GHOST_FIRE, Projectile.Look.FIREBALL)
+			Sound.play(&"wings")
+			for i in BLADES:
+				_razor(mouth, aim.rotated((i - (BLADES - 1) / 2.0) * BLADE_SPREAD))
+		&"gust":
+			_enter(&"gust", 0.7)
+			_gust()
+		&"tornado":
+			_enter(&"tornado", 0.6)
+			_loose_tornado(direction)
+
+
+## Up on her hind legs before the wind, front hooves high; down again as it goes.
+func _pose(delta: float) -> void:
+	var up := (state == &"rear" and _next in WIND_ATTACKS) or (state in WIND_ATTACKS and _state_left > 0.3)
+	_rear = move_toward(_rear, REAR_ANGLE if up else 0.0, delta * (3.0 if up else 4.0))
+	# The strips face left: facing left, her front is on the left and rises as she turns clockwise.
+	var angle := -direction * _rear
+	var hooves := Vector2(-direction * HIND * _sprite.scale.x, 0.0)
+	_sprite.rotation = angle
+	_sprite.position = Vector2(0, BODY_HEIGHT / 2.0) + hooves - hooves.rotated(angle)
+
+
+## Her scream: a ring from her head and the street shakes; in her last form the light goes out.
+func _scream() -> void:
+	Sound.play(&"roar", 0.05, 3.0)
+	GameFeel.shake(3.0, 0.5)
+	Shockwave.spawn(get_parent(), global_position + Vector2(direction * 22.0, -30.0), WIND, 46.0, 0, 0)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if phase == 3 and player != null:
+		Eclipse.cast(get_parent(), player, SCREAM_ECLIPSE)
+
+
+## A crescent of wind that cuts.
+func _razor(from: Vector2, aim: Vector2) -> void:
+	Projectile.shoot(get_parent(), from, aim * BLADE_SPEED, BLADE_DAMAGE, Combat.PLAYER, WIND, Projectile.Look.BLADE)
+
+
+func _loose_tornado(toward: float) -> void:
+	Tornado.spawn(get_parent(), global_position + Vector2(toward * 30.0, BODY_HEIGHT / 2.0), toward, TORNADO_SPEED * (1.0 + 0.2 * (phase - 2)), TORNADO_LIFE)
+
+
+## She beats the air: Ysolde, if near, is thrown back, and razor wind flies low, mid and high.
+func _gust() -> void:
+	Sound.play(&"wings", 0.0, 2.0)
+	GameFeel.shake(4.0, 0.3)
+	Shockwave.spawn(get_parent(), global_position, WIND, 70.0, 0, 0)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player != null and absf(player.global_position.x - global_position.x) < GUST_REACH:
+		var away := signf(player.global_position.x - global_position.x)
+		player.launch(Vector2(away * GUST_PUSH.x, GUST_PUSH.y))
+		Dust.spawn(get_parent(), player.global_position + Vector2(0, 14), &"dash")
+	for height in [-28.0, -6.0, 16.0]:
+		_razor(global_position + Vector2(direction * 26.0, height), Vector2(direction, 0))
 
 
 func _fight_velocity() -> float:

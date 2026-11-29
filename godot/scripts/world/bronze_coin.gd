@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
 			player.arsenal.changed.emit()
 			queue_free()
 			return
-		if to_player.length() <= MAGNET_RANGE:
+		if to_player.length() <= MAGNET_RANGE * (3.0 if player.arsenal.wears(&"aimant") else 1.0):
 			global_position += to_player.normalized() * MAGNET_SPEED * delta
 			queue_redraw()
 			return

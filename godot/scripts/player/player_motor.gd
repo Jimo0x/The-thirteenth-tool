@@ -5,7 +5,9 @@ extends RefCounted
 var velocity := Vector2.ZERO
 var facing := 1
 var state := &"fall"
-var wall_jump_unlocked := false
+## The Griffes du sonneur: she grips a wall, barely sliding, and jumps off it. Without them a
+## wall is only a wall.
+var climbs := false
 var roll_invulnerable := false
 ## Pas de l'ombre stretches the invulnerable part of a roll.
 var roll_iframes_multiplier := 1.0
@@ -14,14 +16,20 @@ var rooted := false
 ## Set from the worn Gigans.
 var run_multiplier := 1.0
 var roll_cooldown_multiplier := 1.0
-## Jumps left before touching the floor or a wall again (the wings).
+## Jumps in the air before touching the floor or a wall again: none before the Ailes de cire,
+## then one (Second envol and the Gigan de la Plume add one each).
+var max_air_jumps := 1
 var air_jumps_left := 0
+## Dashes in the air before landing (Élan du vent adds one).
+var air_dashes := 1
 ## Set on the frame of a jump in mid-air, for the body's wings; the body clears it.
 var air_jumped := false
+## The Bailli's iron ball: down and Roulade in the air, she plunges straight down like a stone.
+var plunges := false
+## Set on the frame a plunge strikes the floor, for the body's impact; the body clears it.
+var plunge_landed := false
 ## Which way the current roll travels: forward for a slide, backward for a tumble.
 var roll_dir := 1
-
-const AIR_JUMPS := 1
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -30,14 +38,17 @@ var _roll_cooldown := 0.0
 ## From a back hop until the feet touch down again.
 var _hopping := false
 var _hop_iframes := 0.0
+var _hop_left := 0.0
 var _dash_time := 0.0
-var _air_dash_ready := true
+var _air_dashes_left := 1
 
 
 ## wall_dir: -1 / 0 / 1 = side of the wall being touched.
 func step(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -> void:
 	_roll_cooldown = maxf(0.0, _roll_cooldown - dt)
-	if _dash_time > 0.0:
+	if state == &"plunge":
+		_step_plunge(on_floor)
+	elif _dash_time > 0.0:
 		_step_dash(dt)
 	elif _roll_time > 0.0:
 		_step_roll(input, on_floor, dt)
@@ -61,8 +72,9 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	var turn := int(input.right) - int(input.left)
 	var want := 0 if crouching or rooted else turn
 	_hop_iframes = maxf(0.0, _hop_iframes - dt)
+	_hop_left = maxf(0.0, _hop_left - dt)
 	roll_invulnerable = _hop_iframes > 0.0
-	if _hopping and on_floor and velocity.y >= 0.0:
+	if _hopping and (_hop_left <= 0.0 or on_floor and velocity.y >= 0.0):
 		_hopping = false
 	if turn != 0 and not rooted and not _hopping:
 		facing = turn
@@ -71,16 +83,19 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 	if not _hopping:
 		velocity.x = move_toward(velocity.x, want * phys.runSpeed * run_multiplier, accel * dt)
 	var hanging: bool = not on_floor and input.jump_held and absf(velocity.y) < phys.apexSpeed
-	velocity.y = minf(velocity.y + phys.gravity * (phys.apexGravityMul if hanging else 1.0) * dt, phys.maxFall)
+	# Down held while falling: she drops like a stone, faster than she would fall.
+	var diving: bool = not on_floor and input.down and velocity.y > 0.0
+	var gravity_mul: float = phys.apexGravityMul if hanging else (phys.diveGravityMul if diving else 1.0)
+	velocity.y = minf(velocity.y + phys.gravity * gravity_mul * dt, phys.maxFall * (phys.diveFallMul if diving else 1.0))
 
-	var on_wall := not on_floor and wall_dir != 0 and want == wall_dir
+	var on_wall := climbs and not on_floor and wall_dir != 0 and want == wall_dir
 	if on_wall and velocity.y > 0.0:
-		velocity.y = minf(velocity.y, phys.wallSlideSpeed)
+		velocity.y = minf(velocity.y, phys.wallClingSpeed)
 
 	_coyote = phys.coyoteTime if on_floor else maxf(0.0, _coyote - dt)
 	if on_floor or on_wall:
-		air_jumps_left = AIR_JUMPS
-		_air_dash_ready = true
+		air_jumps_left = max_air_jumps
+		_air_dashes_left = air_dashes
 	_jump_buffer = phys.jumpBuffer if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
 
 	var wall_sliding := on_wall and velocity.y > 0.0
@@ -89,7 +104,7 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		crouching = false
-	elif _jump_buffer > 0.0 and wall_sliding and wall_jump_unlocked:
+	elif _jump_buffer > 0.0 and wall_sliding:
 		velocity = Vector2(-wall_dir * phys.wallJumpX, -phys.wallJumpY)
 		facing = -wall_dir
 		_jump_buffer = 0.0
@@ -108,7 +123,10 @@ func _step_normal(input: MotorInput, on_floor: bool, wall_dir: int, dt: float) -
 		return
 	if input.roll_pressed and _roll_cooldown <= 0.0:
 		if not on_floor:
-			if _air_dash_ready:
+			if plunges and input.down:
+				_start_plunge()
+				return
+			if _air_dashes_left > 0:
 				_start_dash(turn if turn != 0 else facing)
 				return
 		elif turn == 0:
@@ -135,7 +153,7 @@ func _start_roll(direction: int) -> void:
 	roll_dir = direction
 	_hopping = false
 	_roll_time = phys.rollTime
-	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
+	_roll_cooldown = maxf(phys.rollCooldown, phys.rollTime + phys.dodgeRest) * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
 	velocity = Vector2(roll_dir * phys.rollSpeed, maxf(velocity.y, 0.0))
@@ -146,6 +164,7 @@ func _start_backhop() -> void:
 	var phys := Tuning.PHYS
 	_hopping = true
 	_hop_iframes = phys.backhopIFrames
+	_hop_left = phys.backhopTime
 	_roll_cooldown = phys.rollCooldown * roll_cooldown_multiplier
 	roll_invulnerable = true
 	rooted = false
@@ -155,11 +174,29 @@ func _start_backhop() -> void:
 
 func _start_dash(direction: int) -> void:
 	facing = direction
-	_air_dash_ready = false
+	_air_dashes_left -= 1
 	_hopping = false
 	_dash_time = Tuning.PHYS.airDashTime
+	_roll_cooldown = (Tuning.PHYS.airDashTime + Tuning.PHYS.dodgeRest) * roll_cooldown_multiplier
 	velocity = Vector2(direction * Tuning.PHYS.airDashSpeed, 0.0)
 	state = &"dash"
+
+
+func _start_plunge() -> void:
+	_hopping = false
+	_roll_cooldown = Tuning.PHYS.dodgeRest * roll_cooldown_multiplier
+	velocity = Vector2(0.0, Tuning.PHYS.plungeSpeed)
+	state = &"plunge"
+
+
+## Straight down, nothing steers it, until the floor.
+func _step_plunge(on_floor: bool) -> void:
+	velocity = Vector2(0.0, Tuning.PHYS.plungeSpeed)
+	if not on_floor:
+		return
+	plunge_landed = true
+	velocity = Vector2.ZERO
+	state = &"idle"
 
 
 ## A dash flies flat, then hands back to the fall with part of its speed.

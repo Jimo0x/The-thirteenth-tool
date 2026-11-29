@@ -1,15 +1,23 @@
 class_name BossIntro
 extends CanvasLayer
-## The meeting with a boss: black bars close in, the boss and Ysolde exchange a few lines (only
-## the first time), then the boss's name is struck along the bottom of the screen and the fight
-## begins.
+## The meeting with a boss: black bars close in, the camera slides over to the boss, which roars,
+## the boss and Ysolde exchange a few lines (only the first time), then the boss's name is struck
+## along the bottom of the screen, the camera comes back to her and the fight begins.
 
 signal finished
+## A line begins: its speaker's name (YSOLDE or the foe's).
+signal line_started(speaker: String)
 
 const BAR_HEIGHT := 34.0
 const BARS_TIME := 0.4
 const LETTERS_PER_SECOND := 42.0
 const CARD_TIME := 2.6
+## The camera's glide to the boss, the roar held there, and the glide back.
+const LOOK_TIME := 0.6
+const ROAR_TIME := 0.9
+const LOOK_BACK := 0.4
+## Everything before the words or the name card.
+const REVEAL_TIME := BARS_TIME + LOOK_TIME + ROAR_TIME
 const INK := Color("#e9d9b8")
 const YSOLDE := "Ysolde"
 const YSOLDE_COLOR := Color("#e0b0a0")
@@ -23,13 +31,29 @@ var _shown := 0.0
 var _bars := 0.0
 var _card := -1.0
 var _canvas: Control
+var _boss: Node2D
+## How fast the camera closes on Ysolde and the foe together (per second).
+const FRAMING := 3.0
+## Who speaks to Ysolde, until its name is struck.
+const UNNAMED := "???"
+
+## False when the caller frames the scene itself: the camera is left alone.
+var moves_camera := true
+var _player: Player
 
 
 static func play(parent: Node, boss: Boss, with_words: bool) -> BossIntro:
+	return present(parent, boss, boss.title(), boss.epithet(), boss.intro_lines() if with_words else [])
+
+
+## The same meeting for any foe that has a name (a champion in its arena).
+static func present(parent: Node, foe: Node2D, foe_name: String, foe_epithet: String, words: Array, glide := true) -> BossIntro:
 	var intro := BossIntro.new()
-	intro.lines = boss.intro_lines() if with_words else []
-	intro.boss_name = boss.title()
-	intro.epithet = boss.epithet()
+	intro._boss = foe
+	intro.moves_camera = glide
+	intro.lines = words
+	intro.boss_name = foe_name
+	intro.epithet = foe_epithet
 	parent.add_child(intro)
 	return intro
 
@@ -44,11 +68,52 @@ func _ready() -> void:
 	add_child(_canvas)
 	var close := create_tween()
 	close.tween_property(self, "_bars", 1.0, BARS_TIME)
+	_player = get_tree().get_first_node_in_group(&"player") as Player
+	close.tween_interval(LOOK_TIME)
+	close.tween_callback(_roar)
+	close.tween_interval(ROAR_TIME)
 	close.tween_callback(_next)
+
+
+## Slides the camera until Ysolde and `foe` stand either side of the screen's middle, so both
+## are seen while they speak. Measured on screen, not computed: the room's limits and the
+## camera's smoothing both move it.
+static func frame_both(player: Player, foe: Node2D, delta: float) -> void:
+	var view := player.get_viewport().get_visible_rect().size
+	var middle := (player.get_global_transform_with_canvas().origin + foe.get_global_transform_with_canvas().origin) / 2.0
+	player.camera_focus += (middle - view / 2.0) * minf(1.0, FRAMING * delta)
+
+
+## A half-width box in the quarter of the screen where neither Ysolde nor the foe stands, so
+## the words never hide them; top right when it cannot tell.
+func _free_corner(view: Vector2) -> Rect2:
+	var size := Vector2(view.x / 2.0 - 40.0, 64.0)
+	var corners := [
+		Rect2(Vector2(view.x - 20.0 - size.x, BAR_HEIGHT + 6.0), size),
+		Rect2(Vector2(20.0, BAR_HEIGHT + 6.0), size),
+		Rect2(Vector2(view.x - 20.0 - size.x, view.y - BAR_HEIGHT - 6.0 - size.y), size),
+		Rect2(Vector2(20.0, view.y - BAR_HEIGHT - 6.0 - size.y), size),
+	]
+	if _player == null or not is_instance_valid(_boss):
+		return corners[0]
+	var world := _player.get_viewport().get_visible_rect().size
+	var taken := [_player.get_global_transform_with_canvas().origin / world, _boss.get_global_transform_with_canvas().origin / world]
+	for corner: Rect2 in corners:
+		var quarter := Rect2(corner.position / view, corner.size / view).grow(0.04)
+		if not taken.any(func(at: Vector2) -> bool: return quarter.has_point(at)):
+			return corner
+	return corners[0]
+
+
+func _roar() -> void:
+	Sound.play(&"roar", 0.0)
+	GameFeel.shake(6.0, ROAR_TIME * 0.7)
 
 
 func _process(delta: float) -> void:
 	_canvas.queue_redraw()
+	if moves_camera and _card < 0.0 and _player != null and is_instance_valid(_boss):
+		frame_both(_player, _boss, delta)
 	if _card >= 0.0:
 		_card += delta
 		if _card >= CARD_TIME:
@@ -77,11 +142,15 @@ func _next() -> void:
 	line += 1
 	_shown = 0.0
 	if line < lines.size():
+		line_started.emit(lines[line][0])
 		return
 	# The name card: the fight starts as it appears; the bars open behind it.
 	_card = 0.0
 	Sound.play(&"bell", 0.0, -4.0)
 	create_tween().tween_property(self, "_bars", 0.0, BARS_TIME)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player != null:
+		create_tween().tween_property(player, "camera_focus", Vector2.ZERO, LOOK_BACK).set_trans(Tween.TRANS_SINE)
 	finished.emit()
 
 
@@ -96,9 +165,10 @@ func _draw_intro() -> void:
 		return
 	if line < 0 or line >= lines.size():
 		return
-	var speaker: String = lines[line][0]
+	# The foe's name is kept for the card struck after the words.
+	var speaker: String = lines[line][0] if lines[line][0] == YSOLDE else UNNAMED
 	var text: String = lines[line][1]
-	var box := Rect2(40, view.y - 74, view.x - 80, 52)
+	var box := _free_corner(view)
 	_canvas.draw_rect(box, Color(0.03, 0.02, 0.04, 0.88))
 	_canvas.draw_rect(box, Color(Settings.accent_color(), 0.6), false, 1.0)
 	var color := YSOLDE_COLOR if speaker == YSOLDE else Settings.accent_color() * 1.25

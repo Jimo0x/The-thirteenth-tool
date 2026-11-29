@@ -8,9 +8,38 @@ extends Node2D
 const RANGE := 22.0
 const COLOR := Color(1.3, 1.5, 2.0)
 const TEXTS := {
+	&"catacombes": "Une niche vide sous l'autel, et dans la poussière la forme d'un clou. Le Clou de Vesprée dormait ici depuis des siècles. Ton père l'a emporté une nuit de fonte ; le Père Anselme a fait semblant de dormir.",
+	&"chateau_01": "Le registre du Bailli, ouvert à ce soir-là : « Portes closes à la nuit. Nul ne sort, nul n'entre. » La signature est nette. Aubin était encore dehors.",
+	&"ville_03": "L'écurie du croque-mort, verrou tiré. La Jument de Minuit a hurlé derrière la porte toute la nuit ; personne n'a ouvert, à cause de l'ordre. Le corbillard est parti trop tard.",
+	&"douves_02": "Le lavoir d'Héloïse. Aubin est passé ici en courant, sans lanterne. Il ne descendait pas au marais : il prenait le raccourci du beffroi. C'est toi qu'il cherchait.",
+	&"crypte_02": "Les cierges de la chapelle, fondus en flaques. Le sacristain les a laissés brûler pour courir aux cris du marais, et la chapelle a flambé derrière lui. Sa honte l'a changé en Bête de Cierge.",
+	&"nef_01": "Dans le vitrail, un Ange tient un sablier. Le Père Anselme disait qu'il compte les coups de chaque nuit. Il compte depuis le soir où tu as sonné, et n'a jamais dépassé douze.",
+	&"maison_fondeur": "Deux bols sur la table, un seul lavé. Le lit d'Aubin n'a jamais été défait. Tu lui avais promis de rentrer avant la nuit.",
+	&"atelier_fondeur": "Le moule de la Veuve, fendu en deux. Ton père y a versé le bronze du Clou volé à la chapelle. Il disait qu'une cloche assez forte ramènerait les égarés.",
 	&"marais_01": "La lanterne du Cocher passait ici chaque soir, au ras de l'eau. Ce soir-là, il est arrivé trop tard. Il arrive toujours trop tard. Toi aussi.",
 	&"nef_03": "Derrière la rosace, l'escalier du beffroi. La porte est scellée de cire noire. Ce soir-là, tu l'as montée en courant. Tu ne l'as jamais redescendue.",
+	&"beffroi_01": "L'escalier. Tes mains se souviennent de la corde avant toi : rêche, mouillée, tiède. Ton père criait d'en bas. Tu as tiré quand même, une fois de trop.",
+	&"rive_01": "Un débarcadère que personne n'a construit. Sur l'affiche clouée au poteau : « Ce soir, la Nuit d'Aubin. Tous les rôles par la troupe du Clown. » Ton nom est en petit, tout en bas.",
+	&"rive_03": "Sous le Chapiteau, des gradins vides, et une seule place réservée, au premier rang : celle d'Aubin. On y a posé sa lanterne, encore chaude.",
 	&"marais_02": "Le ponton. Aubin te cherchait. Sa voix courait sur l'eau : « Ysolde ! Tu avais promis de me montrer la cloche ! » Tu étais là-haut, à la corde. Tu n'es pas descendue.",
+}
+
+## The story they tell, in the order of that night (the Livre's Mémoire lists them so): room -> title.
+const TITLES := {
+	&"atelier_fondeur": "Le moule fendu",
+	&"catacombes": "Le reliquaire vide",
+	&"maison_fondeur": "Deux bols",
+	&"chateau_01": "Le registre du Bailli",
+	&"ville_03": "L'écurie close",
+	&"douves_02": "Le lavoir",
+	&"crypte_02": "Les cierges",
+	&"marais_01": "La lanterne du Cocher",
+	&"marais_02": "Le ponton",
+	&"nef_01": "Le sablier de l'Ange",
+	&"nef_03": "L'escalier scellé",
+	&"beffroi_01": "La corde",
+	&"rive_01": "L'affiche",
+	&"rive_03": "La place réservée",
 }
 
 ## "souvenir:room_id", set by Room.

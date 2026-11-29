@@ -1,11 +1,15 @@
 class_name Wolf
 extends Enemy
-## The pale wolf of the lower town: trots back and forth, and when Ysolde comes near it drops
-## low (the telegraph) and leaps at her in an arc. Roll under it or parry the landing.
+## The pale wolf of the lower town: trots back and forth; when it sees Ysolde it runs her down,
+## drops low (the telegraph) and leaps at her in an arc. Roll under it or parry the landing.
 
 const TROT := 70.0
+## Seen her: it runs her down, then leaps from LEAP_RANGE; out of sight this long, it gives up.
+const RUN := 160.0
+const LEAP_RANGE := 80.0
+const LOSE_SIGHT := 1.5
 const LEAP := Vector2(190.0, -230.0)
-const SIGHT := Vector2(130.0, 40.0)
+const SIGHT := Vector2(150.0, 36.0)
 const CROUCH := 0.35
 const RECOVER := 0.6
 ## A leap lasts at least this long, so the take-off frame does not count as a landing.
@@ -40,7 +44,17 @@ func _think(delta: float) -> void:
 			if is_on_wall() or (is_on_floor() and not _ground_ahead()):
 				direction = -direction
 			if is_on_floor() and _sees_player():
-				_enter(&"crouch", CROUCH)
+				_enter(&"chase", LOSE_SIGHT)
+		&"chase":
+			var player := spot_player(SIGHT)
+			if player != null:
+				_state_left = LOSE_SIGHT
+				direction = heading_to(player.global_position.x, direction)
+				if is_on_floor() and absf(player.global_position.x - global_position.x) < LEAP_RANGE:
+					_enter(&"crouch", CROUCH)
+			elif _state_left <= 0.0:
+				_enter(&"patrol", 0.0)
+			hop_step(direction)
 		&"crouch":
 			if _state_left <= 0.0:
 				_enter(&"leap", LIFT_OFF)
@@ -52,7 +66,8 @@ func _think(delta: float) -> void:
 			if _state_left <= 0.0:
 				_enter(&"patrol", 0.0)
 	_sprite.flip_h = direction < 0.0
-	var animation: StringName = {&"patrol": &"run", &"crouch": &"crouch", &"leap": &"leap", &"recover": &"rest"}[state]
+	_sprite.speed_scale = 1.6 if state == &"chase" else 1.0
+	var animation: StringName = {&"patrol": &"run", &"chase": &"run", &"crouch": &"crouch", &"leap": &"leap", &"recover": &"rest"}[state]
 	if _sprite.animation != animation:
 		_sprite.play(animation)
 
@@ -61,6 +76,8 @@ func _walk_velocity() -> float:
 	match state:
 		&"patrol":
 			return direction * TROT
+		&"chase":
+			return direction * RUN if _ground_ahead() else 0.0
 		&"leap":
 			return direction * LEAP.x
 	return 0.0
@@ -76,19 +93,12 @@ func _enter(next: StringName, seconds: float) -> void:
 
 
 func _sees_player() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null or player.is_dead():
+	var player := spot_player(SIGHT)
+	if player == null:
 		return false
-	var to_player := player.global_position - global_position
-	if absf(to_player.x) > SIGHT.x or absf(to_player.y) > SIGHT.y:
-		return false
-	direction = signf(to_player.x) if to_player.x != 0.0 else direction
+	direction = heading_to(player.global_position.x, direction)
 	return true
 
 
 func _ground_ahead() -> bool:
-	var space := get_world_2d().direct_space_state
-	var from := global_position + Vector2(direction * LEDGE_PROBE, 0)
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, BODY_HEIGHT))
-	query.collision_mask = collision_mask
-	return not space.intersect_ray(query).is_empty()
+	return safe_ground_ahead(direction, LEDGE_PROBE, BODY_HEIGHT)

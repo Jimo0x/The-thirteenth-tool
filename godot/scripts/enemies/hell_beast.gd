@@ -36,7 +36,6 @@ const ATTACKS := [[&"breath", &"pillars"], [&"breath", &"charge", &"pillars"], [
 
 var state := &"rest"
 var _state_left := REST
-var _attack := 0
 var _charge_dir := 1.0
 
 
@@ -87,9 +86,7 @@ func _fight(delta: float) -> void:
 		&"rest":
 			_sprite.flip_h = toward < 0.0
 			if _state_left <= 0.0:
-				var attacks: Array = ATTACKS[phase - 1]
-				_begin(attacks[_attack % attacks.size()], player, toward)
-				_attack += 1
+				_begin(next_attack(ATTACKS[phase - 1]), player, toward)
 		&"breath":
 			if _state_left <= 0.0:
 				var mouth := global_position + Vector2(toward * 22.0, -14.0)

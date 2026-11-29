@@ -1,15 +1,17 @@
 class_name Relic
 extends Node2D
 ## A weapon resting on a stand, or a Gigan on its altar. Touched, it joins the Arsenal. An altar
-## holds the first Gigan Ysolde does not own yet; once she owns them all it stays empty.
+## holds the first Gigan Ysolde does not own yet, once: emptied, it stays empty for good (kept in
+## Arsenal.found as its `id`), so no Gigan turns up again where one was already taken.
 
 const PICKUP_RANGE := 14.0
 const BOB := 2.0
-const GIGAN_ORDER: Array[StringName] = [&"battant", &"corde_longue", &"pelerin", &"glas_juste", &"roulade", &"aube_pale", &"meche", &"riposte", &"sang_bronze", &"empenne", &"poing_bronze", &"cloche_felee"]
 const GIGAN_COLOR := Color(1.05, 0.85, 1.35)
 
 ## A weapon id, or &"" for a Gigan altar.
 @export var weapon := &""
+## "altar:room_id:x:y" for a Gigan altar, set by Room.
+var id := ""
 
 var _gigan := &""
 var _time := 0.0
@@ -44,14 +46,14 @@ func _name() -> String:
 
 
 func _next_gigan(arsenal: Arsenal) -> StringName:
-	for id in GIGAN_ORDER:
+	for id: StringName in Gigans.ALL:
 		if id not in arsenal.gigans_owned:
 			return id
 	return &""
 
 
 func _taken(arsenal: Arsenal) -> bool:
-	return arsenal.levels.has(weapon) if weapon != &"" else _gigan == &""
+	return arsenal.levels.has(weapon) if weapon != &"" else (_gigan == &"" or id in arsenal.found)
 
 
 func _process(delta: float) -> void:
@@ -69,10 +71,10 @@ func _process(delta: float) -> void:
 	if weapon != &"":
 		player.arsenal.give_weapon(weapon)
 	else:
-		_gigan = _next_gigan(player.arsenal)
+		_gigan = player.arsenal.give_next_gigan()
 		if _gigan == &"":
 			return
-		player.arsenal.give_gigan(_gigan)
+		player.arsenal.found.append(id)
 	ImpactFx.spawn(get_parent(), global_position, GIGAN_COLOR if weapon == &"" else Weapons.level_data(weapon, 1).color, 24.0)
 	GameFeel.hit_stop(0.08)
 	Sound.play(&"pickup" if weapon != &"" else &"gigan")

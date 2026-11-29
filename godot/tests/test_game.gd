@@ -65,6 +65,7 @@ func test_arriving_on_an_exit_does_not_fire_it_until_left() -> void:
 	await t.physics_frames(3)
 	game.player.global_position = exit_position
 	await t.physics_frames(3)
+	await t.root.get_tree().create_timer(Game.FADE_OUT + Game.FADE_HOLD + Game.FADE_IN + 0.05).timeout  # the fade to black
 	t.eq(game.room.room_id, &"douves_02", "re-entering the exit fires it")
 	game.queue_free()
 
@@ -154,6 +155,8 @@ func test_slain_enemies_stay_dead_until_ysolde_rests() -> void:
 	var hounds: Array = game.room.find_children("*", "Hound", false, false)
 	var count := hounds.size()
 	hounds[0].take_hit(100000, 0.0)
+	await t.physics_frames(int(Enemy.AT_BAY_GRACE * 60.0) + 2)
+	hounds[0].take_hit(1, 0.0)
 	await t.physics_frames(2)
 	game.load_room("res://scenes/rooms/douves_01.tscn", &"from_next")
 	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
@@ -199,5 +202,52 @@ func test_going_back_to_the_title_asks_first() -> void:
 	t.ok(pause._quit_asked and game.is_inside_tree(), "the first press on the last row only asks")
 	await _tap_pause()
 	t.ok(not pause._quit_asked, "closing the menu forgets the question")
+	t.paused = false
+	game.queue_free()
+
+
+## Each zone is an hour of Aubin's night, struck once as Ysolde first enters it.
+func test_entering_a_zone_strikes_its_hour_once() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	var cards := func() -> Array: return game.get_children().filter(func(node: Node) -> bool: return node is ZoneCard)
+	t.eq(cards.call().size(), 1, "the chasm strikes six")
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["gouffre"].hour, "its own hour")
+	game.load_room("res://scenes/rooms/douves_01.tscn", &"start")
+	game.load_room("res://scenes/rooms/douves_02.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call().size(), 1, "the moat strikes seven over the chasm's card, once for all its rooms")
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["douves"].hour, "seven")
+	game.load_room("res://scenes/rooms/crypte_01.tscn", &"start")
+	game.load_room("res://scenes/rooms/catacombes.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call().size(), 1, "the crypts and catacombs share their hour")
+	game.load_room("res://scenes/rooms/catacombes.tscn", &"start")
+	await t.process_frame
+	t.eq(cards.call()[0].zone.hour, WorldMap.ZONES["crypte"].hour, "struck once, on the way in")
+	game.queue_free()
+
+
+## Paused, nothing Ysolde carries changes: that is the Livre's work. Jump on the first row resumes.
+func test_the_pause_menu_only_resumes_or_leaves() -> void:
+	var game = load("res://scenes/game.tscn").instantiate()
+	t.root.add_child(game)
+	await t.physics_frames(1)
+	game.player.arsenal.give_weapon(&"bow")
+	var slots: Array = game.player.arsenal.slots.duplicate()
+	await _tap_pause()
+	t.ok(t.paused, "paused")
+	for action: StringName in [&"move_right", &"move_left"]:
+		Input.action_press(action)
+		await t.process_frame
+		Input.action_release(action)
+		await t.process_frame
+	t.eq(game.player.arsenal.slots, slots, "the hands stay as they were")
+	Input.action_press(&"jump")
+	await t.process_frame
+	Input.action_release(&"jump")
+	await t.process_frame
+	t.ok(not t.paused, "Reprendre resumes")
 	t.paused = false
 	game.queue_free()

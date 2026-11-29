@@ -29,7 +29,7 @@ layout = "#......................................#
 #...................N............#######
 G................................G......
 G................................G......
-G...L...H.........u.......H...L..G..vc..
+G...L...H.........u.......H...L..G...c..
 ########################################
 ########################################
 ########################################"
@@ -48,7 +48,7 @@ position = Vector2(8, 288)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("exit")
-target_room = "res://scenes/rooms/ville_03.tscn"
+target_room = "res://scenes/rooms/ville_guet.tscn"
 target_spawn = &"from_next"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitBack"]
@@ -61,6 +61,7 @@ collision_mask = 2
 script = ExtResource("exit")
 target_room = "res://scenes/rooms/chateau_01.tscn"
 target_spawn = &"start"
+requires = &"nightmare"
 
 [node name="Shape" type="CollisionShape2D" parent="ExitForward"]
 shape = SubResource("shape_ExitForward")

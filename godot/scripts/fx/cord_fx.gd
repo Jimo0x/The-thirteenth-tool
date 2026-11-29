@@ -1,9 +1,11 @@
 class_name CordFx
 extends Node2D
-## The Lacot in flight: a cord that whips out from the hand to `reach`, wavering, then snaps back.
-## Drawn every frame from `extent` (0..1) set by the moveset.
+## The harpoon in flight: a barbed iron head on a chain that flies out from the hand to `reach`,
+## the chain wavering, then reeled back. Drawn every frame from `extent` (0..1) set by the moveset.
 
 const LINKS := 14
+const IRON := Color("#9aa1b4")
+const OUTLINE := Color("#08070b")
 
 var color := Color.WHITE
 var reach := 96.0
@@ -16,7 +18,6 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	material = Combat.additive()
 	z_index = 5
 
 
@@ -42,7 +43,14 @@ func _draw() -> void:
 		# The wave travels down the cord and dies out as it straightens.
 		var sway := sin(along * PI) * sin(_time * 40.0 - along * 6.0) * 6.0 * (1.0 - extent * 0.7)
 		points.append(end * along + normal * sway)
-	draw_polyline(points, Color(color, 0.9), thickness)
-	for i in range(1, LINKS + 1, 2):
-		draw_circle(points[i], thickness * 0.8, color)
-	draw_circle(end, thickness * 2.0, color.lightened(0.3))
+	draw_polyline(points, OUTLINE, thickness + 1.5)
+	draw_polyline(points, IRON, thickness)
+	for i in range(1, LINKS + 1):  # the links, alternately lit
+		draw_circle(points[i], thickness * 0.9, IRON.lightened(0.35) if i % 2 == 0 else IRON)
+	# The head: a leaf point with two barbs swept back, its edge catching the light.
+	var along := (end - points[LINKS - 1]).normalized()
+	var side := along.orthogonal()
+	var head := PackedVector2Array([end + along * 6.0, end + side * 2.5, end - along * 2.0 + side * 4.5, end - along * 1.0, end - along * 2.0 - side * 4.5, end - side * 2.5])
+	draw_polyline(head + PackedVector2Array([head[0]]), OUTLINE, 1.6)
+	draw_colored_polygon(head, Color(0.72, 0.76, 0.86))
+	draw_line(end + side * 1.5, end + along * 5.5, Color(color, 1.0).lightened(0.4), 1.0)

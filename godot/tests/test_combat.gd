@@ -16,7 +16,7 @@ func _world() -> Array:
 	var player: Player = load("res://scenes/player/player.tscn").instantiate()
 	player.position = Vector2(0, 24)
 	world.add_child(player)
-	player.arsenal.give_weapon(&"lacot")  # in hand B, as once found in the crypt
+	player.arsenal.give_weapon(&"short_sword")  # in hand B, as found in the moat
 	t.root.add_child(world)
 	return [world, player]
 
@@ -35,32 +35,35 @@ func _tap(action: StringName) -> void:
 	Input.action_release(action)
 
 
-func test_lacot_reaches_far() -> void:
+func test_the_harpoon_reaches_far_whatever_the_weapon() -> void:
 	var made := _world()
-	var player: Player = made[1]
-	player.arsenal.swap()
 	var hound := _hound(made[0], 80.0)
 	await t.physics_frames(2)
 	hound.stagger(5.0)
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	await t.physics_frames(20)
-	t.ok(hound.health.hp < hound.max_hp, "the lash lands five tiles away")
+	t.ok(hound.health.hp < hound.max_hp, "thrown with the sword in hand, it bites five tiles away")
 	made[0].queue_free()
 
 
-func test_lacot_grapples_a_ring() -> void:
+func test_the_harpoon_catches_a_ring_once_the_lantern_is_hers() -> void:
 	var made := _world()
 	var player: Player = made[1]
-	player.arsenal.swap()
 	var ring := GrappleRing.new()
 	ring.position = Vector2(30, -40)
 	made[0].add_child(ring)
 	await t.physics_frames(5)
 	Input.action_press(&"move_up")
-	await _tap(&"attack")
+	await _tap(&"harpoon")
 	Input.action_release(&"move_up")
 	await t.physics_frames(30)
-	t.ok(player.global_position.y < -20.0, "hauled up to the ring")
+	t.ok(player.global_position.y > 0.0, "without the lantern, the ring is dead iron")
+	player.arsenal.collect(Arsenal.ABILITY_LIGHT)
+	Input.action_press(&"move_up")
+	await _tap(&"harpoon")
+	Input.action_release(&"move_up")
+	await t.physics_frames(30)
+	t.ok(player.global_position.y < -20.0, "with it, the ring burns and hauls her up")
 	made[0].queue_free()
 
 
@@ -94,6 +97,39 @@ func test_parry_staggers_a_hound_that_touches() -> void:
 	made[0].queue_free()
 
 
+func test_a_parry_does_not_turn_spikes_or_rings_aside() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	await t.physics_frames(2)
+	player._parry_left = 1.0
+	player.hurt(20, player.global_position.x)
+	t.eq(player.health.hp, player.health.max_hp - 20, "spikes bite through a parry")
+	made[0].queue_free()
+
+
+func test_a_blow_does_not_pass_through_a_wall() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(4, 60)
+	wall.add_child(shape)
+	wall.position = Vector2(16, 10)
+	made[0].add_child(wall)
+	var hound := _hound(made[0], 26.0)
+	await t.physics_frames(2)
+	hound.stagger(5.0)
+	var hits: Array[Node] = []
+	t.ok(not player.hit_box(Vector2(60, 30), Vector2(20, 0), 10, {}, hits, Color.WHITE), "the blade stops at the stone")
+	t.eq(hound.health.hp, hound.max_hp, "the hound behind it is untouched")
+	wall.free()
+	hits.clear()
+	await t.physics_frames(1)
+	t.ok(player.hit_box(Vector2(60, 30), Vector2(20, 0), 10, {}, hits, Color.WHITE), "with the wall gone it lands")
+	made[0].queue_free()
+
+
 func test_burn_and_bronze() -> void:
 	var made := _world()
 	var hound := _hound(made[0], 200.0)
@@ -102,6 +138,8 @@ func test_burn_and_bronze() -> void:
 	await t.physics_frames(70)
 	t.ok(hound.health.hp < hound.max_hp, "burning eats hp")
 	hound.take_hit(1000, 0.0)
+	await t.physics_frames(int(Enemy.AT_BAY_GRACE * 60.0) + 2)
+	hound.take_hit(1, 0.0)
 	await t.physics_frames(1)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is BronzeCoin), "Bronze falls from it")
 	made[0].queue_free()
@@ -182,6 +220,37 @@ func test_beast_raises_fire_and_dies() -> void:
 	made[0].queue_free()
 
 
+func test_the_bailli_weighs_on_ysolde() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var bailli: Bailli = load("res://scenes/enemies/bailli.tscn").instantiate()
+	bailli.position = Vector2(160, 20)
+	made[0].add_child(bailli)
+	await t.physics_frames(30)
+	t.ok(bailli.global_position.x < 160.0, "he walks at her, dragging his ball")
+	bailli._begin(&"well", player)
+	var star: BlackStar = made[0].find_children("*", "BlackStar", false, false)[0]
+	var gap := absf(star.global_position.x - player.global_position.x)
+	star.global_position.x = player.global_position.x + 60.0
+	await t.physics_frames(int((Bailli.WELL_GROW + 0.5) * 60.0))
+	t.ok(gap < 1.0 and star.global_position.x - player.global_position.x < 55.0, "a black star opens on her and drags her to it")
+	star.queue_free()
+	bailli.phase = 2
+	bailli._begin(&"stones", player)
+	await t.physics_frames(int((Bailli.STONE_WARNING + 0.1) * 60.0))
+	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.STONE), "the vault drops its stones")
+	await t.physics_frames(90)
+	player.health.hp = player.health.max_hp
+	player.global_position.x = bailli.global_position.x - Bailli.SMASH_REACH
+	bailli._begin(&"swing", player)
+	await t.physics_frames(int(Bailli.SWING_TIME * 60.0) + 6)
+	t.ok(player.health.hp < player.health.max_hp, "the ball comes round and down on her")
+	bailli.phase = bailli.phases
+	bailli.take_hit(100000, 0.0)
+	t.ok(not is_instance_valid(bailli) or bailli.is_queued_for_deletion() or bailli.health.hp <= 0, "and he falls")
+	made[0].queue_free()
+
+
 func test_the_cocher_hovers_throws_lanterns_and_swoops() -> void:
 	var made := _world()
 	var cocher: Cocher = load("res://scenes/enemies/cocher.tscn").instantiate()
@@ -197,18 +266,20 @@ func test_the_cocher_hovers_throws_lanterns_and_swoops() -> void:
 	made[0].queue_free()
 
 
-func test_the_angel_throws_feathers_and_raises_light_where_she_stands() -> void:
+func test_the_angel_throws_feathers_and_sweeps_a_ray_through_ysolde() -> void:
 	var made := _world()
 	var angel: Angel = load("res://scenes/enemies/angel.tscn").instantiate()
 	angel.position = Vector2(150, -60)
+	angel.random_patterns = false  # its first attack in the cycle, not a draw
 	made[0].add_child(angel)
 	await t.physics_frames(int((angel.rest_time() + 0.5) * 60.0) + 10)
 	t.ok(made[0].get_children().any(func(node: Node) -> bool: return node is Projectile and node.look == Projectile.Look.BLADE), "a fan of feathers")
 	angel.begin(&"light", made[1])
 	await t.physics_frames(2)
-	var pillars: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is FirePillar)
-	t.eq(pillars.size(), 1, "one column of light in the first phase")
-	t.near(pillars[0].global_position.x, made[1].global_position.x, 4.0, "under her")
+	var beams: Array = made[0].get_children().filter(func(node: Node) -> bool: return node is LightBeam)
+	t.eq(beams.size(), 1, "one ray in the first phase")
+	var aim: float = (made[1].global_position - beams[0].global_position).angle()
+	t.ok(angle_difference(beams[0].angle_from, aim) * angle_difference(beams[0].angle_to, aim) < 0.0, "sweeping through where she stands")
 	made[0].queue_free()
 
 
@@ -220,10 +291,10 @@ func test_a_boss_kneels_then_evolves() -> void:
 	await t.physics_frames(2)
 	beast.take_hit(10000, 0.0)
 	t.ok(not beast.is_dead(), "a huge blow only ends the first phase")
-	t.eq(beast.health.hp, beast.max_hp / 2, "with two phases, it stops halfway")
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "with three phases, it stops at two thirds")
 	t.ok(beast.kneeling(), "and it kneels")
 	beast.take_hit(50, 0.0)
-	t.eq(beast.health.hp, beast.max_hp / 2, "kneeling, it takes no blows")
+	t.eq(beast.health.hp, beast.max_hp * 2 / 3, "kneeling, it takes no blows")
 	await t.physics_frames(int(Boss.KNEEL_TIME * 60.0) + 4)
 	t.eq(beast.phase, 2, "then rises in its second form")
 	t.ok(beast.base_tint != Color.WHITE, "changed")
@@ -231,12 +302,40 @@ func test_a_boss_kneels_then_evolves() -> void:
 	made[0].queue_free()
 
 
+## The third phases' own attacks, each of its own element: the Cocher drives his hearse across
+## with the dead grasping up behind him; the Angel's Judgement draws a constellation of burning
+## lines; the Prieur's Twelve Strokes put out the light and drive lances of shadow.
+func test_third_phase_attacks_are_each_their_own() -> void:
+	var made_of := {&"hearse": "GraveHand", &"judgement": "LightBeam", &"strokes": "LightBeam"}
+	for scene in ["res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn"]:
+		var made := _world()
+		var boss: FlyingBoss = load(scene).instantiate()
+		boss.position = Vector2(150, 0)
+		made[0].add_child(boss)
+		await t.physics_frames(2)
+		boss.phase = 3
+		var attack: StringName = boss.attacks()[2][0]
+		var start_x: float = boss.global_position.x
+		boss.begin(attack, made[1])
+		# Past the hearse's windup and well into its drive; the constellation while it kindles.
+		await t.physics_frames(20 if attack == &"judgement" else 100)
+		var found: Array = made[0].find_children("*", made_of[attack], false, false)
+		t.ok(found.size() >= 3, "%s's %s: %d %s" % [boss.title(), attack, found.size(), made_of[attack]])
+		t.eq(made[0].find_children("*", "FirePillar", false, false).size(), 0, "and no fire: fire is the Bête's")
+		if attack == &"strokes":
+			t.eq(made[0].find_children("*", "Eclipse", false, false).size(), 1, "the light dies for Midnight")
+		if attack == &"hearse":
+			t.ok(boss.global_position.x < start_x - 40.0, "the hearse drives at Ysolde")
+		made[0].queue_free()
+		await t.physics_frames(1)
+
+
 func test_each_boss_phase_has_its_own_music() -> void:
-	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn"]:
+	for scene in ["res://scenes/enemies/hell_beast.tscn", "res://scenes/enemies/nightmare.tscn", "res://scenes/enemies/cocher.tscn", "res://scenes/enemies/angel.tscn", "res://scenes/enemies/prieur.tscn", "res://scenes/enemies/bailli.tscn"]:
 		var boss: Boss = load(scene).instantiate()
 		for phase in boss.phases:
 			boss.phase = phase + 1
-			var track := Game.boss_track(boss)
+			var track := boss.music_track()
 			t.ok(ResourceLoader.exists("res://assets/audio/music/%s.ogg" % track), "%s exists" % track)
 		boss.free()
 
@@ -299,7 +398,7 @@ func test_switching_weapons_mid_combo_builds_a_chain() -> void:
 	await _tap(&"swap_weapon")
 	await _tap(&"attack")
 	await t.physics_frames(14)
-	t.eq(player.chain(), 1, "the Lacot following the sword links")
+	t.eq(player.chain(), 1, "the short sword following the long one links")
 	t.near(player.final_damage(&"sword", 10.0), 12.0, 0.6, "and hits harder")
 	await t.physics_frames(int(Player.CHAIN_WINDOW * 60.0) + 5)
 	t.eq(player.chain(), 0, "the chain breaks after a pause")
@@ -319,4 +418,25 @@ func test_double_jump_spreads_wings() -> void:
 	t.ok(player.velocity.y < -200.0, "a second jump in the air")
 	t.eq(player.motor.air_jumps_left, 0, "spends the wings")
 	t.eq(player.find_children("*", "WingsFx", false, false).size(), 1, "with wings")
+	made[0].queue_free()
+
+
+func test_the_cocher_raises_his_dead_and_they_go_with_him() -> void:
+	var made := _world()
+	var cocher: Cocher = load("res://scenes/enemies/cocher.tscn").instantiate()
+	cocher.position = Vector2(150, -40)
+	made[0].add_child(cocher)
+	await t.physics_frames(2)
+	cocher.phase = 2
+	cocher.begin(&"raise", made[1])
+	await t.physics_frames(60)
+	var dead: Array = made[0].find_children("*", "Skeleton", false, false)
+	t.eq(dead.size(), 2, "two of the drowned rise, one on either side of her")
+	cocher.begin(&"raise", made[1])
+	await t.physics_frames(60)
+	t.eq(made[0].find_children("*", "Skeleton", false, false).size(), Cocher.RAISED_AT_MOST, "never more than three")
+	cocher.phase = cocher.phases
+	cocher.take_hit(100000, 0.0)
+	await t.physics_frames(2)
+	t.eq(made[0].find_children("*", "Skeleton", false, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion()).size(), 0, "his dead do not outlast him")
 	made[0].queue_free()

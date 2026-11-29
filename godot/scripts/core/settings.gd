@@ -6,6 +6,7 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const VOLUME_STEPS := 10
+const BRIGHTNESS := [0.9, 1.0, 1.1, 1.2, 1.35]
 const BASE_SIZE := Vector2i(480, 270)
 ## Room left for the window frame and the taskbar when picking the automatic size.
 const SCREEN_MARGIN := Vector2i(0, 48)
@@ -28,6 +29,7 @@ const REBINDABLE := [
 	[&"attack", "Attaquer"],
 	[&"dash", "Roulade"],
 	[&"parry", "Parade"],
+	[&"harpoon", "Harpon"],
 	[&"heal", "Se soigner (gourde)"],
 	[&"technique", "Technique spéciale"],
 	[&"swap_weapon", "Changer d'arme"],
@@ -44,6 +46,8 @@ var fullscreen := false
 var window_scale := 0
 ## Whole multiples only (sharp pixels, black borders) or stretched to fill the screen.
 var pixel_perfect := true
+## Index into BRIGHTNESS: the night is dark, but the player should still see where to land.
+var brightness := 2
 ## Off by default: the boss's health is read from the boss, not from a bar.
 var boss_health_bar := false
 ## Tests turn this off so they never touch the player's real file.
@@ -60,6 +64,10 @@ var _applied_display := []
 func _ready() -> void:
 	load_file()
 	apply()
+
+
+func brightness_factor() -> float:
+	return BRIGHTNESS[brightness]
 
 
 func accent_color() -> Color:
@@ -97,6 +105,7 @@ func load_file() -> void:
 	window_scale = maxi(0, file.get_value("display", "scale", window_scale))
 	pixel_perfect = file.get_value("display", "pixel_perfect", pixel_perfect)
 	boss_health_bar = file.get_value("display", "boss_health_bar", boss_health_bar)
+	brightness = clampi(file.get_value("display", "brightness", brightness), 0, BRIGHTNESS.size() - 1)
 	_bindings = file.get_value("controls", "bindings", {})
 	apply_bindings()
 
@@ -115,6 +124,7 @@ func save() -> void:
 	file.set_value("display", "scale", window_scale)
 	file.set_value("display", "pixel_perfect", pixel_perfect)
 	file.set_value("display", "boss_health_bar", boss_health_bar)
+	file.set_value("display", "brightness", brightness)
 	file.set_value("controls", "bindings", _bindings)
 	var error := file.save(PATH)
 	if error != OK:

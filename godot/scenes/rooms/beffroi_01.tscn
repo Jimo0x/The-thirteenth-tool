@@ -1,0 +1,94 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="room"]
+[ext_resource type="Script" path="res://scripts/world/room_exit.gd" id="exit"]
+
+[sub_resource type="RectangleShape2D" id="shape_ExitBack"]
+size = Vector2(16, 48)
+
+[sub_resource type="RectangleShape2D" id="shape_ExitForward"]
+size = Vector2(16, 48)
+
+[node name="beffroi_01" type="Node2D"]
+script = ExtResource("room")
+music = &"belfry"
+layout = "############################
+#..........................#
+#..........................#
+............*..............#
+...........................#
+........v..................#
+###############............#
+#..........................#
+#..........................#
+#..........................#
+#...........--------------.#
+#..........................#
+#.*........................#
+#.................s........#
+#.--------------...........#
+#..........................#
+#..........................#
+#..........................#
+#...........--------------.#
+#.....g....................#
+#........................*.#
+#..........................#
+#.--------------...........#
+#..........................#
+#..........................#
+#...................e......#
+#...........--------------.#
+#..........................#
+#.*........................#
+#...................g......#
+#.--------------...........#
+#..........................#
+#..........................#
+#...............j..........#
+#...........--------------.#
+#..........................#
+#........................*.#
+#....s.....................#
+#.--------------...........#
+#..........................#
+#..........................#
+#..........................#
+#...........--------------.#
+#...........................
+#.*.........................
+#.....y......y..............
+############################
+############################
+############################
+############################"
+room_id = &"beffroi_01"
+biome = &"hall"
+
+[node name="start" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(408, 720)
+
+[node name="from_next" type="Marker2D" parent="." groups=["spawn"]]
+position = Vector2(24, 80)
+
+[node name="ExitBack" type="Area2D" parent="."]
+position = Vector2(440, 712)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/nef_03.tscn"
+target_spawn = &"from_beffroi"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitBack"]
+shape = SubResource("shape_ExitBack")
+
+[node name="ExitForward" type="Area2D" parent="."]
+position = Vector2(8, 72)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_room = "res://scenes/rooms/beffroi_02.tscn"
+target_spawn = &"start"
+
+[node name="Shape" type="CollisionShape2D" parent="ExitForward"]
+shape = SubResource("shape_ExitForward")

@@ -11,6 +11,8 @@ extends Enemy
 
 signal defeated
 signal evolved(phase: int)
+## At one of its shares of life, it falls to its knees.
+signal knelt
 
 const KNEEL_TIME := 1.5
 const RISE_RING := 70.0
@@ -27,10 +29,15 @@ const DAZED_DAMAGE := 1.3
 const PARRY_PUSH := Vector2(180.0, -80.0)
 const GUARD_COLOR := Color(1.6, 1.4, 0.9)
 
-## The first bosses fight in two phases; a later one may take three.
+## Every boss of the night fights in three phases.
 @export_range(1, 3) var phases := 3
+## Past the first two bosses of the night, a boss keeps to no cycle: it draws its next attack at
+## random, never the same twice running.
+@export var random_patterns := false
 ## 1..phases.
 var phase := 1
+var _attacks_played := 0
+var _last_attack := &""
 var _kneel_left := 0.0
 var _aura: CPUParticles2D
 var _guard_left := 0.0
@@ -84,6 +91,11 @@ func intro_lines() -> Array:
 ## Per phase (index 0..2): {tint, scale, aura (Color or null)}.
 func phase_looks() -> Array:
 	return [{tint = Color.WHITE, scale = 1.0, aura = null}, {tint = Color.WHITE, scale = 1.0, aura = null}, {tint = Color.WHITE, scale = 1.0, aura = null}]
+
+
+## Its theme for the current phase, named after it: hell_beast.ogg, then hell_beast_2, hell_beast_3.
+func music_track() -> StringName:
+	return bestiary_id() if phase == 1 else StringName("%s_%d" % [bestiary_id(), phase])
 
 
 func kneeling() -> bool:
@@ -187,6 +199,7 @@ func _kneel() -> void:
 	GameFeel.shake(5.0, 0.4)
 	Sound.play(&"enemy_die", 0.0, -4.0)
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -40), "%s chancelle…" % title(), Color(1.6, 1.4, 1.2), 11)
+	knelt.emit()
 
 
 ## Rises in its next form: a ring throws Ysolde back while the new look takes hold.
@@ -211,6 +224,15 @@ func _evolve() -> void:
 	Sound.play(&"roar", 0.0)
 	_flash_left = 0.3
 	evolved.emit(phase)
+
+
+## The attack after this rest, out of this phase's `list`.
+func next_attack(list: Array) -> StringName:
+	_attacks_played += 1
+	if not random_patterns or list.size() < 2:
+		return list[(_attacks_played - 1) % list.size()]
+	_last_attack = list.filter(func(attack: StringName) -> bool: return attack != _last_attack).pick_random()
+	return _last_attack
 
 
 ## Blow after blow, it closes up.

@@ -14,14 +14,20 @@ const FLASK_MAX := 6
 ## widens it, every one delivered closes it a little. Full, it adds FELURE_POWER to her blows and
 ## takes as much off a sip of the gourd.
 const FELURE_MAX := 100
-const FELURE_KILL := 3
-const FELURE_BOSS := 10
-const FELURE_MERCY := 6
+const FELURE_KILL := 1
+const FELURE_BOSS := 5
+const FELURE_MERCY := 3
 const FELURE_POWER := 0.4
 ## Blows landed on Redites fill the gourd back up: this many make one sip.
 const FLASK_HITS := 10
 ## Life one Cœur de bronze adds to Ysolde's.
 const HEART_HP := 10
+## Abilities Ysolde tears from a fallen boss (see BossRemains), kept in `found`.
+const ABILITY_LIGHT := "lanterne"
+const ABILITY_ELAN := "corne"
+const ABILITY_CLAWS := "griffes:cauchemar"
+const ABILITY_WINGS := "ailes"
+const ABILITY_HEAVY_FALL := "boulet"
 const SLOTS := 2
 
 ## weapon id -> level
@@ -107,13 +113,34 @@ func hearts() -> int:
 	return found.filter(func(id: String) -> bool: return id.begins_with("coeur:")).size()
 
 
-## The Griffes du sonneur: she clings to stone and leaps off it.
+## The Cocher's lantern: the rings of light answer it.
+func has_light() -> bool:
+	return ABILITY_LIGHT in found
+
+
+## The Bête's horn: she charges through the air, through cracked walls.
+func has_elan() -> bool:
+	return ABILITY_ELAN in found
+
+
+## The Jument's spiked shoes: she grips walls and jumps from one to the other.
 func has_claws() -> bool:
 	return found.any(func(id: String) -> bool: return id.begins_with("griffes:"))
 
 
+## The Bailli's iron ball: she plunges, and cracked slabs give way under her.
+func has_heavy_fall() -> bool:
+	return ABILITY_HEAVY_FALL in found
+
+
+## The Ange's wings: a second jump in mid-air.
+func has_wings() -> bool:
+	return ABILITY_WINGS in found
+
+
 func flask_capacity() -> int:
-	return mini(FLASK_BASE + found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size(), FLASK_MAX)
+	var tears := found.filter(func(id: String) -> bool: return id.begins_with("tear:")).size()
+	return mini(FLASK_BASE + tears, FLASK_MAX) + (1 if has_skill(&"gourde_large") else 0)
 
 
 func refill_flask() -> void:
@@ -154,10 +181,10 @@ func collect(id: String) -> bool:
 
 func can_learn(id: StringName) -> bool:
 	var skill: Dictionary = Skills.ALL[id]
-	return id not in skills and cire >= skill.cost and (skill.needs == &"" or skill.needs in skills)
+	return id not in skills and cire >= skill.cost and (skill.needs.is_empty() or skill.needs.any(func(need: StringName) -> bool: return need in skills))
 
 
-## Spends Cire on a skill; false if it is known, too dear, or the one above it is missing.
+## Spends Cire on a skill; false if it is known, too dear, or no skill leading to it is known.
 func learn(id: StringName) -> bool:
 	if not can_learn(id):
 		return false
@@ -280,6 +307,23 @@ func give_gigan(id: StringName) -> void:
 		changed.emit()
 
 
+## The next Gigan in Gigans.ALL that she does not own, given to her; &"" once she has them all.
+func give_next_gigan() -> StringName:
+	for id: StringName in Gigans.ALL:
+		if id not in gigans_owned:
+			give_gigan(id)
+			return id
+	return &""
+
+
+## What a felled boss or champion leaves: a notch more and the next Gigan. Returns what to say.
+func reward_gigan() -> String:
+	notches += 1
+	var id := give_next_gigan()
+	changed.emit()
+	return "+1 cran" if id == &"" else "%s · +1 cran" % Gigans.ALL[id].name
+
+
 func notches_used() -> int:
 	return gigans_worn.reduce(func(sum: int, id: StringName) -> int: return sum + Gigans.ALL[id].cost, 0)
 
@@ -303,10 +347,16 @@ func wears(id: StringName) -> bool:
 ## Multiplier on a hit of `weapon_id` for a wielder at `health_ratio` of their life.
 func damage_multiplier(weapon_id: StringName, health_ratio: float) -> float:
 	var multiplier := 1.0
+	if weapon_id != &"technique" and has_skill(&"tranchant"):
+		multiplier *= 1.1
+	if weapon_id != &"technique" and has_skill(&"lame_sainte"):
+		multiplier *= 1.15
 	if weapon_id == &"sword" and wears(&"battant"):
 		multiplier *= 1.15
 	if weapon_id == &"axe" and wears(&"poing_bronze"):
 		multiplier *= 1.2
+	if wears(&"fonte"):
+		multiplier *= 1.1
 	if health_ratio < 0.3 and wears(&"cloche_felee"):
 		multiplier *= 1.4
 	return multiplier * (1.0 + felure_ratio() * FELURE_POWER)
@@ -323,6 +373,8 @@ func mark(amount: int) -> void:
 	changed.emit()
 
 
+## A Redite delivered: the Fêlure closes (twice as much with Absolution) and its wax is Ysolde's.
 func deliver() -> void:
 	delivered += 1
-	mark(-FELURE_MERCY)
+	cire += 1
+	mark(-FELURE_MERCY * (2 if has_skill(&"absolution") else 1))

@@ -22,11 +22,17 @@ const FLASH_SHADER := "shader_type canvas_item;\nuniform float flash = 0.0;\nuni
 const DEATH_SPARK := preload("res://assets/gothicvania/fx/spark.png")
 const BURN_TINT := Color(1.6, 0.8, 0.5)
 const STUN_TINT := Color(0.8, 0.9, 1.5)
-## A grab (the Lacot, a gravity well) hauls a Redite this fast and holds it stunned this long.
+## A grab (the harpoon, a gravity well) hauls a Redite this fast and holds it stunned this long.
 const YANK_SPEED := 380.0
 ## A stunned Redite within MERCY_REACH of Ysolde can be delivered: for a breath it remembers who
 ## it was (one of its ECHOES), then lies down for good.
 const MERCY_REACH := 34.0
+## Struck down, a small Redite does not fall at once: it holds still, darkened, for AT_BAY seconds
+## while Ysolde chooses (Up delivers it, a blow finishes it); left alone, it falls. Blows landing in
+## the first AT_BAY_GRACE seconds are the rest of the killing combo, not a choice.
+const AT_BAY := 6.0
+const AT_BAY_GRACE := 0.3
+const AT_BAY_TINT := Color(0.62, 0.58, 0.72)
 const MERCY_COLOR := Color(1.4, 1.5, 2.0)
 const ECHOES := {
 	&"hound": ["Le guet passe à minuit… je dois être à la porte.", "Il m'a appelé par mon nom. Il y a si longtemps."],
@@ -39,6 +45,14 @@ const ECHOES := {
 	&"spider": ["…", "Le saule. Aubin y grimpait. Je le regardais."],
 }
 const GRAB_HOLD := 0.9
+## Bronze is earned, not showered: a Redite drops this share of its `bronze`.
+const BRONZE_SHARE := 0.5
+const CANTICLE := 1.5
+## A walker turns to face Ysolde only once she is this far to one side: right under or over it,
+## it holds its heading instead of flipping every frame.
+const TURN_DEADBAND := 12.0
+## A walker hops a one-tile step in its way at this speed.
+const STEP_HOP := 250.0
 
 static var _flash_shader: Shader
 
@@ -63,6 +77,9 @@ var _dead := false
 var base_tint := Color.WHITE
 var _yank := Vector2.INF
 var _yank_speed := YANK_SPEED
+## Set by Game when Ysolde walks in: for this long the Redite stands as if it had not seen her.
+var _calm_left := 0.0
+var _at_bay_left := 0.0
 
 @onready var _contact: Area2D = $Contact
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -96,8 +113,18 @@ func take_hit(damage: int, from_x: float) -> void:
 	if not heavy:
 		_shove = signf(global_position.x - from_x) * HIT_SHOVE
 	_on_hit()
-	if health.is_dead():
-		_die()
+	if not health.is_dead():
+		return
+	if at_bay():
+		if _at_bay_left < AT_BAY - AT_BAY_GRACE:
+			_die()
+		return
+	if can_be_delivered_kind():
+		_at_bay_left = AT_BAY
+		_shove = 0.0
+		velocity = Vector2.ZERO
+		return
+	_die()
 
 
 func apply_effects(effects: Dictionary) -> void:
@@ -140,7 +167,15 @@ func bestiary_id() -> StringName:
 
 
 ## Off balance: it stops thinking and attacking for a while (a parry, a stunning blow).
+## With the Cantique, Ysolde's Redites reel half as long again: time enough to deliver them.
 func stagger(seconds: float) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Player if is_inside_tree() else null
+	if player != null and player.arsenal.has_skill(&"cantique") and can_be_delivered_kind():
+		seconds *= CANTICLE
+	if player != null and player.arsenal.has_skill(&"litanie") and can_be_delivered_kind():
+		seconds *= 1.5
+	if player != null and player.arsenal.wears(&"pardon") and can_be_delivered_kind():
+		seconds *= 2.0
 	_stun_left = maxf(_stun_left, seconds)
 	_on_stagger()
 
@@ -156,9 +191,12 @@ func is_dead() -> bool:
 func _physics_process(delta: float) -> void:
 	_flash_left = maxf(0.0, _flash_left - delta)
 	_stun_left = maxf(0.0, _stun_left - delta)
-	_tick_burn(delta)
 	if _dead:
 		return
+	if at_bay():
+		_wait_at_bay(delta)
+		return
+	_tick_burn(delta)
 	var tint := base_tint
 	if _burn_left > 0.0:
 		tint = BURN_TINT
@@ -170,9 +208,11 @@ func _physics_process(delta: float) -> void:
 		_step_yank(delta)
 		return
 	_shove = move_toward(_shove, 0.0, SHOVE_DECAY * delta)
-	if not is_stunned():
+	_calm_left = maxf(0.0, _calm_left - delta)
+	var idle := is_stunned() or _calm_left > 0.0
+	if not idle:
 		_think(delta)
-	velocity.x = (0.0 if is_stunned() else _walk_velocity()) + _shove
+	velocity.x = (0.0 if idle else _walk_velocity()) + _shove
 	if _uses_gravity():
 		velocity.y += Tuning.PHYS.gravity * delta
 	move_and_slide()
@@ -183,18 +223,83 @@ func _physics_process(delta: float) -> void:
 	_show_mercy_hint()
 
 
+func at_bay() -> bool:
+	return _at_bay_left > 0.0
+
+
+func _wait_at_bay(delta: float) -> void:
+	_at_bay_left -= delta
+	_sprite.material.set_shader_parameter(&"tint", AT_BAY_TINT)
+	_sprite.material.set_shader_parameter(&"flash", 1.0 if _flash_left > 0.0 else 0.0)
+	_sprite.speed_scale = 0.0
+	_show_mercy_hint()
+	if _at_bay_left <= 0.0:
+		_die()
+
+
+## Holds still for `seconds`, as if it had not noticed her yet (Ysolde just came in).
+func calm(seconds: float) -> void:
+	_calm_left = seconds
+
+
+## Ysolde when she is within `box` (half extents) and nothing solid hides her from it.
+func spot_player(box: Vector2) -> Player:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or player.is_dead():
+		return null
+	var to_player := player.global_position - global_position
+	if absf(to_player.x) > box.x or absf(to_player.y) > box.y:
+		return null
+	var query := PhysicsRayQueryParameters2D.create(global_position, player.global_position, Combat.WORLD, [get_rid(), player.get_rid()])
+	return player if get_world_2d().direct_space_state.intersect_ray(query).is_empty() else null
+
+
+## `heading` turned toward global x `x`, unless that is within TURN_DEADBAND.
+func heading_to(x: float, heading: float) -> float:
+	var gap := x - global_position.x
+	return signf(gap) if absf(gap) > TURN_DEADBAND else heading
+
+
+## There is floor to walk on `probe` px ahead: not a drop deeper than `depth` below the middle of
+## the body (half of it below the feet), and no spikes, under its feet or standing on the floor.
+func safe_ground_ahead(heading: float, probe: float, depth: float) -> bool:
+	var space := get_world_2d().direct_space_state
+	var from := global_position + Vector2(heading * probe, 0)
+	var at_feet := PhysicsPointQueryParameters2D.new()
+	at_feet.position = from + Vector2(0, depth / 2.0 - 2.0)
+	at_feet.collision_mask = Combat.HAZARD
+	if not space.intersect_point(at_feet, 1).is_empty():
+		return false
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, depth), Combat.WORLD | Combat.HAZARD, [get_rid()])
+	var hit := space.intersect_ray(query)
+	return not hit.is_empty() and not Combat.is_hazard(hit.collider)
+
+
+## Walking into a wall no higher than one tile, it hops onto it. Returns true when it hopped.
+func hop_step(heading: float) -> bool:
+	if not is_on_floor() or not is_on_wall() or signf(get_wall_normal().x) == signf(heading):
+		return false
+	var above := Vector2(0, -Room.TILE - 2)
+	if test_move(global_transform.translated(above), Vector2(heading * 4.0, 0)) or test_move(global_transform, above):
+		return false
+	velocity.y = -STEP_HOP
+	return true
+
+
 func _show_mercy_hint() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	var near := player != null and can_be_delivered() and player.global_position.distance_to(global_position) <= MERCY_REACH * 2.0
+	var near := player != null and can_be_delivered() and (at_bay() or player.global_position.distance_to(global_position) <= MERCY_REACH * 2.0)
 	if near and _mercy_hint == null:
 		_mercy_hint = Label.new()
-		_mercy_hint.text = "Haut : délivrer"
+		_mercy_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_mercy_hint.add_theme_font_size_override(&"font_size", 9)
 		_mercy_hint.modulate = MERCY_COLOR
-		_mercy_hint.position = Vector2(-34, -44)
+		_mercy_hint.position = Vector2(-80, -44)
+		_mercy_hint.size = Vector2(160, 12)
 		add_child(_mercy_hint)
 	if _mercy_hint != null:
 		_mercy_hint.visible = near
+		_mercy_hint.text = "Haut : délivrer  ·  Frappe : tuer" if at_bay() else "Haut : délivrer"
 
 
 func _check_wall_splat() -> void:
@@ -263,18 +368,27 @@ func _on_stagger() -> void:
 
 ## The Redite can be delivered right now (stunned, small enough, still standing).
 func can_be_delivered() -> bool:
-	return is_stunned() and not heavy and not is_in_group(&"boss") and not _dead
+	return (is_stunned() or at_bay()) and can_be_delivered_kind() and not _dead
 
 
-## Laid to rest by Ysolde's hand: it says what it remembers, rises a little and fades, without
-## sparks or Bronze.
+## Small enough to be delivered at all (not heavy, not a boss).
+func can_be_delivered_kind() -> bool:
+	return not heavy and not is_in_group(&"boss")
+
+
+## Laid to rest by Ysolde's hand: it says what it remembers, its soul climbs to a hole of white
+## light (SoulAscent) and the body fades, without sparks or Bronze.
 func deliver() -> void:
 	_dead = true
+	_at_bay_left = 0.0
+	if _mercy_hint != null:
+		_mercy_hint.queue_free()
 	collision_layer = 0
 	died.emit(true)
 	var echoes: Array = ECHOES.get(bestiary_id(), ["Merci."])
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -34), echoes[randi() % echoes.size()], MERCY_COLOR, 10)
 	Sound.play(&"gigan", 0.0, -2.0)
+	SoulAscent.release(get_parent(), global_position)
 	var fade := create_tween()
 	fade.tween_property(self, "modulate", Color(2.0, 2.0, 2.4, 0.0), 1.2)
 	fade.parallel().tween_property(self, "position:y", position.y - 14.0, 1.2)
@@ -295,7 +409,9 @@ func _die() -> void:
 	var tween := burst.create_tween()
 	tween.tween_property(burst, "frame", 6, 0.3)
 	tween.tween_callback(burst.queue_free)
-	BronzeCoin.scatter(get_parent(), global_position, bronze)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var candle := player != null and player.arsenal.wears(&"chandelle")
+	BronzeCoin.scatter(get_parent(), global_position, ceili(bronze * BRONZE_SHARE * (1.5 if candle else 1.0)))
 	Sound.play(&"enemy_die")
 	queue_free()
 

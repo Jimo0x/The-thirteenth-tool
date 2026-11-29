@@ -354,3 +354,96 @@ Les fins attendent le beffroi.
 - **Récompenses cachées** : Cœur de bronze `l` (+10 PV), Griffes du sonneur `d` (saut mural,
   galerie piégée de nef_02). Caches derrière faux murs : nef_01, douves_02 (galerie haute),
   crypte_02 (au-dessus des anneaux), chateau_02 ; une cheminée de nef_02 ne s'ouvre qu'aux Griffes.
+
+### 8.12 Rosace, champions, quêtes et heures de la nuit (2026-11-28)
+
+Demande : une histoire liée d'un niveau à l'autre, des zones bien plus longues, des boss plus
+endurants, un vrai arbre de compétences, une musique partout, un Livre, des menus et un HUD plus
+beaux, une nuit lisible, des mini-boss et des quêtes secondaires.
+
+- **Heures de la nuit.** Chaque zone est une heure de la nuit où Aubin s'est noyé, frappée par un
+  cartouche à la première entrée (`WorldMap.ZONES`, `ZoneCard`) : Gouffre six heures, Douves
+  sept, Marais huit, Cryptes neuf (la chapelle brûle), Ville basse dix, Château onze, Nef onze et
+  demie, Beffroi minuit.
+- **Rosace de compétences.** Six branches (Corps, Lame, Esprit, Garde, Pas, Miséricorde) de cinq
+  compétences chacune : deux paliers, une fourche, une clef de voûte qui demande l'un ou l'autre
+  côté de la fourche. Payée en Cire (délivrer +1, boss +5, cires votives).
+- **Boss en trois phases**, vie relevée (720 à 920). Phase III du Cocher : le corbillard traverse
+  le ponton en semant du feu-follet. Phase III de l'Ange : le Jugement, une marche de colonnes de
+  lumière d'un bout de la nef à l'autre. Une musique par phase.
+- **Champions** (glyphes `1`–`7`) : une Redite géante, nommée, qui garde un tronçon de zone. Sa
+  barre s'affiche à l'approche ; à mi-vie elle enrage et frappe le sol d'une onde à sauter ; abattue
+  pour de bon, elle laisse un Cœur, une Larme ou une Cire. Le Fossoyeur et le Limier (douves), la
+  Fileuse (marais), le Brûlé de la Chapelle (catacombes), le Chien du Guet (ville), la Tête du
+  Bailli (château), le Grand Chantre (nef).
+- **Quêtes des habitants** (`Quests`, chapitre « Quêtes » du Livre) : l'écharpe d'Aubin et le
+  chien qui n'a pas aboyé (Héloïse), celui qui chantait (Gaspard), les cloches muettes — trois
+  battants (Anselme), le registre des morts et le Fossoyeur (Corentin). Objets de quête : glyphe `&`.
+- **Zones allongées** : une grande salle (96 à 112 tuiles) avant chaque boss, deux dans les douves,
+  générées par `tools/rooms/make_rooms.py` et vérifiées par `reach.py`.
+- **Déplacements** : saut mural sans relique, rebord à hauteur de poitrine (Ysolde s'y hisse),
+  bas en l'air pour plonger.
+- **Lecture** : réglage « Luminosité » (cinq crans), HUD réduit et ciselé, Livre et Carte
+  redessinés, titre doré au cadran des treize coups, pause en vitrail.
+
+### 8.13 Le Livre des Gigans, la rosace complète, le Beffroi et les fins (2026-11-28)
+
+- **Armes et Gigans se changent dans le Livre**, plus dans la pause. La pause n'est plus qu'un
+  tableau (mains, Gigans portés, état de la nuit) avec « Reprendre » et « Retour au titre ».
+- **Chapitre « Gigans »** du Livre, façon charmes : une grille de 24 médaillons (les non trouvés en
+  pointillés), les crans en losanges, Saut pour porter / ôter. Douze nouveaux Gigans : Aimant,
+  Gorgée vive, Chaîne, Chandelle, Lune creuse, Pardon, Plume, Épine, Écho, Ombre, Fonte, Tocsin.
+  Ils viennent dans l'ordre de `Gigans.ALL` : autels, champions, boss, quêtes réglées. Chaque boss
+  et chaque champion abattu donne aussi **un cran**.
+- **La rosace** passe à 42 compétences : au-delà de la clé de voûte, chaque pétale se fourche une
+  dernière fois au bord (Cœur de cloche / Source vive, Lame consacrée / Coup de grâce, Ardeur /
+  Illumination, Rempart / Contre-coup, Vent arrière / Pied sûr, Grâce / Litanie).
+- **Ysolde** respire au repos (les pieds restent plantés) et porte un liseré de lumière de cierge
+  sur ses arêtes hautes ; ses couleurs ne changent pas.
+- **Le Beffroi** : la porte scellée de cire noire, à gauche de nef_03, est une herse qui se lève
+  quand l'Ange tombe. Elle mène à l'escalier (beffroi_01 : une tour de planches, un Cierge en haut,
+  un souvenir) puis à la chambre des cloches (beffroi_02), où pend la Veuve.
+- **Le Prieur Ailé** (glyphe `P`) : Bertrand Fondeur, sur le démon du pack Patreon recoloré en
+  bronze. Phase I : pluie de bronze fondu, glas en anneau, piqué. Phase II : moules de bronze sous
+  Ysolde et de part et d'autre. Phase III : les Douze Coups, douze glas qui font monter le bronze un
+  pas plus loin à chaque fois, le douzième remplissant la chambre. Musiques : l'horloge du beffroi,
+  puis deux thèmes de combat déjà présents (aucune nouvelle piste sans licence vérifiée).
+- **Les fins** (`Ending`), offertes par la Veuve (glyphe `V`) une fois le Prieur abattu :
+  **Briser la Veuve** toujours possible ; **Le treizième coup** demande une Fêlure au tiers au plus
+  et douze Délivrés ; **Rester** n'apparaît qu'à Fêlure pleine. La fin choisie est racontée ligne
+  à ligne sur fond noir, gardée dans la sauvegarde (`ending:id`), puis le titre revient.
+
+### 8.14 Refuges, capacités, l'Autre Rive et la treizième heure (2026-11-28)
+
+- **Corrections de jeu** : les planches ont leur propre couche à sens unique (`Planks`), les
+  murs se dessinent par-dessus armes et effets (`Room.WALL_Z`), les pointes ne mordent que par
+  leurs dents (`SPIKE_HEIGHT`), aucun coup ne traverse la pierre (`Player._in_sight`), la parade
+  ne prend que les Redites et leurs projectiles, l'esquive laisse un court repos (`dodgeRest`),
+  et les sorties restent scellées tant qu'une grille de boss est baissée.
+- **Redites** : elles voient moins loin et pas à travers la pierre (`Enemy.spot_player`), ne
+  tremblent plus face à Ysolde, évitent vide et pointes, sautent les marches ; chacune a son coup
+  (le loup court, le squelette griffe, l'araignée bondit). À l'arrivée dans une salle, aucune
+  Redite près d'Ysolde (`ARRIVAL_CLEAR`), un temps de calme pour les autres.
+- **Capacités gagnées** : le double saut (Ailes de cire, le Cocher) et l'escalade des murs
+  (Griffes du sonneur, la Jument) se gagnent sur les boss (`Game.ABILITIES`).
+- **La Ville basse est un refuge** : pas de Redites dans ses rues, aucune autour d'un Cierge,
+  d'un habitant ou d'une porte (`Game.HAVEN_RADIUS`). On entre dans l'auberge, la boutique et
+  l'église (`Door`, intérieurs dans `scenes/interiors/`, hors de la Carte) ; Margot, Bastien et
+  le père Anselme y tiennent comptoir (`Shop`). Les ressources s'achètent ou se cherchent, les
+  Cierges votifs sont réduits et posés en lieu sûr, le Bronze tombe deux fois moins.
+- **Champions** : à l'approche ils ferment leur arène de murs de lumière (`ArenaWall`) jusqu'à
+  leur chute ; leur barre est encadrée comme celle d'un boss.
+- **Boss** : courte cinématique d'entrée (caméra, rugissement), arène remodelée à chaque phase
+  (planches déplacées en II, pointes contre les murs en III, `Room.reshape`). Après les deux
+  premiers (Cocher, Bête infernale), les boss tirent leurs attaques au hasard
+  (`Boss.random_patterns`) et ont plus de vie.
+- **Les fins** sont des cinématiques (`Cinematic` : décors qui dérivent, bandes noires, Ysolde,
+  la Veuve, la lanterne).
+- **L'Autre Rive** (zone `rive`, « la treizième heure ») : une fois une fin racontée, le passeur
+  du quai de la Ville basse (`Ferry`, glyphe `F`) y mène en barque. Débarcadère (Ombeline, qui
+  donne deux quêtes), Foire aux Masques, Chapiteau du **Clown** (`Q`) : dès sa phase II il prend
+  au hasard le visage d'un boss déjà vaincu, qui combat avec toutes ses attaques sur la vie du
+  Clown, et le quitte au bout d'un temps ou à genoux. Sa chute raconte l'épilogue.
+- **Complétion** (`Completion`, dans le Livre, page Quêtes) : 100 % pour Sainte-Vesprée ; 12 %
+  cachés pour l'Autre Rive, qui n'apparaissent qu'une fois la nuit finie (jusqu'à 112 %).
+- Un autel de Gigan vidé le reste (`altar:room:x:y`) ; la hache est à double tranchant.

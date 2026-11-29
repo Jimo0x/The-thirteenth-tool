@@ -8,15 +8,15 @@ func test_starts_with_the_sword_alone_and_swaps_once_armed() -> void:
 	t.eq(arsenal.weapon(), &"sword", "the sword is drawn")
 	arsenal.swap()
 	t.eq(arsenal.weapon(), &"sword", "with an empty hand, swap does nothing")
-	arsenal.give_weapon(&"lacot")
-	t.eq(arsenal.slots[1], &"lacot", "a new weapon fills the empty hand")
+	arsenal.give_weapon(&"short_sword")
+	t.eq(arsenal.slots[1], &"short_sword", "a new weapon fills the empty hand")
 	arsenal.swap()
-	t.eq(arsenal.weapon(), &"lacot", "swap draws it")
+	t.eq(arsenal.weapon(), &"short_sword", "swap draws it")
 
 
 func test_weapons_unlock_with_ysolde_s_level() -> void:
 	var arsenal := Arsenal.new()
-	t.ok(arsenal.unlocked(&"lacot") and not arsenal.unlocked(&"bow"), "at level 1 only the Lacot is free")
+	t.ok(arsenal.unlocked(&"short_sword") and not arsenal.unlocked(&"bow"), "at level 1 only the short sword is free")
 	arsenal.rank = 3
 	t.ok(arsenal.unlocked(&"bow") and arsenal.unlocked(&"axe"), "two bosses down, the bow and the axe too")
 
@@ -33,7 +33,7 @@ func test_equip_trades_places_and_refuses_unowned() -> void:
 	t.ok(not arsenal.equip(&"bow", 0), "the bow is not owned yet")
 	arsenal.give_weapon(&"bow")
 	t.ok(arsenal.equip(&"bow", 1), "owned, it goes in hand")
-	t.eq(arsenal.slots, [&"sword", &"bow"] as Array[StringName], "replacing the Lacot")
+	t.eq(arsenal.slots, [&"sword", &"bow"] as Array[StringName], "in the empty hand")
 	arsenal.equip(&"bow", 0)
 	t.eq(arsenal.slots, [&"bow", &"sword"] as Array[StringName], "the same weapon in the other slot trades places")
 
@@ -61,7 +61,7 @@ func test_gigans_fit_the_notches() -> void:
 	t.ok(arsenal.toggle_gigan(&"empenne"), "taken off")
 	t.ok(arsenal.toggle_gigan(&"riposte"), "then it fits")
 	t.near(arsenal.damage_multiplier(&"sword", 1.0), 1.15, 0.001, "the Battant strengthens the sword")
-	t.near(arsenal.damage_multiplier(&"lacot", 1.0), 1.0, 0.001, "and only the sword")
+	t.near(arsenal.damage_multiplier(&"short_sword", 1.0), 1.0, 0.001, "and only the longsword")
 
 
 func test_landed_blows_fill_the_gourd_back_up() -> void:
@@ -75,3 +75,24 @@ func test_landed_blows_fill_the_gourd_back_up() -> void:
 	arsenal.refill_flask()
 	arsenal.fill_flask()
 	t.eq(arsenal.flask_sips, arsenal.flask_capacity(), "a full gourd stays full")
+
+
+func test_gigans_come_in_order_and_felled_foes_add_notches() -> void:
+	var arsenal := Arsenal.new()
+	var first: StringName = Gigans.ALL.keys()[0]
+	t.eq(arsenal.give_next_gigan(), first, "the first Gigan first")
+	t.eq(arsenal.give_next_gigan(), Gigans.ALL.keys()[1], "then the next")
+	var notches := arsenal.notches
+	var said := arsenal.reward_gigan()
+	t.eq(arsenal.notches, notches + 1, "a felled boss or champion gives a notch")
+	t.ok(Gigans.ALL[Gigans.ALL.keys()[2]].name in said, "and the next Gigan, by name")
+	for id: StringName in Gigans.ALL:
+		arsenal.give_gigan(id)
+	t.eq(arsenal.give_next_gigan(), &"", "none left once all are owned")
+	t.ok(Gigans.ALL.size() >= 24, "a full collection to choose from (%d)" % Gigans.ALL.size())
+
+
+func test_gigan_short_names_drop_the_article() -> void:
+	t.eq(Gigans.short(&"corde_longue"), "Corde longue", "de la")
+	t.eq(Gigans.short(&"aube_pale"), "Aube pâle", "de l'")
+	t.eq(Gigans.short(&"battant"), "Battant", "du")

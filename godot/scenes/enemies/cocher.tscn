@@ -10,8 +10,8 @@ size = Vector2(40, 52)
 
 [node name="Cocher" type="CharacterBody2D"]
 script = ExtResource("1")
-max_hp = 460
-phases = 2
+max_hp = 800
+phases = 3
 contact_damage = 13
 bronze = 70
 heavy = true
