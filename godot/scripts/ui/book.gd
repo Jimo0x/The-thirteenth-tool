@@ -98,9 +98,12 @@ func is_open() -> bool:
 func open(on_map := false) -> void:
 	visible = true
 	cursor = 0
+	var player := _player()
 	if on_map:
 		chapter = MAP
-	var player := _player()
+	elif player != null and chapter not in chapters(player.arsenal):
+		chapter = ARSENAL
+	_read(player)
 	if player != null and player.room != null:
 		_map_cursor = WorldMap.to_world(player.room.scene_file_path, player.position)
 	_open = 0.0
@@ -116,7 +119,10 @@ func close() -> void:
 
 ## Next (1) or previous (-1) chapter, with a page turning over.
 func turn(step: int) -> void:
-	chapter = (chapter + step + CHAPTERS.size()) % CHAPTERS.size()
+	var player := _player()
+	var shown: Array[int] = chapters(player.arsenal) if player != null else [ARSENAL, MEMORY, MAP]
+	chapter = shown[(shown.find(chapter) + step + shown.size()) % shown.size()]
+	_read(player)
 	cursor = 0
 	_flip = 1.0
 	_flip_dir = step
@@ -147,6 +153,35 @@ func _process(delta: float) -> void:
 		_navigate_map(player.arsenal, delta)
 	else:
 		_navigate(player.arsenal)
+
+
+## The chapters Ysolde has a use for yet: a page opens once there is something to write on it, so
+## a new player meets the systems one at a time.
+static func chapters(arsenal: Arsenal) -> Array[int]:
+	var shown: Array[int] = [ARSENAL]
+	if not arsenal.gigans_owned.is_empty():
+		shown.append(GIGANS)
+	if arsenal.cire > 0 or not arsenal.skills.is_empty():
+		shown.append(SKILLS)
+	if not arsenal.techniques.is_empty():
+		shown.append(TECHNIQUES)
+	if not arsenal.seen.is_empty():
+		shown.append(BESTIARY)
+	if Quests.ALL.keys().any(func(id: StringName) -> bool: return Quests.offered(id, arsenal)):
+		shown.append(QUESTS)
+	shown.append_array([MEMORY, MAP])
+	return shown
+
+
+## The names of the chapters opened but not read yet (sealed on their ribbon, called out by the HUD).
+static func unread(arsenal: Arsenal) -> Array:
+	return chapters(arsenal).map(func(i: int) -> String: return CHAPTERS[i]).filter(func(name: String) -> bool: return "chapter:%s" % name not in arsenal.found)
+
+
+func _read(player: Player) -> void:
+	var id := "chapter:%s" % CHAPTERS[chapter]
+	if player != null and id not in player.arsenal.found:
+		player.arsenal.found.append(id)
 
 
 func _player() -> Player:
@@ -288,11 +323,15 @@ func _draw_book() -> void:
 ## A leather tab per chapter standing above the cover, rounded at the top and edged with a gilt
 ## line; the open chapter's stands taller, in red, with a gem.
 func _draw_ribbons() -> void:
+	var player := _player()
+	var shown: Array[int] = chapters(player.arsenal) if player != null else [chapter]
+	var fresh := unread(player.arsenal) if player != null else []
 	var width := COVER.size.x / CHAPTERS.size()
-	for i in CHAPTERS.size():
+	for slot in shown.size():
+		var i := shown[slot]
 		var current := i == chapter
 		var height := 17.0 if current else 13.0
-		var tab := Rect2(COVER.position.x + i * width + 3, COVER.position.y - height, width - 6, height + 2)
+		var tab := Rect2(COVER.position.x + slot * width + 3, COVER.position.y - height, width - 6, height + 2)
 		var shape := _rounded_top(tab, 4.0)
 		_canvas.draw_colored_polygon(_rounded_top(tab.grow(1.0), 5.0), Color.BLACK)
 		_canvas.draw_colored_polygon(shape, Color("#7a1c14") if current else LEATHER.lightened(0.12))
@@ -301,6 +340,8 @@ func _draw_ribbons() -> void:
 			_canvas.draw_rect(Rect2(tab.position + Vector2(2, 2), Vector2(tab.size.x - 4, 3)), Color(1, 0.8, 0.5, 0.12))
 			_canvas.draw_colored_polygon(Hud.diamond(Vector2(tab.get_center().x, tab.position.y + 2.5), 2.0), GOLD)
 		_text(tab.position + Vector2(0, 10.5), CHAPTERS[i], GOLD.lightened(0.2) if current else Color("#a89070"), 9, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x)
+		if CHAPTERS[i] in fresh:
+			_draw_wax(tab.position + Vector2(tab.size.x - 3, 2), 1.2)
 
 
 ## A rectangle with its top corners rounded off, as a closed polygon.
@@ -394,26 +435,27 @@ func _draw_arsenal(arsenal: Arsenal) -> void:
 	_draw_title(LEFT, "Arsenal")
 	_text(LEFT.position + Vector2(10, 46), "Bronze : %d · se dépense à la Forge" % arsenal.bronze, FADED)
 	var ids: Array = Weapons.ALL.keys()
+	var row := ROW - 3.0  # five weapons and the blurb under them fill the page
 	for i in ids.size():
 		var weapon: StringName = ids[i]
-		var top := LEFT.position.y + 50 + i * ROW
+		var top := LEFT.position.y + 50 + i * row
 		var owned := arsenal.levels.has(weapon)
 		if i == cursor:
-			_draw_row_highlight(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, ROW - 2))
+			_draw_row_highlight(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, row - 1))
 		if not owned:
 			var unlock: int = Weapons.ALL[weapon].unlock
-			_text(Vector2(LEFT.position.x + 40, top + 18), "— ? —" if arsenal.unlocked(weapon) else "— scellée · niveau %d —" % unlock, FADED)
+			_text(Vector2(LEFT.position.x + 40, top + 16), "— ? —" if arsenal.unlocked(weapon) else "— scellée · niveau %d —" % unlock, FADED)
 			continue
 		var level := arsenal.level(weapon)
-		_draw_weapon_icon(weapon, Vector2(LEFT.position.x + 20, top + ROW / 2.0 - 1), _on_paper(Weapons.level_data(weapon, level).color), 2.0)
-		_text(Vector2(LEFT.position.x + 40, top + 13), Weapons.ALL[weapon].name, INK)
-		_text(Vector2(LEFT.position.x + 40, top + 25), "niv. %d · %s" % [level, Weapons.level_data(weapon, level).title], FADED)
+		_draw_weapon_icon(weapon, Vector2(LEFT.position.x + 20, top + row / 2.0), _on_paper(Weapons.level_data(weapon, level).color), 2.0)
+		_text(Vector2(LEFT.position.x + 40, top + 11), Weapons.ALL[weapon].name, INK)
+		_text(Vector2(LEFT.position.x + 40, top + 22), "niv. %d · %s" % [level, Weapons.level_data(weapon, level).title], FADED)
 		var hand := arsenal.slots.find(weapon)
 		if hand != -1:
-			_text(Vector2(LEFT.end.x - 52, top + 13), "main " + "AB"[hand], RED_INK, 11, HORIZONTAL_ALIGNMENT_RIGHT, 44)
+			_text(Vector2(LEFT.end.x - 52, top + 11), "main " + "AB"[hand], RED_INK, 11, HORIZONTAL_ALIGNMENT_RIGHT, 44)
 	var selected: StringName = ids[cursor]
 	if arsenal.levels.has(selected):
-		_paragraph(Vector2(LEFT.position.x + 10, LEFT.position.y + 180), Weapons.ALL[selected].blurb, INK, LEFT.size.x - 20)
+		_paragraph(Vector2(LEFT.position.x + 14, LEFT.position.y + 182), Weapons.ALL[selected].blurb, INK, LEFT.size.x - 28)
 	_draw_upgrade_path(selected, arsenal)
 
 

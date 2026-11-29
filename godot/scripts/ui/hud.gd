@@ -102,7 +102,19 @@ func _draw_hud() -> void:
 	_draw_weapons(player.arsenal)
 	_draw_felure(player.arsenal.felure_ratio())
 	_draw_bronze(player.arsenal.bronze, Vector2(SPARE.x + SPARE_RADIUS + 5, 21))
+	_draw_unread(Book.unread(player.arsenal), Vector2(6, 33))
 	_draw_boss()
+
+
+## A new chapter waiting in the Livre: a pulsing seal and its name, until it is read.
+func _draw_unread(chapters: Array, at: Vector2) -> void:
+	if chapters.is_empty():
+		return
+	var glow := 0.6 + 0.4 * sin(_time * 4.0)
+	_canvas.draw_colored_polygon(diamond(at, 2.2), OUTLINE)
+	_canvas.draw_colored_polygon(diamond(at, 1.6), Color(HEALTH_LIGHT, glow))
+	var label := "Livre (%s) : %s" % [ControllerGlyphs.label(&"book", InputDevice.family), ", ".join(chapters)]
+	_text(at + Vector2(4, 2.4), label, INK, HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 
 ## A soft dark pool behind the corner, so the reliquary reads over bright scenery.

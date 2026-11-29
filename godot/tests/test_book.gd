@@ -149,6 +149,7 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	made[0].add_child(book)
 	player.arsenal.give_weapon(&"bow")
 	player.arsenal.cire = 1
+	player.arsenal.give_gigan(&"battant")
 	await t.process_frame
 	await _tap_frames(&"book")
 	t.ok(book.is_open() and t.paused, "the book opens and pauses")
@@ -157,7 +158,6 @@ func test_the_book_pauses_equips_and_learns() -> void:
 	t.eq(player.arsenal.slots[1], &"bow", "attack puts the weapon in hand B")
 	await _tap_frames(&"page_next")
 	t.eq(book.chapter, Book.GIGANS, "the next page is the Gigans")
-	player.arsenal.give_gigan(&"battant")
 	await _tap_frames(&"jump")
 	t.ok(player.arsenal.wears(&"battant"), "jump wears the Gigan under the cursor")
 	await _tap_frames(&"move_right")
@@ -278,6 +278,17 @@ func test_every_souvenir_has_a_title_and_lies_in_its_room() -> void:
 		var scene: Room = load(path).instantiate()
 		t.ok(RoomLayout.parse(scene.layout).entities.any(func(entity: Array) -> bool: return entity[0] == "e"), "%s holds its Souvenir" % room)
 		scene.free()
+
+
+func test_the_book_opens_its_chapters_as_they_are_needed() -> void:
+	var arsenal := Arsenal.new()
+	t.eq(Book.chapters(arsenal), [Book.ARSENAL, Book.MEMORY, Book.MAP] as Array[int], "a new night: weapons, memory, map")
+	arsenal.gigans_owned.append(Gigans.ALL.keys()[0])
+	arsenal.cire = 1
+	t.ok(Book.GIGANS in Book.chapters(arsenal) and Book.SKILLS in Book.chapters(arsenal), "a Gigan and some Cire open their pages")
+	t.ok("Gigans" in Book.unread(arsenal), "a new page is marked unread")
+	arsenal.found.append("chapter:Gigans")
+	t.ok("Gigans" not in Book.unread(arsenal), "read once, the seal goes")
 
 
 func test_the_memory_page_says_what_comes_next() -> void:
