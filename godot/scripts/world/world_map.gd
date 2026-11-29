@@ -29,7 +29,7 @@ const ZONES := {
 	"rive": {name = "L'Autre Rive", ink = Color("#8a3a6e"), hour = "La treizième heure", line = "Elle n'existe sur aucune horloge. On y joue la nuit d'Aubin, tous les soirs, à guichets fermés."},
 }
 ## Map markers, by layout glyph (bosses and pickups are added from Room).
-const MARKS := {"v": &"shrine", "f": &"forge", "n": &"folk", "e": &"souvenir", "c": &"treasure", "a": &"treasure", "m": &"treasure", "y": &"treasure"}
+const MARKS := {"v": &"shrine", "f": &"forge", "n": &"folk", "e": &"souvenir", "c": &"treasure", "a": &"treasure", "m": &"treasure", "d": &"treasure", "S": &"treasure"}
 
 ## room path -> {origin: Vector2i, size: Vector2i (tiles), picture: ImageTexture, shrines: Array[Vector2i],
 ##   zone: String, marks: Array of {kind, cell, id}, links: Array[String] (rooms its exits lead to)}

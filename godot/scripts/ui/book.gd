@@ -3,17 +3,19 @@ extends CanvasLayer
 ## Le Livre: Ysolde's book, opened with its own button. It pauses the game like the pause menu but
 ## lies open on two pages, with a ribbon per chapter: Arsenal (the weapons, their path of upgrades,
 ## which hand holds which), Compétences (the skill tree, bought with Cire), Techniques (the one held
-## ready), Bestiaire (the Redites faced) and Carte (the rooms walked, where pins can be set). The
+## ready), Bestiaire (the Redites faced), Mémoire (what she is after, and the Souvenirs gathered in
+## the order of that night) and Carte (the rooms walked, where pins can be set). The
 ## page buttons turn the chapters; the map button opens the book straight on the Carte.
 
-const CHAPTERS := ["Arsenal", "Gigans", "Compétences", "Techniques", "Bestiaire", "Quêtes", "Carte"]
+const CHAPTERS := ["Arsenal", "Gigans", "Compétences", "Techniques", "Bestiaire", "Quêtes", "Mémoire", "Carte"]
 const ARSENAL := 0
 const GIGANS := 1
 const SKILLS := 2
 const TECHNIQUES := 3
 const BESTIARY := 4
 const QUESTS := 5
-const MAP := 6
+const MEMORY := 6
+const MAP := 7
 ## The Gigans' medallions, row by row.
 const GIGAN_COLUMNS := 6
 const GIGAN_GAP := 30.0
@@ -163,6 +165,8 @@ func _rows() -> int:
 			return Techniques.ALL.size()
 		QUESTS:
 			return maxi(1, _quests(_player().arsenal).size())
+		MEMORY:
+			return maxi(1, _memories(_player().arsenal).size())
 	return Bestiary.ALL.size()
 
 
@@ -272,6 +276,8 @@ func _draw_book() -> void:
 			_draw_bestiary(arsenal)
 		QUESTS:
 			_draw_quests(arsenal)
+		MEMORY:
+			_draw_memory(arsenal)
 		MAP:
 			_draw_map_page()
 	_draw_flip()
@@ -872,6 +878,47 @@ func _draw_quests(arsenal: Arsenal) -> void:
 	var state := "Accomplie." if Quests.settled(selected, arsenal) else ("Prête : retourne voir %s." % Townsfolk.PEOPLE[quest.giver].name.get_slice(",", 0) if Quests.met(selected, arsenal) else "%d / %d" % progress)
 	_text(RIGHT.position + Vector2(12, RIGHT.size.y - 34), state, RED_INK if Quests.met(selected, arsenal) else INK)
 	_paragraph(RIGHT.position + Vector2(12, RIGHT.size.y - 22), quest.hint, FADED, RIGHT.size.x - 24)
+
+
+## The Souvenirs she has, in the order of that night.
+func _memories(arsenal: Arsenal) -> Array:
+	return Souvenir.TITLES.keys().filter(func(room: StringName) -> bool: return "souvenir:%s" % room in arsenal.found)
+
+
+## What she believes she must do, then the next thing standing in her way.
+static func objective(arsenal: Arsenal) -> String:
+	if arsenal.found.any(func(id: String) -> bool: return id.begins_with("ending:")):
+		return "La nuit d'Aubin est finie. Au débarcadère, une barque attend : l'Autre Rive, où l'on joue cette nuit-là tous les soirs."
+	var goal := "Monter au Beffroi avant le douzième coup, et briser la Veuve."
+	for id: StringName in BossRemains.PARTS:
+		var part: Dictionary = BossRemains.PARTS[id]
+		if part.ability not in arsenal.found:
+			return "%s\nProchaine étape : %s, %s." % [goal, part.boss, part.where]
+	return "%s\nLes gardiens sont tombés. Derrière la rosace de la Nef, l'escalier du Beffroi est ouvert." % goal
+
+
+func _draw_memory(arsenal: Arsenal) -> void:
+	_draw_title(LEFT, "Mémoire")
+	var goal := objective(arsenal)
+	_paragraph(LEFT.position + Vector2(12, 56), goal, INK, LEFT.size.x - 24)
+	var rooms := _memories(arsenal)
+	var first := LEFT.position.y + 66 + _font().get_multiline_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, LEFT.size.x - 24, 11).y
+	_text(Vector2(LEFT.position.x + 12, first - 2), "Souvenirs : %d / %d" % [rooms.size(), Souvenir.TITLES.size()], RED_INK, 10)
+	var row := 11.0
+	var shown := int((LEFT.end.y - 18 - first) / row)  # the list scrolls with the cursor
+	var start := clampi(cursor - shown / 2, 0, maxi(0, rooms.size() - shown))
+	for i in range(start, mini(rooms.size(), start + shown)):
+		var top := first + (i - start) * row
+		if i == cursor:
+			_draw_row_highlight(Rect2(LEFT.position.x + 4, top, LEFT.size.x - 8, row))
+		_text(Vector2(LEFT.position.x + 16, top + row - 2), Souvenir.TITLES[rooms[i]], INK, 10)
+	if rooms.is_empty():
+		_draw_title(RIGHT, "Rien encore")
+		_paragraph(RIGHT.position + Vector2(12, 56), "Là où quelque chose s'est passé cette nuit-là, une lueur pâle attend. Haut, devant elle, pour se souvenir.", FADED, RIGHT.size.x - 24)
+		return
+	var room: StringName = rooms[mini(cursor, rooms.size() - 1)]
+	_draw_title(RIGHT, Souvenir.TITLES[room])
+	_paragraph(RIGHT.position + Vector2(12, 56), Souvenir.TEXTS[room], INK, RIGHT.size.x - 24)
 
 
 ## The Carte's frame, title cartouche, compass rose and legend; the rooms themselves are drawn by

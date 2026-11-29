@@ -268,6 +268,30 @@ func test_a_souvenir_is_remembered_once_and_can_be_read_again() -> void:
 	box.queue_free()
 
 
+func test_every_souvenir_has_a_title_and_lies_in_its_room() -> void:
+	t.eq(Souvenir.TITLES.keys().filter(func(room: StringName) -> bool: return not Souvenir.TEXTS.has(room)), [], "a text for every title")
+	t.eq(Souvenir.TEXTS.keys().filter(func(room: StringName) -> bool: return not Souvenir.TITLES.has(room)), [], "a title for every text")
+	for room: StringName in Souvenir.TITLES:
+		var path := "res://scenes/rooms/%s.tscn" % room
+		if not ResourceLoader.exists(path):
+			path = "res://scenes/interiors/%s.tscn" % room
+		var scene: Room = load(path).instantiate()
+		t.ok(RoomLayout.parse(scene.layout).entities.any(func(entity: Array) -> bool: return entity[0] == "e"), "%s holds its Souvenir" % room)
+		scene.free()
+
+
+func test_the_memory_page_says_what_comes_next() -> void:
+	var arsenal := Arsenal.new()
+	t.ok(Book.objective(arsenal).contains(BossRemains.PARTS[&"cocher"].where), "first, the Cocher in the marsh")
+	arsenal.found.append_array([Arsenal.ABILITY_LIGHT, Arsenal.ABILITY_ELAN])
+	t.ok(Book.objective(arsenal).contains(BossRemains.PARTS[&"nightmare"].boss), "then the next guardian not yet beaten")
+	for id: StringName in BossRemains.PARTS:
+		arsenal.found.append(BossRemains.PARTS[id].ability)
+	t.ok(Book.objective(arsenal).contains("Beffroi est ouvert"), "all down, the belfry")
+	arsenal.found.append("ending:dawn")
+	t.ok(Book.objective(arsenal).contains("Autre Rive"), "after an ending, the far shore")
+
+
 func test_the_rose_forks_and_its_capstone_needs_either_side() -> void:
 	var arsenal := Arsenal.new()
 	arsenal.cire = 20

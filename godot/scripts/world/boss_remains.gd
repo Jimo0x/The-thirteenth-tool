@@ -12,33 +12,34 @@ const FINAL_ROOM := "res://scenes/rooms/beffroi_01.tscn"
 ## Per boss: `scale`, its size in its last form; `strip_pale`,
 ## its pale pixels (the Ange's wings) are left off the carcass, drawn folded by the part instead;
 ## `anchor`, where the part sits on the upright body (fractions of its drawn pixels, the strips
-## facing left); `wear`, where it settles on Ysolde (from her feet, facing right).
+## facing left); `wear`, where it settles on Ysolde (from her feet, facing right); `where`, where it
+## waits. In the order the way up meets them.
 const PARTS := {
-	&"cocher": {ability = Arsenal.ABILITY_LIGHT, boss = "le Cocher", look = &"lantern", verb = "prendre sa lanterne",
+	&"cocher": {where = "au fond du Marais d'Aubin, sous la trappe des Douves", ability = Arsenal.ABILITY_LIGHT, boss = "le Cocher", look = &"lantern", verb = "prendre sa lanterne",
 		scale = 0.9, strip_pale = false, anchor = Vector2(0.2, 0.55), wear = Vector2(5, -12),
 		title = "Lumière", origin = "La lanterne du Cocher",
 		help = "Les anneaux de lumière répondent à la lanterne : le harpon s'y accroche.",
 		line = "Il menait les noyés jusqu'à la barque avec ça. Sa flamme brûle encore. Elle me montrera le chemin."},
-	&"hell_beast": {ability = Arsenal.ABILITY_ELAN, boss = "la Bête de Cierge", look = &"horn", verb = "arracher sa corne",
+	&"hell_beast": {where = "au bout des Cryptes, dans la chapelle", ability = Arsenal.ABILITY_ELAN, boss = "la Bête de Cierge", look = &"horn", verb = "arracher sa corne",
 		scale = 1.2, strip_pale = false, anchor = Vector2(0.15, 0.2), wear = Vector2(7, -20),
 		title = "Élan", origin = "La corne de la Bête",
 		help = "En l'air, Roulade : Ysolde fonce droit devant et brise les murs fêlés.",
 		line = "Elle a enfoncé trois portes de l'église avec ça. À moi d'enfoncer les siennes."},
-	&"nightmare": {ability = Arsenal.ABILITY_CLAWS, boss = "la Jument de Minuit", look = &"claws", verb = "arracher ses fers",
+	&"nightmare": {where = "au bout de la Ville basse", ability = Arsenal.ABILITY_CLAWS, boss = "la Jument de Minuit", look = &"claws", verb = "arracher ses fers",
 		scale = 1.2, strip_pale = false, anchor = Vector2(0.2, 0.95), wear = Vector2(0, -2),
 		title = "Griffes", origin = "Les fers à crampons de la Jument",
 		help = "Saute contre un mur : Ysolde s'y agrippe, puis bondit de l'un à l'autre.",
 		line = "Des fers à crampons. C'est comme ça qu'elle courait sur les toits, cette nuit-là."},
-	&"angel": {ability = Arsenal.ABILITY_WINGS, boss = "l'Ange du Vitrail", look = &"wings", verb = "arracher ses ailes",
-		scale = 1.05, strip_pale = true, anchor = Vector2(0.5, 0.3), wear = Vector2(-4, -22),
-		title = "Double saut", origin = "Les ailes de l'Ange",
-		help = "Saute une seconde fois en plein air.",
-		line = "Du verre et des plumes. Ça déchire en entrant… mais ça porte."},
-	&"bailli": {ability = Arsenal.ABILITY_HEAVY_FALL, boss = "le Bailli", look = &"ball", verb = "prendre son boulet",
+	&"bailli": {where = "au Tribunal du Château", ability = Arsenal.ABILITY_HEAVY_FALL, boss = "le Bailli", look = &"ball", verb = "prendre son boulet",
 		scale = 1.25, strip_pale = false, anchor = Vector2(0.85, 0.85), wear = Vector2(-6, -4),
 		title = "Chute lourde", origin = "Le boulet du Bailli",
 		help = "En l'air, Bas + Roulade : Ysolde tombe comme une pierre et brise les dalles fêlées.",
 		line = "Le boulet des condamnés. Il le traînait pour peser plus lourd que la ville. Il pèsera pour moi."},
+	&"angel": {where = "dans la rosace de la Nef", ability = Arsenal.ABILITY_WINGS, boss = "l'Ange du Vitrail", look = &"wings", verb = "arracher ses ailes",
+		scale = 1.05, strip_pale = true, anchor = Vector2(0.5, 0.3), wear = Vector2(-4, -22),
+		title = "Double saut", origin = "Les ailes de l'Ange",
+		help = "Saute une seconde fois en plein air.",
+		line = "Du verre et des plumes. Ça déchire en entrant… mais ça porte."},
 }
 const REACH := 30.0
 const DROP := 0.35

@@ -12,7 +12,7 @@ const ROWS := [
 	["Harpon (relancer : projeter ; avec la Lanterne, s'accrocher aux anneaux de lumière)", [&"harpoon"]],
 	["Boire à la gourde (se soigner)", [&"heal"]],
 	["Technique spéciale (coûte de la Ferveur)", [&"technique"]],
-	["Ouvrir le Livre (armes, compétences, techniques, bestiaire, carte)", [&"book"]],
+	["Ouvrir le Livre (armes, Gigans, compétences, techniques, bestiaire, quêtes, mémoire, carte)", [&"book"]],
 	["Ouvrir la carte", [&"map"]],
 	["Changer d'arme (en plein coup : enchaînement)", [&"swap_weapon"]],
 	["Pause", [&"pause"]],
