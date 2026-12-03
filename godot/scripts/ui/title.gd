@@ -30,6 +30,7 @@ const CREDITS := [
 	"Une histoire de cloche, de deuil et de minuit.",
 	"",
 	"Graphismes : Gothicvania, Ansimuz (CC0)",
+	"Mini-boss : Balmer, Redshrike, Emcee Flesher (CC-BY, OpenGameArt.org)",
 	"Musiques : qubodup, yd, sirolf2009, madameberry, nene,",
 	"Juhani Junkala, Emma_MA, CleytonKauffman, XCVG (CC0)",
 	"Sons : rubberduck, artisticdude (CC0)",

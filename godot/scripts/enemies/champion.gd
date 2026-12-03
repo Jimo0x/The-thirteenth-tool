@@ -52,6 +52,19 @@ const SHARD_GAP := 28.0
 const SHARD_WARNING := 0.45
 const GLASS := Color(1.3, 1.8, 2.4)
 
+## Each champion's own body (tools/assets/champions.py): look, frame width, whether the art faces
+## left, and its height on screen. Strips are named after the animations of its base Redite.
+const BODIES := {
+	"1": ["shadow", 80, true, 72.0], "2": ["andromalius", 57, false, 80.0], "3": ["thorn_mage", 87, false, 84.0],
+	"4": ["wartaur", 80, true, 100.0], "5": ["minion", 45, false, 60.0], "6": ["staff_mage", 122, false, 88.0],
+	"7": ["gnu", 120, true, 100.0], "8": ["robe_mage", 85, false, 84.0], "9": ["disciple", 45, false, 64.0],
+	"0": ["golem", 64, true, 84.0], "U": ["blatty", 64, false, 80.0],
+}
+## Bases whose art faces left (they flip to walk right).
+const LEFT_FACING_BASES := ["z", "i", "j"]
+## Enraged, it reddens without growing brighter.
+const RAGE_TINT := Color(1.0, 0.72, 0.72)
+
 const ALL := {
 	"1": {base = "z", name = "Le Fossoyeur", epithet = "Qui creusait la fosse avant qu'on ait le corps", hp = 260, scale = 1.8, tint = Color(1.25, 1.15, 0.95), reward = &"coeur", entrance = &"ground",
 		lines = [
@@ -146,6 +159,8 @@ const ALL := {
 var data: Dictionary
 ## "champion:glyph" (each stands in one place only), kept in Arsenal.found once felled.
 var id := ""
+## Its layout glyph, the key of ALL and BODIES.
+var glyph := ""
 var enraged := false
 var engaged := false
 var _pulse_left := RAGE_PULSE
@@ -171,6 +186,7 @@ static func make(glyph: String) -> Enemy:
 	var champion := Champion.new()
 	champion.data = ALL[glyph]
 	champion.id = "champion:%s" % glyph
+	champion.glyph = glyph
 	var enemy: Enemy = Room.ENTITIES[champion.data.base].instantiate()
 	enemy.max_hp = champion.data.hp
 	enemy.contact_damage = roundi(enemy.contact_damage * 1.3)
@@ -190,11 +206,41 @@ static func felled(glyph: String, tree: SceneTree) -> bool:
 
 func _ready() -> void:
 	var enemy := get_parent() as Enemy
-	enemy.base_tint = data.tint
 	enemy.died.connect(_on_died)
+	# The Redite fills its sprite in its own _ready, after this one: dress it once that is done.
+	enemy.ready.connect(_dress, CONNECT_ONE_SHOT)
 	# The layout stands Redites on a cell's middle: lift the bigger body clear of the floor.
 	var shape := enemy.get_node(^"Shape") as CollisionShape2D
 	enemy.position.y -= (shape.shape as RectangleShape2D).size.y * (data.scale - 1.0) / 2.0
+
+
+## Swaps the Redite's frames for the champion's own body, keeping each animation's name, speed
+## and looping so the Redite's will (which waits on some of them) runs unchanged.
+func _dress() -> void:
+	var enemy := get_parent() as Enemy
+	var sprite := enemy.get_node(^"Sprite") as AnimatedSprite2D
+	var look: String = BODIES[glyph][0]
+	var width: int = BODIES[glyph][1]
+	var base := sprite.sprite_frames
+	var anims := []
+	for anim in base.get_animation_names():
+		var path := "res://assets/champions/%s/%s.png" % [look, anim]
+		if not ResourceLoader.exists(path):
+			push_error("Champion %s: no strip %s for its base's animation '%s'. Add it in tools/assets/champions.py." % [glyph, path, anim])
+			return
+		var texture: Texture2D = load(path)
+		anims.append({name = anim, texture = texture, count = texture.get_width() / width, fps = base.get_animation_speed(anim), loop = base.get_animation_loop(anim), align = &"center" if data.base == "s" else &"feet"})
+	var current := sprite.animation
+	var playing := sprite.is_playing()
+	var frame := sprite.frame
+	sprite.sprite_frames = SpriteSheet.build(anims, 0.0)
+	sprite.animation = current
+	sprite.frame = mini(frame, sprite.sprite_frames.get_frame_count(current) - 1)
+	if playing:
+		sprite.play()
+	var height: float = BODIES[glyph][3] / (anims[0].texture.get_height() * data.scale)
+	var mirrored: bool = BODIES[glyph][2] != (data.base in LEFT_FACING_BASES)
+	sprite.scale = Vector2(-height if mirrored else height, height)
 
 
 func title() -> String:
@@ -243,7 +289,7 @@ func _close_arena(enemy: Enemy) -> void:
 func _enrage(enemy: Enemy) -> void:
 	enraged = true
 	(enemy.get_node(^"Sprite") as AnimatedSprite2D).speed_scale = RAGE_SPEED
-	enemy.base_tint = data.tint * 1.3
+	enemy.base_tint = RAGE_TINT
 	FloatingText.spawn(enemy.get_parent(), enemy.global_position + Vector2(0, -50), "%s enrage !" % data.name, Color(2.0, 0.8, 0.5), 11)
 	GameFeel.shake(5.0, 0.35)
 	_stamp(enemy)
