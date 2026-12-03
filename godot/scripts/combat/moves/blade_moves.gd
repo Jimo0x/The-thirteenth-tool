@@ -7,16 +7,25 @@ extends Moveset
 ## (size, centre for a hero facing right), the blade's sweep (angles, 0 straight ahead, PI/2
 ## straight down; BladeFx draws it, SlashFx smears it) and how far it thrusts out at its peak.
 ## Optional: `hop` (a launch, facing right), `guard_break`, `finisher` (the third hit, see
-## _finish).
+## _finish), `path`: the blade's own dance over the whole swing, [share of the swing, angle,
+## thrust] keys eased into each other, in place of the straight sweep (a wind-up behind her, the
+## cut through the live window, the follow-through after).
 const STYLES := {
 	&"sword": {
 		combo = [
-			{anim = &"sword_1", time = 0.30, damage = 1.0, box = [Vector2(36, 30), Vector2(22, -4)], sweep = [-1.4, 0.9], thrust = 0.0},
-			{anim = &"sword_2", time = 0.30, damage = 1.0, box = [Vector2(36, 30), Vector2(22, -4)], sweep = [1.1, -1.2], thrust = 0.0},
-			# Leaps and cleaves down: breaks guards.
-			{anim = &"sword_3", time = 0.42, damage = 1.8, box = [Vector2(48, 40), Vector2(24, -6)], sweep = [-2.2, 1.4], thrust = 0.0, hop = Vector2(90, -150), guard_break = true, finisher = true},
+			# Raised high behind her, then a long diagonal down-cut.
+			{anim = &"sword_1", time = 0.30, damage = 1.0, box = [Vector2(36, 30), Vector2(22, -4)], sweep = [-1.4, 0.9], thrust = 0.0,
+				path = [[0.0, -0.6, 0.0], [0.22, -2.0, -2.0], [0.45, 0.9, 3.0], [0.65, 1.3, 0.0], [1.0, 0.8, 0.0]]},
+			# Turned under, then a rising back-cut.
+			{anim = &"sword_2", time = 0.30, damage = 1.0, box = [Vector2(36, 30), Vector2(22, -4)], sweep = [1.1, -1.2], thrust = 0.0,
+				path = [[0.0, 1.2, 0.0], [0.22, 1.7, -2.0], [0.45, -1.3, 3.0], [0.65, -1.7, 0.0], [1.0, -1.0, 0.0]]},
+			# Leaps and draws a full crescent over her head down into the ground: breaks guards.
+			{anim = &"sword_3", time = 0.42, damage = 1.8, box = [Vector2(48, 40), Vector2(24, -6)], sweep = [-2.2, 1.4], thrust = 0.0, hop = Vector2(90, -150), guard_break = true, finisher = true,
+				path = [[0.0, -0.4, 0.0], [0.2, -3.2, -3.0], [0.55, 1.5, 5.0], [0.68, 1.75, 2.0], [1.0, 1.4, 0.0]]},
 		],
-		air = {anim = &"sword_air", time = 0.34, damage = 1.2, box = [Vector2(44, 40), Vector2(18, -4)], sweep = [-2.6, 1.8], thrust = 0.0},
+		# A whole wheel of the blade round her in the air.
+		air = {anim = &"sword_air", time = 0.34, damage = 1.2, box = [Vector2(44, 40), Vector2(18, -4)], sweep = [-2.6, 1.8], thrust = 0.0,
+			path = [[0.0, -1.2, 0.0], [0.2, -1.6, 0.0], [0.65, -1.6 + TAU, 3.0], [1.0, -1.6 + TAU, 0.0]]},
 		pogo = {anim = &"sword_pogo", time = 0.34, damage = 1.2, box = [Vector2(26, 28), Vector2(0, 24)], sweep = [0.4, 2.7], thrust = 0.0},
 		crouch = {anim = &"sword_crouch", time = 0.24, damage = 0.9, box = [Vector2(40, 14), Vector2(24, 8)], sweep = [-0.2, 0.6], thrust = 0.0},
 	},
@@ -33,12 +42,19 @@ const STYLES := {
 	},
 	&"spear": {
 		combo = [
-			{anim = &"stab", time = 0.32, damage = 1.0, box = [Vector2(58, 12), Vector2(38, -4)], sweep = [0.0, 0.0], thrust = 14.0},
-			{anim = &"stab", time = 0.32, damage = 1.1, box = [Vector2(58, 12), Vector2(38, -4)], sweep = [-0.25, -0.25], thrust = 14.0},
-			# A full turn of the shaft round her: hits both sides, breaks guards.
-			{anim = &"spin", time = 0.5, damage = 1.6, box = [Vector2(100, 34), Vector2(0, -6)], sweep = [-PI, PI], thrust = 6.0, guard_break = true, finisher = true},
+			# Drawn back, then two jabs in one breath.
+			{anim = &"stab", time = 0.32, damage = 1.0, box = [Vector2(58, 12), Vector2(38, -4)], sweep = [0.0, 0.0], thrust = 14.0,
+				path = [[0.0, 0.0, -8.0], [0.28, 0.0, 16.0], [0.4, 0.05, 0.0], [0.55, -0.05, 16.0], [0.7, 0.0, 4.0], [1.0, 0.0, 0.0]]},
+			# The head dropped low, then swept up through the foe.
+			{anim = &"stab", time = 0.32, damage = 1.1, box = [Vector2(58, 12), Vector2(38, -4)], sweep = [0.9, -0.9], thrust = 14.0,
+				path = [[0.0, 0.8, -4.0], [0.25, 1.0, -6.0], [0.55, -0.9, 12.0], [0.7, -1.1, 8.0], [1.0, -0.6, 0.0]]},
+			# A full turn of the shaft round her, then a lunge out of the turn: hits both sides,
+			# breaks guards.
+			{anim = &"spin", time = 0.5, damage = 1.6, box = [Vector2(100, 34), Vector2(0, -6)], sweep = [-PI, PI], thrust = 6.0, guard_break = true, finisher = true,
+				path = [[0.0, 0.0, 0.0], [0.15, -0.3, -4.0], [0.55, TAU - 0.3, 4.0], [0.7, TAU, 20.0], [0.85, TAU, 18.0], [1.0, TAU, 0.0]]},
 		],
-		air = {anim = &"stab", time = 0.32, damage = 1.1, box = [Vector2(56, 14), Vector2(34, -2)], sweep = [0.35, 0.35], thrust = 12.0},
+		air = {anim = &"stab", time = 0.32, damage = 1.1, box = [Vector2(56, 14), Vector2(34, -2)], sweep = [0.35, 0.35], thrust = 12.0,
+			path = [[0.0, 0.35, -6.0], [0.3, 0.35, 14.0], [0.45, 0.4, 2.0], [0.6, 0.3, 14.0], [1.0, 0.35, 0.0]]},
 		pogo = {anim = &"sword_pogo", time = 0.36, damage = 1.3, box = [Vector2(18, 40), Vector2(0, 30)], sweep = [PI / 2.0, PI / 2.0], thrust = 12.0},
 		crouch = {anim = &"sword_crouch", time = 0.3, damage = 1.0, box = [Vector2(58, 12), Vector2(36, 8)], sweep = [0.15, 0.15], thrust = 14.0},
 	},
@@ -119,13 +135,29 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 
 ## Where the blade points while it swings (see STYLES); BladeFx draws it there.
 func blade_angle() -> float:
+	if _swing.has("path"):
+		return _along(_swing.path).x
 	var sweep: Array = _swing.sweep
 	return lerpf(sweep[0], sweep[1], ease(_active_share(), 0.6))
 
 
 ## How far the blade is thrust out of her grip, peaking mid-blow.
 func blade_reach() -> float:
+	if _swing.has("path"):
+		return _along(_swing.path).y
 	return _swing.thrust * sin(PI * _active_share())
+
+
+## The (angle, thrust) the path is at now, eased from key to key.
+func _along(path: Array) -> Vector2:
+	var progress := _progress()
+	var key := 1
+	while key < path.size() - 1 and path[key][0] < progress:
+		key += 1
+	var a: Array = path[key - 1]
+	var b: Array = path[key]
+	var weight := smoothstep(a[0], b[0], progress)
+	return Vector2(lerpf(a[1], b[1], weight), lerpf(a[2], b[2], weight))
 
 
 func _progress() -> float:

@@ -10,7 +10,8 @@ extends Moveset
 const SWINGS := {
 	&"axe_1": {box = [Vector2(46, 32), Vector2(24, -4)], time = 0.36, damage = 1.0, sweep = [-2.4, 0.9]},
 	&"axe_2": {box = [Vector2(42, 44), Vector2(22, -6)], time = 0.5, damage = 1.7, sweep = [-3.0, 1.45]},
-	&"axe_3": {box = [Vector2(84, 40), Vector2(0, -6)], time = 0.6, damage = 2.0, sweep = [-3.0, -3.0 + TAU]},
+	# Two whole turns round her, the second faster than the first.
+	&"axe_3": {box = [Vector2(84, 40), Vector2(0, -6)], time = 0.6, damage = 2.0, sweep = [-3.0, -3.0 + 2.0 * TAU]},
 	&"axe_air": {box = [Vector2(48, 42), Vector2(16, -4)], time = 0.38, damage = 1.1, sweep = [-2.6, 2.2]},
 }
 const COMBO := [&"axe_1", &"axe_2", &"axe_3"]
@@ -18,6 +19,7 @@ const REST_ANGLE := -2.1
 ## Share of a swing spent winding up, then falling.
 const WINDUP := 0.35
 const FALL := 0.25
+const OVERSHOOT := 0.3
 const GRACE := 0.3
 const LUNGE := 60.0
 const SLAM_SPEED := 560.0
@@ -105,7 +107,14 @@ func tick(delta: float, input: MotorInput, pressed: bool, _held: bool, _released
 		start(input)
 
 
-## Where the blade points (see SWINGS); AxeFx draws it there.
+## True while the blade falls (its live window), for AxeFx's trail and burning vein.
+func falling() -> bool:
+	var progress := 1.0 - _busy_left / _length if _length > 0.0 else 0.0
+	return _slamming or (progress >= WINDUP and progress <= WINDUP + FALL + 0.1)
+
+
+## Where the blade points (see SWINGS); AxeFx draws it there. It falls past its mark and the
+## weight drags it back (OVERSHOOT), as an axe does.
 func blade_angle() -> float:
 	if _slamming:
 		return SLAM_ANGLE
@@ -116,8 +125,8 @@ func blade_angle() -> float:
 	if progress < WINDUP:
 		return lerpf(REST_ANGLE, sweep[0], ease(progress / WINDUP, 0.5))
 	if progress < WINDUP + FALL:
-		return lerpf(sweep[0], sweep[1], ease((progress - WINDUP) / FALL, 2.4))
-	return lerpf(sweep[1], REST_ANGLE, ease((progress - WINDUP - FALL) / (1.0 - WINDUP - FALL), 3.0))
+		return lerpf(sweep[0], sweep[1] + OVERSHOOT, ease((progress - WINDUP) / FALL, 2.4))
+	return lerpf(sweep[1] + OVERSHOOT, REST_ANGLE, ease((progress - WINDUP - FALL) / (1.0 - WINDUP - FALL), 3.0))
 
 
 ## The chop breaks guards; so does every blow of the axe in the air.
