@@ -35,15 +35,30 @@ beffroi, et recolle par fragments ce qui s'est vraiment passé.
 - **De quoi fouiller.** Coffres-reliquaires, jarres, faux murs, caches, et un taux de complétion
   (100 % + 12 % cachés).
 
-## Jouer
+## Jouer sur Windows
+
+1. Ouvrir la page [Releases](https://github.com/Jimo0x/The-thirteenth-tool/releases) du dépôt.
+2. Télécharger `the-thirteenth-toll.exe` dans la dernière version.
+3. Double-cliquer dessus. Rien à installer : le jeu tient dans ce seul fichier.
+4. Windows affiche « Windows a protégé votre ordinateur » parce que l'exe n'est pas signé :
+   cliquer sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+Windows 10 ou 11, 64 bits. Manette Xbox, PlayStation ou Switch reconnue, sinon clavier. La langue
+(français ou anglais) se choisit dans **Paramètres › Langue**. La partie est sauvegardée dans
+`%APPDATA%\Godot\app_userdata\The Thirteenth Toll\`.
+
+Sans passer par les Releases : installer [Godot 4.7.2](https://godotengine.org/download/archive/),
+cloner le dépôt, ouvrir `godot/project.godot` dans Godot et appuyer sur F5.
+
+## Jouer et développer sous Linux
 
 Prérequis : Linux x86_64, `curl`, `unzip`, `python3`.
 
 ```bash
-tools/fetch_godot.sh    # installe Godot 4.7.2 et le modèle d'export Linux (reprend si coupé)
+tools/fetch_godot.sh    # installe Godot 4.7.2 et les modèles d'export Linux et Windows (reprend si coupé)
 tools/godot/godot --path godot                                   # jouer
 tools/godot/godot --headless --path godot -s res://tests/run.gd  # tests (≈ 2200)
-tools/export.sh         # build Linux dans dist/linux/
+tools/export.sh         # builds Linux (dist/linux/) et Windows (dist/windows/*.exe)
 tools/assets/fetch.sh   # retélécharge les assets libres (images, sons, musiques)
 python3 tools/rooms/reach.py godot/scenes/rooms --single-jump    # chaque salle se traverse
 ```

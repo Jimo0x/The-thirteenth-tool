@@ -97,6 +97,21 @@ func test_parry_staggers_a_hound_that_touches() -> void:
 	made[0].queue_free()
 
 
+func test_the_blow_after_a_parry_darts_at_the_foe() -> void:
+	var made := _world()
+	var player: Player = made[1]
+	var hound := _hound(made[0], 30.0)
+	await t.physics_frames(2)
+	player._parry_left = 1.0
+	player.hurt(10, hound.global_position.x, hound)
+	await _tap(&"attack")
+	t.ok(player.velocity.x * player.motor.facing > 100.0, "the riposte lunges forward")
+	await t.physics_frames(30)
+	await _tap(&"attack")
+	t.ok(absf(player.velocity.x) < 100.0, "only the first blow after the parry lunges")
+	made[0].queue_free()
+
+
 func test_a_parry_does_not_turn_spikes_or_rings_aside() -> void:
 	var made := _world()
 	var player: Player = made[1]

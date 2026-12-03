@@ -237,14 +237,18 @@ func _evolve() -> void:
 	_sprite.rotation = 0.0
 	_sprite.scale = Vector2.ONE * look.scale
 	_sprite.play()
-	base_tint = look.tint
+	# A new phase changes hue, never brightness: no channel brighter than the first form's.
+	var first: Color = phase_looks()[0].tint
+	var brightest := maxf(look.tint.r, maxf(look.tint.g, look.tint.b))
+	var cap := maxf(first.r, maxf(first.g, first.b))
+	base_tint = look.tint * minf(1.0, cap / brightest)
+	base_tint.a = 1.0
 	_aura.emitting = look.aura != null
 	if look.aura != null:
 		_aura.color = Color(look.aura * 0.6, 0.6)  # a halo of embers, not a curtain over the boss
 	var glow := get_node_or_null(^"Glow") as PointLight2D
 	if glow != null and look.aura != null:
 		glow.color = Color(look.aura).clamp()
-		glow.energy *= 1.4
 	Shockwave.spawn(get_parent(), global_position, look.aura if look.aura != null else look.tint, RISE_RING, RISE_DAMAGE, Combat.PLAYER)
 	ImpactFx.spawn(get_parent(), global_position, look.tint, 48.0)
 	GameFeel.shake(8.0, 0.5)
