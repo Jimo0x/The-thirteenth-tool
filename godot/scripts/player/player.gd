@@ -85,6 +85,9 @@ const PARRY_STAGGER := 1.2
 const BOSS_PARRY_SHARE := 0.4
 const RIPOSTE := 2.0
 const STRONG_RIPOSTE := 3.0
+const RIPOSTE_LUNGE := 240.0
+## How long after a parry the next blow still darts in.
+const RIPOSTE_WINDOW := 0.8
 const PARRY_COLOR := Color(1.4, 2.0, 2.4)
 const HEALTH_SAVED_COLOR := Color(2.2, 1.2, 1.0)
 const ZIP_SPEED := 420.0
@@ -149,6 +152,7 @@ var _launched := false
 var _parry_left := 0.0
 var _parry_cooldown := 0.0
 var _riposte := 1.0
+var _riposte_left := 0.0
 var _zip_target := Vector2.INF
 ## Set by Game on a new game: Ysolde is thrown into the chasm and lands hard.
 var dropped_in := false
@@ -300,6 +304,7 @@ func _parry(source: Node) -> void:
 	_parry_left = 0.0
 	_parry_cooldown = 0.0
 	_riposte = STRONG_RIPOSTE if arsenal.wears(&"riposte") else RIPOSTE
+	_riposte_left = RIPOSTE_WINDOW
 	if arsenal.has_skill(&"riposte_vive"):
 		fervour = minf(fervour + Techniques.COST, Techniques.FERVOUR_MAX)
 	if arsenal.has_skill(&"parade_benie"):
@@ -311,8 +316,15 @@ func _parry(source: Node) -> void:
 	if arsenal.wears(&"tocsin"):
 		Shockwave.spawn(get_parent(), global_position, PARRY_COLOR, 80.0, 1, Combat.ENEMY, {stun = 1.5})
 		Sound.play(&"bell", 0.0, -6.0)
-	ImpactFx.spawn(get_parent(), global_position + Vector2(motor.facing * 10, -4), PARRY_COLOR, 22.0)
-	FloatingText.spawn(get_parent(), global_position + Vector2(0, -22), "Parade !", PARRY_COLOR, 11)
+	# The clash: sparks crossed at her guard, a ring off it, and a small word beside her.
+	var guard := global_position + Vector2(motor.facing * 12, -6)
+	ImpactFx.spawn(get_parent(), guard, PARRY_COLOR, 22.0)
+	SlashFx.spawn(get_parent(), guard, motor.facing, 12.0, -1.2, 1.2, PARRY_COLOR, 3.0)
+	SlashFx.spawn(get_parent(), guard, motor.facing, 12.0, 1.2, -1.2, Color.WHITE, 2.0)
+	Shockwave.spawn(get_parent(), guard, PARRY_COLOR, 26.0, 0, 0)
+	Afterimage.spawn(get_parent(), sprite())
+	squash(Vector2(0.9, 1.1))
+	FloatingText.spawn(get_parent(), global_position + Vector2(motor.facing * -18, -30), "Parade !", PARRY_COLOR, 8)
 	Sound.play(&"parry", 0.05)
 	GameFeel.hit_stop(0.14)
 	GameFeel.shake(3.0, 0.15)
@@ -529,6 +541,7 @@ func _physics_process(delta: float) -> void:
 	_sprite.visible = health.iframes <= 0.0 or int(health.iframes * 20.0) % 2 == 0
 	_parry_left = maxf(0.0, _parry_left - delta)
 	_parry_cooldown = maxf(0.0, _parry_cooldown - delta)
+	_riposte_left = maxf(0.0, _riposte_left - delta)
 	_dance_cooldown = maxf(0.0, _dance_cooldown - delta)
 
 	_chain_left = maxf(0.0, _chain_left - delta)
@@ -608,6 +621,10 @@ func _physics_process(delta: float) -> void:
 		_set_low(false)
 	if pressed and not _locked() and not moves.busy() and motor.state != &"roll" and _knockback_time <= 0.0 and not is_zipping():
 		moves.from_slide = from_slide
+		if _riposte_left > 0.0 and is_on_floor():
+			_riposte_left = 0.0
+			launch(Vector2(motor.facing * RIPOSTE_LUNGE, 0.0))  # the riposte darts at the staggered foe
+			Afterimage.spawn(get_parent(), sprite())
 		moves.start(input)
 		moves.from_slide = false
 		started = true
