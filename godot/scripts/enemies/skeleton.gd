@@ -79,7 +79,7 @@ func _think(delta: float) -> void:
 		&"walk":
 			direction = heading_to(player.global_position.x, direction)
 			_swipe_cooldown -= delta
-			if _swipe_cooldown <= 0.0 and absf(to_player.x) < SWIPE_RANGE and absf(to_player.y) < 24.0:
+			if _swipe_cooldown <= 0.0 and absf(to_player.x) < SWIPE_RANGE * scale.x and absf(to_player.y) < 24.0 * scale.y:
 				_rear(true)
 		&"windup":
 			_swipe_left -= delta
@@ -103,8 +103,10 @@ func _rear(back: bool) -> void:
 func _swipe() -> void:
 	_rear(false)
 	_swipe_cooldown = SWIPE_COOLDOWN
-	var reach := Rect2(global_position + Vector2(direction * SWIPE_BOX.x / 2.0, -4.0) - SWIPE_BOX / 2.0, SWIPE_BOX)
-	SlashFx.spawn(get_parent(), global_position + Vector2(direction * 10.0, -6.0), int(direction), 18.0, -1.4, 0.9, BONE, 5.0)
+	# A champion's arm is as big as the rest of it.
+	var box := SWIPE_BOX * scale
+	var reach := Rect2(global_position + Vector2(direction * box.x / 2.0, -4.0 * scale.y) - box / 2.0, box)
+	SlashFx.spawn(get_parent(), global_position + Vector2(direction * 10.0, -6.0) * scale, int(direction), 18.0 * scale.x, -1.4, 0.9, BONE, 5.0)
 	Sound.play(&"swing", 0.15)
 	for body in Combat.overlapping(self, reach, Combat.PLAYER):
 		if body is Player:

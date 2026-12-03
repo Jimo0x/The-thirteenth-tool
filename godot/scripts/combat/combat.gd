@@ -29,8 +29,10 @@ static func overlapping(from: Node2D, rect: Rect2, mask: int) -> Array[Node]:
 	query.collide_with_areas = true
 	var found: Array[Node] = []
 	for hit in from.get_world_2d().direct_space_state.intersect_shape(query, 32):
-		if hit.collider not in found:
-			found.append(hit.collider)
+		# A hurtbox is struck for the body that wears it (a champion's, the size it is drawn).
+		var target: Node = hit.collider.get_parent() if hit.collider.is_in_group(&"hurtbox") else hit.collider
+		if target not in found:
+			found.append(target)
 	return found
 
 

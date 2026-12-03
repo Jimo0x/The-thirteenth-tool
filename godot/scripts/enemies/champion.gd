@@ -51,14 +51,21 @@ const SHARDS := 8
 const SHARD_GAP := 28.0
 const SHARD_WARNING := 0.45
 const GLASS := Color(1.3, 1.8, 2.4)
+## Between its signatures, its own blow when Ysolde is within BLOW_REACH (see blow()).
+const BLOW_EVERY := 2.6
+const BLOW_REACH := 150.0
+const BLOW_WINDUP := 0.4
+const CLOD := Color(0.75, 0.6, 0.45)
+const THREAD_COLOR := Color(1.6, 1.6, 1.5)
 
 ## Each champion's own body (tools/assets/champions.py): look, frame width, whether the art faces
-## left, and its height on screen. Strips are named after the animations of its base Redite.
+## left. Drawn at its strip's own size: pixel art scaled by anything but a whole number smears.
+## Strips are named after the animations of its base Redite.
 const BODIES := {
-	"1": ["shadow", 80, true, 72.0], "2": ["andromalius", 57, false, 80.0], "3": ["thorn_mage", 87, false, 84.0],
-	"4": ["wartaur", 80, true, 100.0], "5": ["minion", 45, false, 60.0], "6": ["staff_mage", 122, false, 88.0],
-	"7": ["gnu", 120, true, 100.0], "8": ["robe_mage", 85, false, 84.0], "9": ["disciple", 45, false, 64.0],
-	"0": ["golem", 64, true, 84.0], "U": ["blatty", 64, false, 80.0],
+	"1": ["shadow", 80, true], "2": ["andromalius", 57, false], "3": ["thorn_mage", 87, false],
+	"4": ["wartaur", 80, true], "5": ["minion", 45, false], "6": ["staff_mage", 122, false],
+	"7": ["gnu", 120, true], "8": ["robe_mage", 85, false], "9": ["disciple", 45, false],
+	"0": ["golem", 64, true], "U": ["blatty", 64, false],
 }
 ## Bases whose art faces left (they flip to walk right).
 const LEFT_FACING_BASES := ["z", "i", "j"]
@@ -166,6 +173,7 @@ var engaged := false
 var _pulse_left := RAGE_PULSE
 var _walls: Array[ArenaWall] = []
 var _signature_left := SIGNATURE_EVERY
+var _blow_left := BLOW_EVERY
 ## A signature moving its body by hand: the Redite's own will waits, and touching it still hurts.
 var _moving := false
 var _move: Tween
@@ -179,6 +187,8 @@ var _to := Vector2.ZERO
 var _hounds: Array[Enemy] = []
 ## Where the Geôlier's chain ends while it is out (INF: coiled at his belt).
 var _chain_end := Vector2.INF
+## Where weapons strike it: the size of the body drawn, open to blows whenever its body is.
+var _hurtbox := Area2D.new()
 
 
 ## Makes `glyph`'s champion out of a fresh Redite of its kind, before it enters the tree.
@@ -238,9 +248,28 @@ func _dress() -> void:
 	sprite.frame = mini(frame, sprite.sprite_frames.get_frame_count(current) - 1)
 	if playing:
 		sprite.play()
-	var height: float = BODIES[glyph][3] / (anims[0].texture.get_height() * data.scale)
+	var height: float = 1.0 / data.scale
 	var mirrored: bool = BODIES[glyph][2] != (data.base in LEFT_FACING_BASES)
 	sprite.scale = Vector2(-height if mirrored else height, height)
+	# Blows land on the body drawn, not on the Redite's box made for a body a fraction of its size:
+	# its widest pose, a little inside the art (stray limbs, cloth), feet where they were. A box of
+	# its own, which weapons find (Combat.overlapping) and walls ignore: the body it moves with stays
+	# the Redite's, so it fits under every vault it fitted under before.
+	var drawn := Vector2.ZERO
+	for anim in anims:
+		drawn = drawn.max(Vector2(anim.texture.get_image().get_region(Rect2i(0, 0, width, anim.texture.get_height())).get_used_rect().size))
+	var body := enemy.get_node(^"Shape") as CollisionShape2D
+	var box := RectangleShape2D.new()
+	box.size = drawn * height * Vector2(0.8, 0.9)
+	var shape := CollisionShape2D.new()
+	shape.shape = box
+	shape.position.y = body.position.y + (body.shape as RectangleShape2D).size.y / 2.0 - box.size.y / 2.0
+	_hurtbox.collision_layer = enemy.collision_layer
+	_hurtbox.collision_mask = 0
+	_hurtbox.monitoring = false
+	_hurtbox.add_to_group(&"hurtbox")
+	_hurtbox.add_child(shape)
+	enemy.add_child(_hurtbox)
 
 
 func title() -> String:
@@ -249,6 +278,8 @@ func title() -> String:
 
 func _physics_process(delta: float) -> void:
 	var enemy := get_parent() as Enemy
+	# Under the earth, mid-burrow or dead, its body leaves the weapons' layer: so does its box.
+	_hurtbox.collision_layer = enemy.collision_layer
 	if enemy.is_dead():
 		return
 	if not engaged and enemy.spot_player(Vector2(ENGAGE, ENGAGE)) != null:
@@ -260,8 +291,12 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	if engaged and not _moving and not enemy.is_stunned():
 		_signature_left -= delta
+		_blow_left -= delta
 		if _signature_left <= 0.0:
 			signature()
+		# Not out of the earth yet (its body off the weapons' layer), not a breath before its signature.
+		elif _blow_left <= 0.0 and _signature_left > 1.0 and enemy.collision_layer != 0 and enemy.spot_player(Vector2(BLOW_REACH, BLOW_REACH)) != null:
+			blow()
 	if not enraged or enemy.is_stunned():
 		return
 	_pulse_left -= delta
@@ -310,14 +345,9 @@ func signature() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null or player.is_dead():
 		return
-	# Its own tint is laid on each frame of its will, which waits now: light it up by hand.
-	var look := (enemy.get_node(^"Sprite") as AnimatedSprite2D).material as ShaderMaterial
-	look.set_shader_parameter(&"tint", enemy.base_tint * 1.9)
 	Sound.play(&"roar", 0.15, -4.0)
 	ImpactFx.spawn(enemy.get_parent(), enemy.global_position, data.tint, 18.0)
-	var windup := _take_over(enemy)
-	windup.tween_interval(WINDUP)
-	windup.tween_callback(func() -> void: look.set_shader_parameter(&"tint", enemy.base_tint))
+	var windup := _light_up(enemy, 1.9, WINDUP)
 	match data.get("move", data.base):
 		&"wail":
 			for i in 3:
@@ -352,6 +382,132 @@ func signature() -> void:
 		"h":
 			var toward := 1.0 if player.global_position.x >= enemy.global_position.x else -1.0
 			_rush(windup, enemy, _rush(windup, enemy, enemy.global_position.x, toward), -toward)
+
+
+## Its blow, what its body is made for: lit up a moment (the telegraph), then it strikes.
+func blow() -> void:
+	var enemy := get_parent() as Enemy
+	if enemy.is_dead() or _moving:
+		return
+	_blow_left = BLOW_EVERY * (0.7 if enraged else 1.0)
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or player.is_dead():
+		return
+	var sprite := enemy.get_node(^"Sprite") as AnimatedSprite2D
+	var was := sprite.animation
+	_face(enemy, player.global_position.x)
+	Sound.play(&"punch", 0.2, -6.0)
+	var move := _light_up(enemy, 1.5, BLOW_WINDUP)
+	var heading := signf(player.global_position.x - enemy.global_position.x)
+	var feet := enemy.global_position.y + _half_height(enemy)
+	match glyph:
+		"1":  # the Fossoyeur's shovel: a sweep in front, and the earth it throws at her
+			move.tween_callback(func() -> void:
+				_cleave(enemy, heading, Vector2(56, 44), 14)
+				for i in 3:
+					_shoot(enemy, Vector2(heading * (90.0 + i * 45.0), -170.0), 10, CLOD, Projectile.Look.STONE, 500.0))
+		"2":  # the Fileuse's threads, three in a fan
+			move.tween_callback(func() -> void:
+				Sound.play(&"lash")
+				var aim := (player.global_position - enemy.global_position).angle()
+				for i in 3:
+					_shoot(enemy, Vector2.from_angle(aim + (i - 1) * 0.22) * 170.0, 10, THREAD_COLOR, Projectile.Look.BLADE))
+		"3":  # the Brûlé's pillars of fire, up from the floor where she stands, smoke first
+			move.tween_callback(func() -> void:
+				for i in 3:
+					var at := Vector2(_inside(enemy, player.global_position.x + (i - 1) * 34.0), feet)
+					Dust.spawn(enemy.get_parent(), at, &"land")
+					get_tree().create_timer(0.5 + i * 0.12).timeout.connect(func() -> void:
+						if not is_inside_tree():
+							return
+						Shockwave.spawn(enemy.get_parent(), at, FIRE, 20.0, 12, Combat.PLAYER)
+						Projectile.shoot(enemy.get_parent(), at + Vector2(0, -6), Vector2(0, -150.0), 12, Combat.PLAYER, FIRE, Projectile.Look.FIREBALL)
+						Sound.play(&"fire", 0.2, -4.0)))
+			move.tween_interval(0.5)
+		"4":  # the Chien du Guet's axe, down from over its head, and the floor splits ahead
+			move.tween_callback(func() -> void: sprite.play(&"crouch"))
+			move.tween_interval(0.2)
+			move.tween_callback(func() -> void:
+				_cleave(enemy, heading, Vector2(70, 56), 16)
+				Shockwave.spawn(enemy.get_parent(), Vector2(enemy.global_position.x + heading * 56.0, feet), data.tint, 36.0, 12, Combat.PLAYER)
+				GameFeel.shake(4.0, 0.2))
+		"5":  # the Tête du Bailli spits fire at her, three times
+			for i in 3:
+				move.tween_callback(func() -> void:
+					Sound.play(&"fire", 0.2, -4.0)
+					_shoot(enemy, (player.global_position - enemy.global_position).normalized() * 160.0, 11, FIRE, Projectile.Look.FIREBALL))
+				move.tween_interval(0.18)
+		"6":  # the Grand Chantre's sceptre lifted: five notes in a fan
+			move.tween_callback(func() -> void:
+				sprite.play(&"cast")
+				Sound.play(&"bell", 0.1, -4.0)
+				var aim := (player.global_position - enemy.global_position).angle()
+				for i in 5:
+					_shoot(enemy, Vector2.from_angle(aim + (i - 2) * 0.25) * 130.0, 10, NOTE_COLOR, Projectile.Look.FIREBALL))
+			move.tween_interval(0.4)
+		"7":  # the Limier lowers its horns and butts: a short rush, touching it hurts
+			move.tween_callback(func() -> void:
+				sprite.play(&"windup")
+				_from = enemy.global_position
+				_to = Vector2(_inside(enemy, _from.x + heading * 110.0), _from.y)
+				Sound.play(&"swing_heavy", 0.2, -4.0))
+			move.tween_method(func(t: float) -> void: enemy.global_position = _from.lerp(_to, t), 0.0, 1.0, 0.28).set_ease(Tween.EASE_OUT)
+			move.tween_callback(func() -> void: Dust.spawn(enemy.get_parent(), Vector2(enemy.global_position.x, feet), &"land"))
+		"8":  # the Pleureuse's tears, falling on her from above
+			move.tween_callback(func() -> void:
+				sprite.play(&"shriek")
+				Sound.play(&"roar", 0.3, -6.0)
+				for i in 5:
+					var x := _inside(enemy, player.global_position.x + (i - 2) * 26.0)
+					var top := _probe(enemy, Vector2(0, -110.0), Vector2(x, player.global_position.y)).y + 8.0
+					_shoot(enemy, Vector2(0, 40.0), 9, WAIL_COLOR, Projectile.Look.ARROW, 400.0, Vector2(x, top)))
+			move.tween_interval(0.5)
+		"9":  # the Crieur's handbell: a near peal, then a far one
+			for radius in [50.0, 90.0]:
+				move.tween_callback(func() -> void: _ring(enemy, data.tint, radius, 10, &"bell"))
+				move.tween_interval(0.35)
+		"0":  # the Geôlier's fist on the floor, the stone cracking either side
+			move.tween_callback(func() -> void:
+				_cleave(enemy, heading, Vector2(50, 40), 15)
+				for side in [-1.0, 1.0]:
+					Shockwave.spawn(enemy.get_parent(), Vector2(enemy.global_position.x + side * 44.0, feet), data.tint, 40.0, 12, Combat.PLAYER)
+				GameFeel.shake(5.0, 0.25))
+		"U":  # the Saint's glass, shard after shard straight at her
+			for i in 3:
+				move.tween_callback(func() -> void:
+					Sound.play(&"parry", 0.2, -6.0)
+					_shoot(enemy, (player.global_position - enemy.global_position).normalized() * 220.0, 10, GLASS, Projectile.Look.BLADE))
+				move.tween_interval(0.12)
+	move.tween_interval(0.3)
+	# Back to what its will was showing: its will waits on some of its animations.
+	move.tween_callback(func() -> void: sprite.play(was))
+
+
+## Lit up by hand (its own tint is laid on each frame of its will, which waits now), dimmed again
+## after `seconds`: the move that follows is chained on the tween returned.
+func _light_up(enemy: Enemy, glow: float, seconds: float) -> Tween:
+	var look := (enemy.get_node(^"Sprite") as AnimatedSprite2D).material as ShaderMaterial
+	look.set_shader_parameter(&"tint", enemy.base_tint * glow)
+	var move := _take_over(enemy)
+	move.tween_interval(seconds)
+	move.tween_callback(func() -> void: look.set_shader_parameter(&"tint", enemy.base_tint))
+	return move
+
+
+## A blow `box` wide in front of it (`heading`), on her if she is in it.
+func _cleave(enemy: Enemy, heading: float, box: Vector2, damage: int) -> void:
+	var reach := Rect2(enemy.global_position + Vector2(heading * box.x / 2.0, -box.y * 0.2) - box / 2.0, box)
+	SlashFx.spawn(enemy.get_parent(), enemy.global_position + Vector2(heading * 12.0, -10.0), int(heading), box.x * 0.6, -1.4, 0.9, data.tint, 6.0)
+	Sound.play(&"swing_heavy", 0.15)
+	for body in Combat.overlapping(enemy, reach, Combat.PLAYER):
+		if body is Player:
+			body.hurt(damage, enemy.global_position.x, enemy)
+
+
+## A shot at her from its middle (or `at`), falling under `gravity`.
+func _shoot(enemy: Enemy, velocity: Vector2, damage: int, color: Color, look: Projectile.Look, gravity := 0.0, at := Vector2.INF) -> void:
+	var shot := Projectile.shoot(enemy.get_parent(), enemy.global_position if at == Vector2.INF else at, velocity, damage, Combat.PLAYER, color, look)
+	shot.gravity = gravity
 
 
 ## Gone in a breath, back at her side (`side` of where she faces) with a wail that rings out.

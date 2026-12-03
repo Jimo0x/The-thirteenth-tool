@@ -94,6 +94,7 @@ func test_every_champion_waits_in_its_own_arena_and_opens_with_its_signature() -
 		await t.process_frame
 		var champion: Champion = arena.champion.find_children("*", "Champion", false, false)[0]
 		t.ok(champion._moving, "its signature first")
+		champion._blow_left = INF  # its blows wait: the signature is what this watches
 		var gap: float = absf(game.player.global_position.x - arena.champion.global_position.x)
 		await t.root.get_tree().create_timer(1.2).timeout
 		if glyph == "9":
@@ -102,7 +103,34 @@ func test_every_champion_waits_in_its_own_arena_and_opens_with_its_signature() -
 			t.ok(absf(game.player.global_position.x - arena.champion.global_position.x) < gap, "the chain hauls her in")
 		await t.root.get_tree().create_timer(3.3).timeout
 		t.ok(not champion._moving and arena.champion.can_process() and arena.champion.is_physics_processing(), "then it fights as its kind does")
+		var hp := game.player.health.hp
+		if glyph == "0":  # she stands right in front of the Geôlier's fist
+			game.player.global_position = arena.champion.global_position + Vector2(24, 0)
+			game.player.health.iframes = 0.0
+		champion.blow()
+		t.ok(champion._moving, "%s's own blow" % Champion.ALL[glyph].name)
+		await t.root.get_tree().create_timer(2.0).timeout
+		if glyph == "0":
+			t.ok(game.player.health.hp < hp, "the fist lands (%d -> %d)" % [hp, game.player.health.hp])
+		t.ok(not champion._moving and arena.champion.is_physics_processing(), "and its will back after it")
 		t.ok(arena.champion.visible and Rect2(game.room.bounds).has_point(arena.champion.global_position), "still in its arena (%s)" % arena.champion.global_position)
 		game.queue_free()
 		await t.process_frame
 	SaveGame.erase()
+
+
+## Struck where it is drawn: a blow at its chest, beside its middle, lands.
+func test_every_champion_is_hit_where_its_body_is_drawn() -> void:
+	for glyph in Champion.ALL:
+		var champion := Champion.make(glyph)
+		t.root.add_child(champion)
+		if champion is Skeleton:
+			champion.wake()
+		await t.physics_frames(2)
+		var body := champion.get_node(^"Shape") as CollisionShape2D
+		var feet := body.global_position.y + (body.shape as RectangleShape2D).size.y * champion.scale.y / 2.0
+		var chest := Vector2(champion.global_position.x + 12.0, feet - load("res://assets/champions/%s/%s.png" % [Champion.BODIES[glyph][0], champion.get_node(^"Sprite").animation]).get_height() * 0.5)
+		t.ok(champion in Combat.overlapping(champion, Rect2(chest - Vector2(4, 4), Vector2(8, 8)), Combat.ENEMY), "%s is hit at its chest" % Champion.ALL[glyph].name)
+		champion.queue_free()
+		await t.process_frame
+
